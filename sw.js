@@ -1,7 +1,7 @@
 /* vibe-studio root landing — minimal offline shell SW.
    Tight scope: only caches the root landing, never demo subpaths
    (each demo registers its own SW under its own scope). */
-const CACHE = "vibe-root-v14";
+const CACHE = "vibe-root-v15";
 // Cache family prefix — activate() only evicts stale caches in this family,
 // never sibling demos' caches (CacheStorage is shared per origin).
 const CACHE_PREFIX = "vibe-root-";
@@ -28,6 +28,7 @@ const SHELL = [
   "./thumbs/korean-words.jpg",
   "./thumbs/emberfall.jpg",
   "./thumbs/apartment-walkthrough.jpg",
+  "./thumbs/truck-cab-study.jpg",
   "./tinywings/assets/hero-mood.webp"
 ];
 

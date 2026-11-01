@@ -1,0 +1,1604 @@
+{
+ "schema": "truck3d.site-manifest/1",
+ "base": "/vibe-demos/truck-cab-study/",
+ "set": "lite",
+ "build": "c1aa77a39fd8",
+ "totalBytes": 24757765,
+ "files": [
+  {
+   "path": ".nojekyll",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "404.html",
+   "bytes": 816,
+   "sha256": "a4996ee989179e150cafcbdf37e907a656cc83c7f98aaff8e3fea9454e423ee9"
+  },
+  {
+   "path": "about.html",
+   "bytes": 1540,
+   "sha256": "2a6912bbc6c0b0ab19a5a95c0a1285a030568bd8d7cedd8c70a741320db0d301"
+  },
+  {
+   "path": "assets/basis.js.0.js",
+   "bytes": 58140,
+   "sha256": "996d0aa7c87663f11b91d43d29797b171d1ae2f0373c9b5482ccfff641e72e21"
+  },
+  {
+   "path": "assets/basis.wasm.0.js",
+   "bytes": 359184,
+   "sha256": "a2f046c7dcadd31cd6f8529aeff994296434e8bb45b3bcb15d8d41b69384b07c"
+  },
+  {
+   "path": "assets/basis.wasm.1.js",
+   "bytes": 451619,
+   "sha256": "d8e5014ada6f649e9544f176d734f959499d5fa3837ff83c05a917f67b548668"
+  },
+  {
+   "path": "assets/basis.wasm.2.js",
+   "bytes": 7600,
+   "sha256": "13e6c5c5906274fcaaa850fbdc151ef460abd635a8cc324579e3f93803290a10"
+  },
+  {
+   "path": "assets/draco.wasm.0.js",
+   "bytes": 262761,
+   "sha256": "d8a0434bbc9e7ea95e615998fac2fbad1b08b6c229500a6a582e43c126766877"
+  },
+  {
+   "path": "assets/draco.wrapper.0.js",
+   "bytes": 59130,
+   "sha256": "c20c4d8d59604fc589a8907fe4d409b66ea9c5e394d349d25e24167f53b5e3a0"
+  },
+  {
+   "path": "assets/env-day.t0.0.js",
+   "bytes": 271924,
+   "sha256": "a3884d3d1a9199e34931865f32e1599f3e39959764f29800d83f731ee519b4db"
+  },
+  {
+   "path": "assets/env-day.t0.1.js",
+   "bytes": 196875,
+   "sha256": "b8aeba70cc3db1303512d6e304376139b0f239a02b4e25ec06c0b4d639e58910"
+  },
+  {
+   "path": "assets/env-day.tl.0.js",
+   "bytes": 271924,
+   "sha256": "f57220ac19526772354da89f9bd2d2c597e52db4b3ac8a70a36f9b4fa4979516"
+  },
+  {
+   "path": "assets/env-day.tl.1.js",
+   "bytes": 196875,
+   "sha256": "ec8c5574f4c31f4c20336fa5af034d849de697306da8d5ec99dea0f7ed088d65"
+  },
+  {
+   "path": "assets/env-low.t0.0.js",
+   "bytes": 271933,
+   "sha256": "7637ac73f12bb5ebbfe56b56fa15c73f5baae7ffcc968c9b7c4f1f443f1c9b7a"
+  },
+  {
+   "path": "assets/env-low.t0.1.js",
+   "bytes": 213134,
+   "sha256": "dfe464dd32d2ff64c7c3e6c581f5a67cb3276f6676c73466e79bec47764b6815"
+  },
+  {
+   "path": "assets/env-low.tl.0.js",
+   "bytes": 271933,
+   "sha256": "1cedf0cf83139f3a0821fd2ce7bfb59ebab495fe25bc176251c23073b4d9823f"
+  },
+  {
+   "path": "assets/env-low.tl.1.js",
+   "bytes": 213134,
+   "sha256": "6320ae99c2a08dd0e9edfb098cc334f99bc1de2dda9c0dcdc137c9c538abe40f"
+  },
+  {
+   "path": "assets/env-night.t0.0.js",
+   "bytes": 271372,
+   "sha256": "862ec19c4206d2a5f28268ad2c2047a17e615b3e35d8c4fe5d8103c0b8950f12"
+  },
+  {
+   "path": "assets/env-night.t0.1.js",
+   "bytes": 44341,
+   "sha256": "4328500858633fc238b7e3749c990223ae0e704340309eea2882e2f5746f340c"
+  },
+  {
+   "path": "assets/env-night.tl.0.js",
+   "bytes": 271372,
+   "sha256": "9d00555d3a07781e9808d9dd065fe040beb60ddaa7d343c7bb6d25d1fe127dc5"
+  },
+  {
+   "path": "assets/env-night.tl.1.js",
+   "bytes": 44341,
+   "sha256": "9ad81a2670e8005d7c28658b30decd62769268dc2b0ade9dcaa787b0a6daee46"
+  },
+  {
+   "path": "assets/env-overcast.t0.0.js",
+   "bytes": 272196,
+   "sha256": "6f82cfdcaf2fc4d945e3d2486a14144d7a3ca9d62137a3fdef4251fc128314f4"
+  },
+  {
+   "path": "assets/env-overcast.t0.1.js",
+   "bytes": 242665,
+   "sha256": "4f0eede1177e516b30cbc5c6d22cdad85fa71f2dd24c1a108b7965e740ed3e65"
+  },
+  {
+   "path": "assets/env-overcast.tl.0.js",
+   "bytes": 272196,
+   "sha256": "070765626d6cf819309e0b37dfb61c3e07615c78024ca99ba554d595cda34833"
+  },
+  {
+   "path": "assets/env-overcast.tl.1.js",
+   "bytes": 242665,
+   "sha256": "fba339bb7a1a66dbfec385b6282a728fc3246050351417e0fbf2e823aa382a21"
+  },
+  {
+   "path": "assets/exterior-cab-l1.glb.0.js",
+   "bytes": 176897,
+   "sha256": "f838ee94f6e31ab2f041acdb18aab511effdf1575e61a708563c6fd700fce1ac"
+  },
+  {
+   "path": "assets/exterior-chassis-l1.glb.0.js",
+   "bytes": 162926,
+   "sha256": "a5235cc79c0d1f7e0c0c345da9edb99b6e7914bd1679c5b08f387afafa9a92fb"
+  },
+  {
+   "path": "assets/exterior-front-l1.glb.0.js",
+   "bytes": 44988,
+   "sha256": "6e4bf2640f125c8596b8ee7d04944a1b856f625c7a8902aaab9a9f07aa8064c6"
+  },
+  {
+   "path": "assets/exterior-sides-l1.glb.0.js",
+   "bytes": 106203,
+   "sha256": "b347d2279fbead133ea94aff6a29c9205103a499161b026e4e96a3fc0e6360d2"
+  },
+  {
+   "path": "assets/exterior-wheels-l1.glb.0.js",
+   "bytes": 316053,
+   "sha256": "3b28de74c68dca8016edf8cd6615c8f96d8195afc37e95c9c889372ca755b822"
+  },
+  {
+   "path": "assets/exterior-wheels-l1.glb.1.js",
+   "bytes": 31214,
+   "sha256": "3ec3c0be8a9600aa1ff24e830c8084cdca59bca660695529afc841229de1d00a"
+  },
+  {
+   "path": "assets/exterior.glb.0.js",
+   "bytes": 293497,
+   "sha256": "deee2018a6f36dd865480cdba47d73ceb476e1a0021b445c2dbbf37635f27149"
+  },
+  {
+   "path": "assets/exterior.glb.1.js",
+   "bytes": 312076,
+   "sha256": "199c1b8f14fb0b07e30d357a0e6ab4b80a151637201397d8c72837990fdc9152"
+  },
+  {
+   "path": "assets/exterior.glb.2.js",
+   "bytes": 289197,
+   "sha256": "e420147ef80bb0192867b42c062115c4f82fc24f0adaa93880ef211ebda5f125"
+  },
+  {
+   "path": "assets/exterior.glb.3.js",
+   "bytes": 313321,
+   "sha256": "0382e0b24ace805eb0d7aafcb4bdd2b9deb53786e8fe2daf8234cd7d7e819874"
+  },
+  {
+   "path": "assets/exterior.glb.4.js",
+   "bytes": 301522,
+   "sha256": "cf79c9f00b94e5ea3ecbfab8a3d3c60148d8edb2aaaf35077af2f736f459fa83"
+  },
+  {
+   "path": "assets/exterior.glb.5.js",
+   "bytes": 48817,
+   "sha256": "b0bd19408b6ceeb09e58c2b72ef40a4838a186cd67f67afca7f5578f869083a6"
+  },
+  {
+   "path": "assets/interior-bunk-l1.glb.0.js",
+   "bytes": 55756,
+   "sha256": "3a5c1aabd003f03fd40a673aa85b5b762dc7abbd080d50ffb1945f443ed4f8d1"
+  },
+  {
+   "path": "assets/interior-floor-l1.glb.0.js",
+   "bytes": 10682,
+   "sha256": "c7345d87a90f1e14f99da0dc3fd50265467892c91ca65da21f9a15c5bc69dcdd"
+  },
+  {
+   "path": "assets/interior-ipa-l1.glb.0.js",
+   "bytes": 112382,
+   "sha256": "591d7823600ccf126e16283aa6fb9d27ebf48f79d03750847b6f5508f3d7f49f"
+  },
+  {
+   "path": "assets/interior-proxy.glb.0.js",
+   "bytes": 297754,
+   "sha256": "2a1ff19f8c7f840fa5a7cdab335c8c23c02531e634bc21685569258df831cb6d"
+  },
+  {
+   "path": "assets/interior-proxy.glb.1.js",
+   "bytes": 302938,
+   "sha256": "352f93159ea666804b181b6b8985d89b778e72eaa0422ea69a6a0cc73b8947b6"
+  },
+  {
+   "path": "assets/interior-proxy.glb.2.js",
+   "bytes": 57943,
+   "sha256": "2ca0e95df0b3ffc85fe044e6609fcd837a12295f372c6e4c68f151c37a3c575f"
+  },
+  {
+   "path": "assets/interior-roof-l1.glb.0.js",
+   "bytes": 45339,
+   "sha256": "4a08b0f146655b4c341d054d284c4e3631cbd2edbefaa8cf0cf8054f0e1131af"
+  },
+  {
+   "path": "assets/interior-seatd-l1.glb.0.js",
+   "bytes": 28971,
+   "sha256": "5871681a08fb09a52ea16d8dba9d70185ecaab5f17405f4c51bdddbb36e7bf73"
+  },
+  {
+   "path": "assets/interior-seatp-l1.glb.0.js",
+   "bytes": 54053,
+   "sha256": "e578456461c16a279bf2d6e783175937d0bef9307a7974e92025f27d9d8c31e3"
+  },
+  {
+   "path": "assets/interior-steering-l1.glb.0.js",
+   "bytes": 79482,
+   "sha256": "aee3e83bf3e24d33b118b43ad9faf947e03b3b0a3146ed0d07f4002a7c567dbe"
+  },
+  {
+   "path": "assets/interior-trim-l1.glb.0.js",
+   "bytes": 20468,
+   "sha256": "912ea84bf577ccddb88ff365fcb8a0a52b4fdb208aeb4866b725239305b59a8a"
+  },
+  {
+   "path": "assets/interior.glb.0.js",
+   "bytes": 293211,
+   "sha256": "2f71665c91401436486cfdcc97e2a9bb49bffde7a1f4eaf50021e7ea1665c8fc"
+  },
+  {
+   "path": "assets/interior.glb.1.js",
+   "bytes": 292160,
+   "sha256": "990bb3a9c3d30df8ba52a3ff682df9e02f207186aa9cf0d8adbbb44cdf261aff"
+  },
+  {
+   "path": "assets/interior.glb.2.js",
+   "bytes": 291341,
+   "sha256": "ac33c4278995103d32541ccef37cfcb6cda8730545722751b5586987de5bdd6f"
+  },
+  {
+   "path": "assets/interior.glb.3.js",
+   "bytes": 302120,
+   "sha256": "1d0e393d641a1ecffdf8faa6aa0754b10be989ce60ab6f4b0203f8c7642ba09b"
+  },
+  {
+   "path": "assets/interior.glb.4.js",
+   "bytes": 302408,
+   "sha256": "d434fbc1c2a9d196446f6886fb099759c3d0114599dfc3344cfddf60aafd1bef"
+  },
+  {
+   "path": "assets/interior.glb.5.js",
+   "bytes": 302128,
+   "sha256": "9f6db3512c7bf8e1674fa63702cc3a8128d19ad823c60d5a6e660f1b8acdafeb"
+  },
+  {
+   "path": "assets/interior.glb.6.js",
+   "bytes": 312499,
+   "sha256": "365376c28ad7dbf63950a6491d3eeb6932e5548754861c6c8116a796f28e807d"
+  },
+  {
+   "path": "assets/interior.glb.7.js",
+   "bytes": 295200,
+   "sha256": "c68435a1e7b32ccf70559efcf133c1d396cef4ee4554accb9177c04974455b92"
+  },
+  {
+   "path": "assets/interior.glb.8.js",
+   "bytes": 223268,
+   "sha256": "69e675bead58ad4db4e38e6cc3b0028351790b5c007dd82951fa9b6eacfa5558"
+  },
+  {
+   "path": "assets/lm-exterior-doorl-main-1-aux.t0.0.js",
+   "bytes": 41183,
+   "sha256": "d8b4c9fbca5ae7c46463bfcd73cf1fe539308c70e8832a4330aed160f1e4bde8"
+  },
+  {
+   "path": "assets/lm-exterior-doorl-main-1-aux.tl.0.js",
+   "bytes": 41183,
+   "sha256": "3854a7ea9d89fbbc2ebe627653e7aa5d528959465426b913f2f3233a155a8b8d"
+  },
+  {
+   "path": "assets/lm-exterior-doorl-main-1-sky.t0.0.js",
+   "bytes": 50429,
+   "sha256": "7af4d7e87aa71876614145a0d8104644339d0f4423354e36a93483a00fde661e"
+  },
+  {
+   "path": "assets/lm-exterior-doorl-main-1-sky.tl.0.js",
+   "bytes": 50429,
+   "sha256": "8d88a2455847fad5a340e4ea8d798942439defe777422175011c97eb5f419c2a"
+  },
+  {
+   "path": "assets/lm-exterior-doorl-main-1-sun.t0.0.js",
+   "bytes": 33725,
+   "sha256": "e4ca7787d471e2a26da394f8e7f207adaef7bbfca0a2d688c4126206b3d3032c"
+  },
+  {
+   "path": "assets/lm-exterior-doorl-main-1-sun.tl.0.js",
+   "bytes": 33725,
+   "sha256": "dadc32af5d366d4843e5b24b90423b737a1670b359bf37f66d29781ee72e5260"
+  },
+  {
+   "path": "assets/lm-exterior-doorr-main-1-aux.t0.0.js",
+   "bytes": 40954,
+   "sha256": "4e09bd8604c116508f24c62dfc534ba9fa8dcb8dda14d3786943185b65f3f41b"
+  },
+  {
+   "path": "assets/lm-exterior-doorr-main-1-aux.tl.0.js",
+   "bytes": 40954,
+   "sha256": "c7084ac2bd2301dd0b6581d1ffa23d81ab1df655615c19a2f7e68f3bff7d479e"
+  },
+  {
+   "path": "assets/lm-exterior-doorr-main-1-sky.t0.0.js",
+   "bytes": 50444,
+   "sha256": "273e3f18a4d4b915ed5f9482483ffa42e650483bf209d73b9b6f9295de350bf9"
+  },
+  {
+   "path": "assets/lm-exterior-doorr-main-1-sky.tl.0.js",
+   "bytes": 50444,
+   "sha256": "18bf146e2b7a96837b25f9086fce98074735bd2f0afb182ea1b8ce434e35de00"
+  },
+  {
+   "path": "assets/lm-exterior-doorr-main-1-sun.t0.0.js",
+   "bytes": 41286,
+   "sha256": "d367e8aec3548e34db31588a5534a33a8e3805258d997d4cead583893e3c6002"
+  },
+  {
+   "path": "assets/lm-exterior-doorr-main-1-sun.tl.0.js",
+   "bytes": 41286,
+   "sha256": "4a741b205edbfe7031117e67d7f897c1ea145157e18dd3c06783c70be4b6172a"
+  },
+  {
+   "path": "assets/lm-interior-bunk-main-1-aux.t0.0.js",
+   "bytes": 24964,
+   "sha256": "ea947ee8c5a918db937e8a757b44b968047b2b2511d29216482972a0e769f904"
+  },
+  {
+   "path": "assets/lm-interior-bunk-main-1-aux.tl.0.js",
+   "bytes": 75385,
+   "sha256": "612487b1b11c566b793ec3b772daa495ed08e628e3fea3d541286824f1d1def7"
+  },
+  {
+   "path": "assets/lm-interior-bunk-main-1-sky.t0.0.js",
+   "bytes": 17751,
+   "sha256": "db5d77a602d719dfbfbf808f4e1464f39aac3c24b981b90b9ca87a5a10a1ff4a"
+  },
+  {
+   "path": "assets/lm-interior-bunk-main-1-sky.tl.0.js",
+   "bytes": 50038,
+   "sha256": "fca8e724ca9840176108c0c07e88b24b2462a92ddd51bd697e6be529e9a7b389"
+  },
+  {
+   "path": "assets/lm-interior-bunk-main-1-sun.t0.0.js",
+   "bytes": 13823,
+   "sha256": "fe4e3d7021ae9bfc59fd1ae9da73be8fd7efa42827ef5b35b5907244b8db60c1"
+  },
+  {
+   "path": "assets/lm-interior-bunk-main-1-sun.tl.0.js",
+   "bytes": 37296,
+   "sha256": "351eaf4b79dca16dea3ae4e2c5f1d0cc5c69a0027f086706db632e7669eff901"
+  },
+  {
+   "path": "assets/lm-interior-bunk-optbunkupperw600-1-aux.t0.0.js",
+   "bytes": 25894,
+   "sha256": "d93553636bf9691fe28a192b21173e24558ab4c9e020c09ea44bdddfb40eaf5f"
+  },
+  {
+   "path": "assets/lm-interior-bunk-optbunkupperw600-1-aux.tl.0.js",
+   "bytes": 25894,
+   "sha256": "598cee9b6b2dd3a590502c22c60a28539b0208b34f5decb0d161154f6e75d320"
+  },
+  {
+   "path": "assets/lm-interior-bunk-optbunkupperw600-1-sky.t0.0.js",
+   "bytes": 20741,
+   "sha256": "ed0ec990f7668f0db6116610224195632c4890d334558c6e33e88dbe85ec98cc"
+  },
+  {
+   "path": "assets/lm-interior-bunk-optbunkupperw600-1-sky.tl.0.js",
+   "bytes": 20741,
+   "sha256": "6bce34868a4a238317c64d75e7e89b635934b98ae4c674cedf95c7985cdafde3"
+  },
+  {
+   "path": "assets/lm-interior-bunk-optbunkupperw600-1-sun.t0.0.js",
+   "bytes": 14467,
+   "sha256": "1602fcb8c1f2cfa4c38ac7ba6221303611261e6712166e9583b42d34ed97447d"
+  },
+  {
+   "path": "assets/lm-interior-bunk-optbunkupperw600-1-sun.tl.0.js",
+   "bytes": 14467,
+   "sha256": "bef54075efc98d7d7fecdc31378ff8c0bc90d91ed1e380ca33e410a24965626f"
+  },
+  {
+   "path": "assets/lm-interior-bunk-optbunkupperw700-1-aux.t0.0.js",
+   "bytes": 25936,
+   "sha256": "a770298e6b8bdce8da7f4809780c87270151464a7b0dede95f96120ae4de000f"
+  },
+  {
+   "path": "assets/lm-interior-bunk-optbunkupperw700-1-aux.tl.0.js",
+   "bytes": 25936,
+   "sha256": "64de538b1c6466e0cbad85a1a48fb5802fc86beea1eb7275e3c7eae313248e4a"
+  },
+  {
+   "path": "assets/lm-interior-bunk-optbunkupperw700-1-sky.t0.0.js",
+   "bytes": 20631,
+   "sha256": "ee809c55220c506141be489b47a4e97e679e70a7daea1e8cf3752f955d544409"
+  },
+  {
+   "path": "assets/lm-interior-bunk-optbunkupperw700-1-sky.tl.0.js",
+   "bytes": 20631,
+   "sha256": "02d1a330e08fdaecbc0616cb8bf315f6234d5bf6d88118707fba8f9157b8d42e"
+  },
+  {
+   "path": "assets/lm-interior-bunk-optbunkupperw700-1-sun.t0.0.js",
+   "bytes": 19293,
+   "sha256": "e123a737772a52f97c288bbe2cd14979e413738fc4ba3dcd1a200be420a88ead"
+  },
+  {
+   "path": "assets/lm-interior-bunk-optbunkupperw700-1-sun.tl.0.js",
+   "bytes": 19293,
+   "sha256": "ef54923b49c1d5d42f2d3721b536662fd0d5c0635b98ca4e7723e75cc2b03bc9"
+  },
+  {
+   "path": "assets/lm-interior-bunk-optbunkupperw800-1-aux.t0.0.js",
+   "bytes": 24671,
+   "sha256": "58833378dacc4d216596c1aa734f6a36d832bcbb8f818e5fec2d476cfbde0c11"
+  },
+  {
+   "path": "assets/lm-interior-bunk-optbunkupperw800-1-aux.tl.0.js",
+   "bytes": 24671,
+   "sha256": "292f5b56b0730d50a8d4d65dde31a0803118c8f8b4d614562f35461d0aa55143"
+  },
+  {
+   "path": "assets/lm-interior-bunk-optbunkupperw800-1-sky.t0.0.js",
+   "bytes": 18728,
+   "sha256": "17430905e7be6204ffaf071ada00614378287d6dfd9594002e230e8f21bb3dcf"
+  },
+  {
+   "path": "assets/lm-interior-bunk-optbunkupperw800-1-sky.tl.0.js",
+   "bytes": 18728,
+   "sha256": "fb6fae98df948fed27e569d22e428eb3c987333fd3e0afb3c7cececf5670f344"
+  },
+  {
+   "path": "assets/lm-interior-bunk-optbunkupperw800-1-sun.t0.0.js",
+   "bytes": 13110,
+   "sha256": "15288a1b6565a175ff1ba791cdeb60bd824c7daea8de8fc60e4019b7cf58ad85"
+  },
+  {
+   "path": "assets/lm-interior-bunk-optbunkupperw800-1-sun.tl.0.js",
+   "bytes": 13110,
+   "sha256": "edde5295d5768bdcbcdae9b10565466e9349d08a52fe839858584c48a20aeeac"
+  },
+  {
+   "path": "assets/lm-interior-floor-main-1-aux.t0.0.js",
+   "bytes": 24389,
+   "sha256": "85910dde838fa641c17b503a416f91002eaefad0650dc98bff2f260f0bc29beb"
+  },
+  {
+   "path": "assets/lm-interior-floor-main-1-aux.tl.0.js",
+   "bytes": 73415,
+   "sha256": "1f35edb8fe094e4a2f4d6fa81a591b1cee0926ddc7b7dc528d9fb932da0e8d7a"
+  },
+  {
+   "path": "assets/lm-interior-floor-main-1-sky.t0.0.js",
+   "bytes": 20690,
+   "sha256": "99f58ae03aa31c4786e0b688d47986d42ac2214f4efb3f3076fd1061321fa8a7"
+  },
+  {
+   "path": "assets/lm-interior-floor-main-1-sky.tl.0.js",
+   "bytes": 62211,
+   "sha256": "fb83f337fe8a8dfbe67c140d0bc52c12d2e0f3024a1bcbaf48e6d122f0d64468"
+  },
+  {
+   "path": "assets/lm-interior-floor-main-1-sun.t0.0.js",
+   "bytes": 14251,
+   "sha256": "b58f97add27a506f5fdc6b2e08babea90f89c36766bb5dfe0894158be4bd943d"
+  },
+  {
+   "path": "assets/lm-interior-floor-main-1-sun.tl.0.js",
+   "bytes": 40455,
+   "sha256": "1c297e36af772fccafa588518ef4ca10a6c2f2ef6d50d11e289a882709378f48"
+  },
+  {
+   "path": "assets/lm-interior-ipa-ipvarianta-1-aux.t0.0.js",
+   "bytes": 29795,
+   "sha256": "f0fde5feeaac68a112ebaeba98accaeeaaaedd233ba3c06c1411e5b07191367a"
+  },
+  {
+   "path": "assets/lm-interior-ipa-ipvarianta-1-aux.tl.0.js",
+   "bytes": 92540,
+   "sha256": "a9453ac97d8d565f221da02985dda1e2f172818634cc762c70fcb9d08511f5db"
+  },
+  {
+   "path": "assets/lm-interior-ipa-ipvarianta-1-sky.t0.0.js",
+   "bytes": 30411,
+   "sha256": "96de4c4b4b47c89b135227ffc707eec79c0632ef4893dbac22309783df1210af"
+  },
+  {
+   "path": "assets/lm-interior-ipa-ipvarianta-1-sky.tl.0.js",
+   "bytes": 98699,
+   "sha256": "32dc6fec0782baa36e21faa3600650802d48eee92f5e538d10df3510531f5c85"
+  },
+  {
+   "path": "assets/lm-interior-ipa-ipvarianta-1-sun.t0.0.js",
+   "bytes": 25652,
+   "sha256": "42d15777b6b52d4e8f8200f62c318438bf423b0587ac87c354eb62a524f653fd"
+  },
+  {
+   "path": "assets/lm-interior-ipa-ipvarianta-1-sun.tl.0.js",
+   "bytes": 76127,
+   "sha256": "81c3a46a57428455c3038928b6c9ad49bfd5b6e03411b6e602d14cff451ab7be"
+  },
+  {
+   "path": "assets/lm-interior-ipb-ipvariantb-1-aux.t0.0.js",
+   "bytes": 25851,
+   "sha256": "20915af184e21b9653d84a336d8b5793b7bab3ae6ea7967b437dc4f1c9b6e4e1"
+  },
+  {
+   "path": "assets/lm-interior-ipb-ipvariantb-1-aux.tl.0.js",
+   "bytes": 80435,
+   "sha256": "cb601cf0f4cdb55f94ba39350813dd39003ae296dd395ff414b698e23bd3d009"
+  },
+  {
+   "path": "assets/lm-interior-ipb-ipvariantb-1-sky.t0.0.js",
+   "bytes": 25863,
+   "sha256": "911ec431715bda1feaf6b65c5e8a5bc8549ec4441a17ca274684870ed0c7e06e"
+  },
+  {
+   "path": "assets/lm-interior-ipb-ipvariantb-1-sky.tl.0.js",
+   "bytes": 85798,
+   "sha256": "1a2a253dca09e726084805990673d771bb991b5cd265ee6f7e37ad0f94eb1a6a"
+  },
+  {
+   "path": "assets/lm-interior-ipb-ipvariantb-1-sun.t0.0.js",
+   "bytes": 22468,
+   "sha256": "88260cf7d7e2c9691bb60eb543b06f2bcf8045f9a244e17735207945a9072360"
+  },
+  {
+   "path": "assets/lm-interior-ipb-ipvariantb-1-sun.tl.0.js",
+   "bytes": 67624,
+   "sha256": "a533fefd93bdf69dfb5bde79def002f0a7a1504859d9ab6eb85c83934bdcc781"
+  },
+  {
+   "path": "assets/lm-interior-pedals-main-1-aux.t0.0.js",
+   "bytes": 43595,
+   "sha256": "3bd814b034460de72f568389362cc6638da081cf98a09f1d0650ef653333f20a"
+  },
+  {
+   "path": "assets/lm-interior-pedals-main-1-aux.tl.0.js",
+   "bytes": 14862,
+   "sha256": "763c4628874c0351345dc450d2ba51520f2717a63a86dc94095e43d6812bff66"
+  },
+  {
+   "path": "assets/lm-interior-pedals-main-1-sky.t0.0.js",
+   "bytes": 33274,
+   "sha256": "36396eb45a13b414949e50119e595839e4f10d4665f49a78969a81c401ae6323"
+  },
+  {
+   "path": "assets/lm-interior-pedals-main-1-sky.tl.0.js",
+   "bytes": 11758,
+   "sha256": "f7c8665a2c9f00ae4e08a632b105587f766813adfe4d054e8d775bc86d9df285"
+  },
+  {
+   "path": "assets/lm-interior-pedals-main-1-sun.t0.0.js",
+   "bytes": 18075,
+   "sha256": "ebba233cd6657dfa1be985f4ce8541c246d1b7f1cdba7d77651caeaefc699b1e"
+  },
+  {
+   "path": "assets/lm-interior-pedals-main-1-sun.tl.0.js",
+   "bytes": 7842,
+   "sha256": "f6bf6f9b40e7a91efd393381813c8391c89f183b67edf9b92afab641cbaee7e8"
+  },
+  {
+   "path": "assets/lm-interior-roof-main-1-aux.t0.0.js",
+   "bytes": 26894,
+   "sha256": "a2d4d20524683d2f6641611e8c85719067c126addf5de2b290b870d11bd4cebe"
+  },
+  {
+   "path": "assets/lm-interior-roof-main-1-aux.tl.0.js",
+   "bytes": 26894,
+   "sha256": "a8fb065b9c28372233f3ae6c49dc159d0735844eb01a42122d7f26968a3bf9cd"
+  },
+  {
+   "path": "assets/lm-interior-roof-main-1-sky.t0.0.js",
+   "bytes": 25859,
+   "sha256": "3f91c0412be9fc33538847220649fc6c02a53d15d19819da2a3b34284a73460a"
+  },
+  {
+   "path": "assets/lm-interior-roof-main-1-sky.tl.0.js",
+   "bytes": 25859,
+   "sha256": "7c34b371fb081ac80d00781633da5d88f90dea8645fab1553d2f658b1b7c13c7"
+  },
+  {
+   "path": "assets/lm-interior-roof-main-1-sun.t0.0.js",
+   "bytes": 23677,
+   "sha256": "d4f4a35cf46e3c81b5eac5f4d853c6be25316b68cfa628e0d4f746b7405a7e66"
+  },
+  {
+   "path": "assets/lm-interior-roof-main-1-sun.tl.0.js",
+   "bytes": 23677,
+   "sha256": "fb8e679595633c785aed4459dc1198fdb31567dc59b8da16e6dcc8deb5a8ad7e"
+  },
+  {
+   "path": "assets/lm-interior-roof-optroofhighlineint-1-aux.t0.0.js",
+   "bytes": 26251,
+   "sha256": "c3ead7b02b7cc4da253c1b114b851363d27395dc28c803e458dc5c0838c2b164"
+  },
+  {
+   "path": "assets/lm-interior-roof-optroofhighlineint-1-aux.tl.0.js",
+   "bytes": 82902,
+   "sha256": "97da5295e96c2cb131af79776ee2f25a44f952d4815bc167f95ea66adafb2d9b"
+  },
+  {
+   "path": "assets/lm-interior-roof-optroofhighlineint-1-sky.t0.0.js",
+   "bytes": 26879,
+   "sha256": "cbcb4bf2e483a3fed6475f42626db74f4d61cf08cd5dd1ee60dbf415f52d0e30"
+  },
+  {
+   "path": "assets/lm-interior-roof-optroofhighlineint-1-sky.tl.0.js",
+   "bytes": 84649,
+   "sha256": "e682d98ba3db99cb7b8adaa0bb03efaf7c4b056170278a2a23872e7a1fd208ec"
+  },
+  {
+   "path": "assets/lm-interior-roof-optroofhighlineint-1-sun.t0.0.js",
+   "bytes": 19393,
+   "sha256": "4dd65d260aa43f7903c4cc888edaeeb8eecac9799d5c07e1d1de0341a95e73c2"
+  },
+  {
+   "path": "assets/lm-interior-roof-optroofhighlineint-1-sun.tl.0.js",
+   "bytes": 55416,
+   "sha256": "f5ef7350c10898daa46e3fbb500b2fbc115e1057826c13d8c87bd731000a5b37"
+  },
+  {
+   "path": "assets/lm-interior-roof-optrooflowint-1-aux.t0.0.js",
+   "bytes": 18506,
+   "sha256": "eb726593c042f542890a3020b3ee284c838d2854e8fe88b909e2a740d883ded7"
+  },
+  {
+   "path": "assets/lm-interior-roof-optrooflowint-1-aux.tl.0.js",
+   "bytes": 54294,
+   "sha256": "ce9c08aaaee34a4ad9d8942484fa029bfc591bff957433985d777be3bd2cf29d"
+  },
+  {
+   "path": "assets/lm-interior-roof-optrooflowint-1-sky.t0.0.js",
+   "bytes": 20392,
+   "sha256": "e8705d355da3a6b3713cf123fe50f023256ac41475c2ab57559b54e751174edf"
+  },
+  {
+   "path": "assets/lm-interior-roof-optrooflowint-1-sky.tl.0.js",
+   "bytes": 65605,
+   "sha256": "b1caed85bafb55000a11aa447341f5e898f3d3bb58be68c6535f570ea3b449d4"
+  },
+  {
+   "path": "assets/lm-interior-roof-optrooflowint-1-sun.t0.0.js",
+   "bytes": 16191,
+   "sha256": "6bb6bee024f3819f5afacde5782cb78622da607389923e9c8fb83fc7577d688a"
+  },
+  {
+   "path": "assets/lm-interior-roof-optrooflowint-1-sun.tl.0.js",
+   "bytes": 45716,
+   "sha256": "369d45f4dc41bf82f2ad68b36f0accc188eb17d69dbb695b803521dfa98fead9"
+  },
+  {
+   "path": "assets/lm-interior-roof-optroofnormalint-1-aux.t0.0.js",
+   "bytes": 22041,
+   "sha256": "a9ce9792a87bff60b830d736eb478666471ddcf37bd641d6cbb81177b6db5fbc"
+  },
+  {
+   "path": "assets/lm-interior-roof-optroofnormalint-1-aux.tl.0.js",
+   "bytes": 68505,
+   "sha256": "d19b5065df381a692c5458c62ef42c7b8686d982b60b92e77114342cdf096f97"
+  },
+  {
+   "path": "assets/lm-interior-roof-optroofnormalint-1-sky.t0.0.js",
+   "bytes": 22507,
+   "sha256": "02fbe0e4baab807ee2bfb66de3e4a51d919e29e5c3282d597c4eb206217c64bb"
+  },
+  {
+   "path": "assets/lm-interior-roof-optroofnormalint-1-sky.tl.0.js",
+   "bytes": 70551,
+   "sha256": "b2975c71cae7cf0ea3486a0b9be421af51d3ad2ec4bf17863de66828f750257d"
+  },
+  {
+   "path": "assets/lm-interior-roof-optroofnormalint-1-sun.t0.0.js",
+   "bytes": 16503,
+   "sha256": "30de4631c92e382da2aba4ece326160dfa0ed09913cb3074f41094cd3745ebde"
+  },
+  {
+   "path": "assets/lm-interior-roof-optroofnormalint-1-sun.tl.0.js",
+   "bytes": 46176,
+   "sha256": "b5d85922028786c9d6bb0759548e7bba1ab64780621cd262955c4d60374c43e4"
+  },
+  {
+   "path": "assets/lm-interior-roof-optsleepblindsfitted-1-aux.t0.0.js",
+   "bytes": 15305,
+   "sha256": "11239fa3e099231be36200446e76809bb3519744f0d0dbe173b1f5f70f51b2b1"
+  },
+  {
+   "path": "assets/lm-interior-roof-optsleepblindsfitted-1-aux.tl.0.js",
+   "bytes": 15305,
+   "sha256": "9ab30a8e7a8a423891f41e3206a871ff061496fa2fb6060340fb80f6818dd132"
+  },
+  {
+   "path": "assets/lm-interior-roof-optsleepblindsfitted-1-sky.t0.0.js",
+   "bytes": 15966,
+   "sha256": "ee466f8c93ad50c6925a3d7c7663fa2d9afc09a31e99444c34112731be4ac0f3"
+  },
+  {
+   "path": "assets/lm-interior-roof-optsleepblindsfitted-1-sky.tl.0.js",
+   "bytes": 15966,
+   "sha256": "e999af92df74bd9ac70ba2e0d382b6398646cd23cafa3501da175ab0ee62679d"
+  },
+  {
+   "path": "assets/lm-interior-roof-optsleepblindsfitted-1-sun.t0.0.js",
+   "bytes": 10005,
+   "sha256": "ca4ac253b176e165751413d8260884becb969ca66e4f7b580374cd049c1e0377"
+  },
+  {
+   "path": "assets/lm-interior-roof-optsleepblindsfitted-1-sun.tl.0.js",
+   "bytes": 10005,
+   "sha256": "21e28057cab1ff40162d203b635213ec56feded5763c24029df88952b94d33ee"
+  },
+  {
+   "path": "assets/lm-interior-seatd-optseatdriverstd-1-aux.t0.0.js",
+   "bytes": 49345,
+   "sha256": "31a511593711934bd2f06b0f54bbbf62ee284fd00edbaf36cd8650ec9a9386fe"
+  },
+  {
+   "path": "assets/lm-interior-seatd-optseatdriverstd-1-aux.tl.0.js",
+   "bytes": 159265,
+   "sha256": "70802c25030ecd69ebbf9413ee2481ed16e714c4c7474ee91365d77a82db2552"
+  },
+  {
+   "path": "assets/lm-interior-seatd-optseatdriverstd-1-sky.t0.0.js",
+   "bytes": 53121,
+   "sha256": "3e7c11fd8304bb27f43f086b7d562f6adbc66906272a5da47c09b5c443a13b9b"
+  },
+  {
+   "path": "assets/lm-interior-seatd-optseatdriverstd-1-sky.tl.0.js",
+   "bytes": 183274,
+   "sha256": "88a6e538e7de0490178453606a128f681a05cebb1b2fe35bcccabd16188a0bda"
+  },
+  {
+   "path": "assets/lm-interior-seatd-optseatdriverstd-1-sun.t0.0.js",
+   "bytes": 40570,
+   "sha256": "cb522a2074d9e2aa80391af48eee9f7aa5fe5c065afc705e8d44176e65f5d69d"
+  },
+  {
+   "path": "assets/lm-interior-seatd-optseatdriverstd-1-sun.tl.0.js",
+   "bytes": 125802,
+   "sha256": "f7d06abea1876cc1484bbbb58bb94ae2fa379350bb3c4f58d646ba502209a21e"
+  },
+  {
+   "path": "assets/lm-interior-seatp-optseatpassengerstd-1-aux.t0.0.js",
+   "bytes": 52093,
+   "sha256": "1d7b6021270c2b65561fa68b80837fa3fa4adee46b3f134fe7ae18f63efe5fd9"
+  },
+  {
+   "path": "assets/lm-interior-seatp-optseatpassengerstd-1-aux.tl.0.js",
+   "bytes": 168525,
+   "sha256": "90f9da9dee416fc7c2604a5449a80ee5e64bf33d59a9fb667c721a55fbc761a9"
+  },
+  {
+   "path": "assets/lm-interior-seatp-optseatpassengerstd-1-sky.t0.0.js",
+   "bytes": 53393,
+   "sha256": "bf4ece45f2dea12fe89dab70b9ab35de0c279f7474427423512a58a975694525"
+  },
+  {
+   "path": "assets/lm-interior-seatp-optseatpassengerstd-1-sky.tl.0.js",
+   "bytes": 183990,
+   "sha256": "3dafbd9e0f819c8049df2f30a9955b95d09ce809460ed3c2e379e7f663ddae1d"
+  },
+  {
+   "path": "assets/lm-interior-seatp-optseatpassengerstd-1-sun.t0.0.js",
+   "bytes": 41471,
+   "sha256": "ed9ed084c8d87ec070d45e82252f08419fbfdb66c8c2bfc594c128ffd1588fc7"
+  },
+  {
+   "path": "assets/lm-interior-seatp-optseatpassengerstd-1-sun.tl.0.js",
+   "bytes": 127159,
+   "sha256": "6ddb7467d025da3176d93a750b233352bfbf847478049c10c5128c9246b687e4"
+  },
+  {
+   "path": "assets/lm-interior-seatp-optseatpassengerswivel-1-aux.t0.0.js",
+   "bytes": 45262,
+   "sha256": "f81b4cb2e9ab0a069b504467266c89e6e6bb517998f0e0b5f0112b9d788ac735"
+  },
+  {
+   "path": "assets/lm-interior-seatp-optseatpassengerswivel-1-aux.tl.0.js",
+   "bytes": 146471,
+   "sha256": "de539cea90a65362b9c83279bd55b3ad9a939a4b116327ac85fcd6aefe54f44c"
+  },
+  {
+   "path": "assets/lm-interior-seatp-optseatpassengerswivel-1-sky.t0.0.js",
+   "bytes": 49096,
+   "sha256": "ee0a267abe7b656bfe242a21a5a8a3d2258f78e275f2ac0ea36502c8a310139c"
+  },
+  {
+   "path": "assets/lm-interior-seatp-optseatpassengerswivel-1-sky.tl.0.js",
+   "bytes": 167859,
+   "sha256": "0d1374553eef9190918b14a8576ff9ee11e505670c09b94ebe7b4ec878566fe1"
+  },
+  {
+   "path": "assets/lm-interior-seatp-optseatpassengerswivel-1-sun.t0.0.js",
+   "bytes": 38509,
+   "sha256": "3e4f866c59aaaec4b4395766da9b648d967f23e7281cdd4ceb3d19ecc63ceeed"
+  },
+  {
+   "path": "assets/lm-interior-seatp-optseatpassengerswivel-1-sun.tl.0.js",
+   "bytes": 119738,
+   "sha256": "ea77affd0bc0635c5e6bd8d6d623936ff939cacc80d917e81699f93e85c98033"
+  },
+  {
+   "path": "assets/lm-interior-steering-main-1-aux.t0.0.js",
+   "bytes": 24323,
+   "sha256": "4d82859b203edbf48c67b6c2921e181677968a0ffac25362cdb8594d03dba3fd"
+  },
+  {
+   "path": "assets/lm-interior-steering-main-1-aux.tl.0.js",
+   "bytes": 24323,
+   "sha256": "04054a837b974dd9a622354d61efffb5c3b3aa88694a15d87c31c2b28a028a86"
+  },
+  {
+   "path": "assets/lm-interior-steering-main-1-sky.t0.0.js",
+   "bytes": 22818,
+   "sha256": "3d44bd22db6b3d9e1a40f80e7d50a626e9ab48d3cf375e50d8ac5ad577b184a2"
+  },
+  {
+   "path": "assets/lm-interior-steering-main-1-sky.tl.0.js",
+   "bytes": 22818,
+   "sha256": "aec98651aeecf902a3982698e6efe4f654ac30ef9257856cfbecff5bf50d55e7"
+  },
+  {
+   "path": "assets/lm-interior-steering-main-1-sun.t0.0.js",
+   "bytes": 19253,
+   "sha256": "e522b7133fe70a50562c0190b57ac1574dd13c5256d49ca143b38b9b64dbe036"
+  },
+  {
+   "path": "assets/lm-interior-steering-main-1-sun.tl.0.js",
+   "bytes": 19253,
+   "sha256": "03cf36adee00ac63ce59f322fa9043e7c0e63e772f8be503acbfde87f29c3544"
+  },
+  {
+   "path": "assets/lm-interior-steering-optlogosoffhub-1-aux.t0.0.js",
+   "bytes": 4092,
+   "sha256": "81576319182507a58dcb05a9a5860b072c1c3579f25d713a403cb791a064878a"
+  },
+  {
+   "path": "assets/lm-interior-steering-optlogosoffhub-1-aux.tl.0.js",
+   "bytes": 2171,
+   "sha256": "eaa49375f157fd23ec6e4f9fcf8f03aef4acbcf7f2c4f9a04eb21f3184e9814b"
+  },
+  {
+   "path": "assets/lm-interior-steering-optlogosoffhub-1-sky.t0.0.js",
+   "bytes": 2465,
+   "sha256": "43e065d8bceda1aeecf65960a3ebeaba437e4846ef1ab5d4efe650e7d0145a33"
+  },
+  {
+   "path": "assets/lm-interior-steering-optlogosoffhub-1-sky.tl.0.js",
+   "bytes": 1717,
+   "sha256": "d9fb87132ea432a6a007e4c231d9739a9a2c1d4b2d660295f64f4e84658e1207"
+  },
+  {
+   "path": "assets/lm-interior-steering-optlogosoffhub-1-sun.t0.0.js",
+   "bytes": 4083,
+   "sha256": "809440c310312eafc3f93a6f742de37857150c0fc5da188eec01476c21f3ffb3"
+  },
+  {
+   "path": "assets/lm-interior-steering-optlogosoffhub-1-sun.tl.0.js",
+   "bytes": 2026,
+   "sha256": "6266a4c2a83b949d390e0dc51eaf3e68d59fd1377c88e6863037f388b0a794da"
+  },
+  {
+   "path": "assets/lm-interior-steering-optlogosonhub-1-aux.t0.0.js",
+   "bytes": 4091,
+   "sha256": "25bd764311ca9d5fa069a4b385ffa9fd2c5cd7dcad31b4c52077333438ceaf5e"
+  },
+  {
+   "path": "assets/lm-interior-steering-optlogosonhub-1-aux.tl.0.js",
+   "bytes": 2170,
+   "sha256": "d84190c943e9bf9c7678145ad7e79a9c5cfe06af27b7fe60cb8faedc322ae980"
+  },
+  {
+   "path": "assets/lm-interior-steering-optlogosonhub-1-sky.t0.0.js",
+   "bytes": 2464,
+   "sha256": "5f7afcfbf9cb8d3789f655c117e9217be16a0a90f374148c967605fc05e37963"
+  },
+  {
+   "path": "assets/lm-interior-steering-optlogosonhub-1-sky.tl.0.js",
+   "bytes": 1716,
+   "sha256": "f61a70b50c2f827e8044ad6ee2ab7dc54777b103c50da8e17dd6be8ad09e5909"
+  },
+  {
+   "path": "assets/lm-interior-steering-optlogosonhub-1-sun.t0.0.js",
+   "bytes": 4082,
+   "sha256": "8a8d4063fbafcdfbfac7f0afa34148393d450c603b396e50b0eccd87dd4c75ce"
+  },
+  {
+   "path": "assets/lm-interior-steering-optlogosonhub-1-sun.tl.0.js",
+   "bytes": 2025,
+   "sha256": "52d829bfb21de3163146bf50bf81d54248bb16476fa4da36fc2b66f68cdfe43f"
+  },
+  {
+   "path": "assets/lm-interior-steering-optsteeringwheelstd-1-aux.t0.0.js",
+   "bytes": 52235,
+   "sha256": "1216f79b57e64d514a5beccf31904d1e98b8d9290c6b5e0c7c89353a3fa39f05"
+  },
+  {
+   "path": "assets/lm-interior-steering-optsteeringwheelstd-1-aux.tl.0.js",
+   "bytes": 52235,
+   "sha256": "89ce46c6f561c44c704622b59238553b2060bce126fcb8ed6f729a5bcd8aed6d"
+  },
+  {
+   "path": "assets/lm-interior-steering-optsteeringwheelstd-1-sky.t0.0.js",
+   "bytes": 52855,
+   "sha256": "3fb23f8f9b759dc763e920080bc96080ddc7c55fed46b8834f156695cba5e6e9"
+  },
+  {
+   "path": "assets/lm-interior-steering-optsteeringwheelstd-1-sky.tl.0.js",
+   "bytes": 52855,
+   "sha256": "19eb70511cffe5cc443401a74bc135f52ac012a8eff095f23511ccf787f176b2"
+  },
+  {
+   "path": "assets/lm-interior-steering-optsteeringwheelstd-1-sun.t0.0.js",
+   "bytes": 37173,
+   "sha256": "90eba59769ca2a6f86253ceb85621c95d0b62e80c598ce70a6a93e3c857c85e3"
+  },
+  {
+   "path": "assets/lm-interior-steering-optsteeringwheelstd-1-sun.tl.0.js",
+   "bytes": 37173,
+   "sha256": "4d562e0e2a7f2a98cd6a5cc5b4b2654ad1b24dc621ee2b0fd99aac9d6cc1f286"
+  },
+  {
+   "path": "assets/lm-interior-storage-optroofhighlineint-1-aux.t0.0.js",
+   "bytes": 14583,
+   "sha256": "beb40903b174c3fd99a46e3975f64b6bc87c85014e7cdbd8ede7e17d6af42981"
+  },
+  {
+   "path": "assets/lm-interior-storage-optroofhighlineint-1-aux.tl.0.js",
+   "bytes": 41722,
+   "sha256": "84dc843475de4f6392dce1da46b40aaaa4a38b3e1f73df7d4857fa125d7c8b98"
+  },
+  {
+   "path": "assets/lm-interior-storage-optroofhighlineint-1-sky.t0.0.js",
+   "bytes": 9225,
+   "sha256": "76ab4ec8c20ae41d8806dc9d5acbbab00dc0ff490b85d33191756c5e19120770"
+  },
+  {
+   "path": "assets/lm-interior-storage-optroofhighlineint-1-sky.tl.0.js",
+   "bytes": 23190,
+   "sha256": "539342283ac229bbb754bd19ee916271741e26e07b4abe2be8c6cf2bab5c9e27"
+  },
+  {
+   "path": "assets/lm-interior-storage-optroofhighlineint-1-sun.t0.0.js",
+   "bytes": 8756,
+   "sha256": "3b55286cde3b0e65d3c7681a40ce9131c8d632fd6e263f911eedf67386472e0f"
+  },
+  {
+   "path": "assets/lm-interior-storage-optroofhighlineint-1-sun.tl.0.js",
+   "bytes": 20296,
+   "sha256": "2889f723889fdbd5eb7a9b40dc02a0742060d197eb0b33fd1a503e144029c39f"
+  },
+  {
+   "path": "assets/lm-interior-storage-optrooflowint-1-aux.t0.0.js",
+   "bytes": 27601,
+   "sha256": "da76a57f2c47de21d8e5516796a442ca56f7d8adc6bc6b00b338869c9382e727"
+  },
+  {
+   "path": "assets/lm-interior-storage-optrooflowint-1-aux.tl.0.js",
+   "bytes": 27601,
+   "sha256": "db2127706667d4dba102f2b37d4e34ec08990c6af22ea5e4ba2258d9cd6b058e"
+  },
+  {
+   "path": "assets/lm-interior-storage-optrooflowint-1-sky.t0.0.js",
+   "bytes": 34041,
+   "sha256": "51ccf81cde4d4f491d8a4bb47166aaac592f8ad5fd445dd18a7dd2064d2841ac"
+  },
+  {
+   "path": "assets/lm-interior-storage-optrooflowint-1-sky.tl.0.js",
+   "bytes": 34041,
+   "sha256": "ed06bf933953163e3b92edd75c5800c0314f07485f64945659b07c0a68b21612"
+  },
+  {
+   "path": "assets/lm-interior-storage-optrooflowint-1-sun.t0.0.js",
+   "bytes": 23090,
+   "sha256": "8408be5650c9c975c2173cb2b970df1f1a7711b892f1f6042878218a4cf52063"
+  },
+  {
+   "path": "assets/lm-interior-storage-optrooflowint-1-sun.tl.0.js",
+   "bytes": 23090,
+   "sha256": "db6d1b7e9f8e2963be3f9eafdd733feb76297f1694e9203082fb6dd58df40bd0"
+  },
+  {
+   "path": "assets/lm-interior-storage-optroofnormalint-1-aux.t0.0.js",
+   "bytes": 13651,
+   "sha256": "7ad83f8cfedc09707706c2b593c89f1b7245f6a2789f7fe585430c59e3917b97"
+  },
+  {
+   "path": "assets/lm-interior-storage-optroofnormalint-1-aux.tl.0.js",
+   "bytes": 37584,
+   "sha256": "55382a6631f9207cab19cc7c66e33d9d0590ed55cf5b3d02efe68e9cf44257ec"
+  },
+  {
+   "path": "assets/lm-interior-storage-optroofnormalint-1-sky.t0.0.js",
+   "bytes": 8383,
+   "sha256": "20c8d156bac52496188116318282ea2649f45b4767a7c5fd6ac4606c3d1c328f"
+  },
+  {
+   "path": "assets/lm-interior-storage-optroofnormalint-1-sky.tl.0.js",
+   "bytes": 19842,
+   "sha256": "89655066cf08a6fc71c4588ed440710320f6224c712b39d58dcf94738959d6fb"
+  },
+  {
+   "path": "assets/lm-interior-storage-optroofnormalint-1-sun.t0.0.js",
+   "bytes": 8202,
+   "sha256": "309a5f50d44fa9bed2389b8bc7ff37ad8ed42229f9b2b519f0de697a47b6f4b1"
+  },
+  {
+   "path": "assets/lm-interior-storage-optroofnormalint-1-sun.tl.0.js",
+   "bytes": 18278,
+   "sha256": "0f9bbf449b560843185f2a0f8cbbe881f052c2df20e04543e218670e965dd0c9"
+  },
+  {
+   "path": "assets/lm-interior-trim-main-1-aux.t0.0.js",
+   "bytes": 33344,
+   "sha256": "d93cce46c5197ad9f2e22a29b9cc0d54155274487915a5832affdaa61d3d665d"
+  },
+  {
+   "path": "assets/lm-interior-trim-main-1-aux.tl.0.js",
+   "bytes": 104586,
+   "sha256": "5548cb8503e81193cffd5c76d0270c7f10fcb259de7567a8ac0a8832b1123eb0"
+  },
+  {
+   "path": "assets/lm-interior-trim-main-1-sky.t0.0.js",
+   "bytes": 33606,
+   "sha256": "2c0385e1c2c3a84ad1f89320428d1bcf01b291245f6d414cd7274783f9ab8e7e"
+  },
+  {
+   "path": "assets/lm-interior-trim-main-1-sky.tl.0.js",
+   "bytes": 107465,
+   "sha256": "b8a97dcfaff980dcf437cdbd3ac4dc6c1437d2d6b85338799bad9080c43e36ee"
+  },
+  {
+   "path": "assets/lm-interior-trim-main-1-sun.t0.0.js",
+   "bytes": 22050,
+   "sha256": "41e41ed79edecfc59e99ca9d276c81d01f55303e0a288776af0b0193dfb3e7f2"
+  },
+  {
+   "path": "assets/lm-interior-trim-main-1-sun.tl.0.js",
+   "bytes": 62856,
+   "sha256": "212cca4744de3d92e2f90bc156c9e03a9c799903d02534de89b7a2740c7b9bf3"
+  },
+  {
+   "path": "assets/probe.0.js",
+   "bytes": 311,
+   "sha256": "b6c64e73918c5af0b0b2d1c160a7c08de371322673b09d02763a67add11a047a"
+  },
+  {
+   "path": "assets/tex-brushed-orm.t0.0.js",
+   "bytes": 18524,
+   "sha256": "09599e5a1b0df09a01e2825159374fc90347537990292faaf2afa408b776472a"
+  },
+  {
+   "path": "assets/tex-brushed-orm.tl.0.js",
+   "bytes": 18524,
+   "sha256": "b78ac0a46a6f9944ee396a4402a4519cfdeb66c6ae630884eede6da09ae20350"
+  },
+  {
+   "path": "assets/tex-carpet-n.t0.0.js",
+   "bytes": 85490,
+   "sha256": "6d8dfc6fbadf7d1d453fd5959502219e7f56d68359536cb7135fe685419b8e20"
+  },
+  {
+   "path": "assets/tex-carpet-n.tl.0.js",
+   "bytes": 270676,
+   "sha256": "efe037fc6632da24872635bd8064d1ec613fbae144c2c9ae609478f393f42874"
+  },
+  {
+   "path": "assets/tex-carpet-n.tl.1.js",
+   "bytes": 68405,
+   "sha256": "4abc7927786d6fb4c25d991985e68631429656cfd1c19e2df348861f002bd409"
+  },
+  {
+   "path": "assets/tex-curtain-n.t0.0.js",
+   "bytes": 78467,
+   "sha256": "5fa47457a5da78629873e0d4f172f5b15d5bff928af84cc7d01f7f35e11980c0"
+  },
+  {
+   "path": "assets/tex-curtain-n.tl.0.js",
+   "bytes": 271004,
+   "sha256": "ea63bf9ad2632c68d3556ed2553f8163439172c0556a1ae5bada2352f794711b"
+  },
+  {
+   "path": "assets/tex-curtain-n.tl.1.js",
+   "bytes": 68466,
+   "sha256": "c199da26d8d6765a4e8f815478d6838ce28c5ce49b9619fa72037726816c1b5d"
+  },
+  {
+   "path": "assets/tex-fabric-seat-n.t0.0.js",
+   "bytes": 54009,
+   "sha256": "10f0d287f1e7a76a959fce067596acb4511efdaa66175b5acbbff6258c9ec397"
+  },
+  {
+   "path": "assets/tex-fabric-seat-n.tl.0.js",
+   "bytes": 271101,
+   "sha256": "c78d5eacd04fa990d6cf27b44f3bce6fabf61fed7c5497ab16e0e7f28fa6da71"
+  },
+  {
+   "path": "assets/tex-fabric-seat-n.tl.1.js",
+   "bytes": 13905,
+   "sha256": "e63fff258417aa323bccc67793c245e03d16804d54f64c04b1e332da87ed5514"
+  },
+  {
+   "path": "assets/tex-fabric-seat-orm.t0.0.js",
+   "bytes": 34556,
+   "sha256": "de4a6023d904c0e06b558b19551e5e906fd89fc083377aa69885be016ba098db"
+  },
+  {
+   "path": "assets/tex-fabric-seat-orm.tl.0.js",
+   "bytes": 34556,
+   "sha256": "5f938d8a141de57536f5ba256ee21eaefe97c863b7411c40ff6de61ea747d379"
+  },
+  {
+   "path": "assets/tex-fibre-n.t0.0.js",
+   "bytes": 80288,
+   "sha256": "2e7002cb125ffbf8b2eb94ee5f80621b1acf60bb78fbb0834649bc5769c31d15"
+  },
+  {
+   "path": "assets/tex-fibre-n.tl.0.js",
+   "bytes": 80288,
+   "sha256": "46ef2aa8d1d527800356cfd711d3cdcf0ef69822744350afad087dcc48549c36"
+  },
+  {
+   "path": "assets/tex-frit-c.t0.0.js",
+   "bytes": 9098,
+   "sha256": "cb75e5d72422ae89020365af92d1243a29d9c293b57d51f816f416950b8898bb"
+  },
+  {
+   "path": "assets/tex-frit-c.tl.0.js",
+   "bytes": 9098,
+   "sha256": "e036027d68f2ce04b6ee38f276be17ad11775ce19577a5325ec25b3d4d4436f1"
+  },
+  {
+   "path": "assets/tex-galvanised-n.t0.0.js",
+   "bytes": 66935,
+   "sha256": "6ff42860bb814d022076a5695d51759fb52c0af4490f4fe4e572592c650c60cc"
+  },
+  {
+   "path": "assets/tex-galvanised-n.tl.0.js",
+   "bytes": 229714,
+   "sha256": "31734a99d1844edc109a46e87e4654d91477f97269d7ab91609b38e03b0b5349"
+  },
+  {
+   "path": "assets/tex-grain-hard-n.t0.0.js",
+   "bytes": 47791,
+   "sha256": "944ec5d52eeeaf3d94dc2ae95b47eef779533bf85ab03b0b050184d878a73186"
+  },
+  {
+   "path": "assets/tex-grain-hard-n.tl.0.js",
+   "bytes": 235991,
+   "sha256": "96268b805ca017cc2d3c811a679083b0fbfeb986deb9458c7e4a7fb66d986bc4"
+  },
+  {
+   "path": "assets/tex-grain-hard-orm.t0.0.js",
+   "bytes": 53774,
+   "sha256": "bfdbd70afb2bc375b0fa6e8dd8e862abb9b7c4265ca67339ec7b7616c926f50f"
+  },
+  {
+   "path": "assets/tex-grain-hard-orm.tl.0.js",
+   "bytes": 53774,
+   "sha256": "b95f635e3afee4267a81d3e3cfa1c123dff9164d743a45f7a9cd5b95bf68c737"
+  },
+  {
+   "path": "assets/tex-grille-mesh-c.t0.0.js",
+   "bytes": 18054,
+   "sha256": "afcc63f7cf3b16c241876f9bcfd33d48a77d51e38e547473df47f6fb394d06db"
+  },
+  {
+   "path": "assets/tex-grille-mesh-c.tl.0.js",
+   "bytes": 18054,
+   "sha256": "009fcaa85888c7af533e62001c0f1956e4433784ded25de249195faf6ecd829b"
+  },
+  {
+   "path": "assets/tex-knit-n.t0.0.js",
+   "bytes": 54431,
+   "sha256": "6a7df4b312d763911d15af28a9596d253bdd33545cfb33603ebcdf8c775953b5"
+  },
+  {
+   "path": "assets/tex-knit-n.tl.0.js",
+   "bytes": 271278,
+   "sha256": "ce25aa6e508ac0c5dbe62a223be37d8d4398a6c8b4f479e03acd39408e293dc0"
+  },
+  {
+   "path": "assets/tex-knit-n.tl.1.js",
+   "bytes": 10724,
+   "sha256": "414423f80e637c110c23b792492a0edde44449a73fd86c8277e591cb410ec900"
+  },
+  {
+   "path": "assets/tex-lamp-optics-n.t0.0.js",
+   "bytes": 18228,
+   "sha256": "70759ef568f8eab87ca936880c76a32553806f418f77541a74a3843f7b1f5fe6"
+  },
+  {
+   "path": "assets/tex-lamp-optics-n.tl.0.js",
+   "bytes": 61091,
+   "sha256": "496e054b23d6dc3f13ffb410b17f4680831f4260b6ffb654aa25ecd3d5336211"
+  },
+  {
+   "path": "assets/tex-leather-n.t0.0.js",
+   "bytes": 49883,
+   "sha256": "b289f0c61aa640e4e93c01c38cbbae5f5a5d8d6e63c9bedcdde2ee7ac97534fe"
+  },
+  {
+   "path": "assets/tex-leather-n.tl.0.js",
+   "bytes": 248717,
+   "sha256": "1adbe0ba32f6b52061bd4d30873bf44061eef368c625b9eb3de01588541996b6"
+  },
+  {
+   "path": "assets/tex-leather-orm.t0.0.js",
+   "bytes": 59158,
+   "sha256": "9570724f1e72ad3d3721aef5d218c7b83426190a8e61bfbdd2233b1ce2b615c9"
+  },
+  {
+   "path": "assets/tex-leather-orm.tl.0.js",
+   "bytes": 59158,
+   "sha256": "cea29e1eb191c66e9835eaee47c01981efc856a38753927cddbaa818f2a63a26"
+  },
+  {
+   "path": "assets/tex-leather-pore-n.t0.0.js",
+   "bytes": 77940,
+   "sha256": "d2206153c7c73c841deb1580279f02898779138f2ee9ed3f6467f0cd4f6e5c66"
+  },
+  {
+   "path": "assets/tex-leather-pore-n.tl.0.js",
+   "bytes": 77940,
+   "sha256": "65747fbc18d93879785abd2309197560d3663784c5ecd841ee4cab389d859d04"
+  },
+  {
+   "path": "assets/tex-mattress-n.t0.0.js",
+   "bytes": 4063,
+   "sha256": "a13d2c2632ccb4b8e5fe0912fdb2a7396b213f6976db889ba2b1e263f8525701"
+  },
+  {
+   "path": "assets/tex-mattress-n.tl.0.js",
+   "bytes": 9908,
+   "sha256": "1a34a50722486515536e7b72ebeb19a9bc52112d326ee1da79464e38cae08a6a"
+  },
+  {
+   "path": "assets/tex-micrograin-n.t0.0.js",
+   "bytes": 79759,
+   "sha256": "95219dadeb390936abc2154253cc4e88027aaca4a0d602fd115fe8606a7425ba"
+  },
+  {
+   "path": "assets/tex-micrograin-n.tl.0.js",
+   "bytes": 79759,
+   "sha256": "10ad084d1205211156a0f60ec0d551cb2530032bad7536176089518b72b89d98"
+  },
+  {
+   "path": "assets/tex-net-c.t0.0.js",
+   "bytes": 7845,
+   "sha256": "fbe0352a816ec9131ed4cc010f2ad945a9b50fb9006aabc4a7631cfc008e8a51"
+  },
+  {
+   "path": "assets/tex-net-c.tl.0.js",
+   "bytes": 7845,
+   "sha256": "879a05c05acc6085576c6735b98105b2b6064ca2e12776a214712ce3df51e2b7"
+  },
+  {
+   "path": "assets/tex-orange-peel-n.t0.0.js",
+   "bytes": 74420,
+   "sha256": "71878f21a37fbb1bbbe6c85ba3b9b1eed1f79bae818ba504cf3b9980afd9d815"
+  },
+  {
+   "path": "assets/tex-orange-peel-n.tl.0.js",
+   "bytes": 74420,
+   "sha256": "e80c068551039f4debbfbce5ca7725dcb0da73137228d154a23c0bb30e59db95"
+  },
+  {
+   "path": "assets/tex-perforated-n.t0.0.js",
+   "bytes": 1995,
+   "sha256": "42715990b2445f1ac01c12aa92751a28033aeef5e955b2f6e40facdfd8a7bc75"
+  },
+  {
+   "path": "assets/tex-perforated-n.tl.0.js",
+   "bytes": 2950,
+   "sha256": "ade39739be90cd00c0519d77571058d33ad109c44aeff98f95e3d5a7ebab9491"
+  },
+  {
+   "path": "assets/tex-plastic-ext-n.t0.0.js",
+   "bytes": 80989,
+   "sha256": "075070fc0bedd3b9f035bf0bd688aaede976c4014e64fd3299418c94f9931d41"
+  },
+  {
+   "path": "assets/tex-plastic-ext-n.tl.0.js",
+   "bytes": 270804,
+   "sha256": "03a0785529882eec301b6205b971ecd52e0ffb84c6cccb52718214bb256f6a5f"
+  },
+  {
+   "path": "assets/tex-plastic-ext-n.tl.1.js",
+   "bytes": 43613,
+   "sha256": "531ff01cc35038e49c9fa091d641fadfd37834bb8bb380fa6e5393b4c3709819"
+  },
+  {
+   "path": "assets/tex-rubber-moulding-n.t0.0.js",
+   "bytes": 56775,
+   "sha256": "5f2fe1bc666408da50981cbd0b5f4a93b9729841a09ec33cda55413473b1dcc1"
+  },
+  {
+   "path": "assets/tex-rubber-moulding-n.tl.0.js",
+   "bytes": 270962,
+   "sha256": "aa69cf403f6acc924ab926ff830d0340d084de52cf8e54426e8d7dce35d5e282"
+  },
+  {
+   "path": "assets/tex-rubber-moulding-n.tl.1.js",
+   "bytes": 198,
+   "sha256": "ea80f08fc44ec6570f24f5fd7525c32c83cf344d330983b592d0aa4de4459057"
+  },
+  {
+   "path": "assets/tex-rubber-rib-n.t0.0.js",
+   "bytes": 1864,
+   "sha256": "b0daa42611cbfc3a5721b7e8a0ed8c0e506fbcb55175a92d50aed3bbfad4faf9"
+  },
+  {
+   "path": "assets/tex-rubber-rib-n.tl.0.js",
+   "bytes": 2203,
+   "sha256": "8997ea9ec6648c8b6a138ee6a1fc1a1914ff789b7feb940c4bda407470575b3f"
+  },
+  {
+   "path": "assets/tex-softtouch-n.t0.0.js",
+   "bytes": 51355,
+   "sha256": "dabc7a6a61d1d96a60fbf9ce8c2eaf934ed6e44fa98e44b3e47f7040445119e8"
+  },
+  {
+   "path": "assets/tex-softtouch-n.tl.0.js",
+   "bytes": 165510,
+   "sha256": "a86cd9420b3ced7de7c14d21c871b3fae908a3686b7d2f0e4426241a262d55e9"
+  },
+  {
+   "path": "assets/tex-speaker-grille-c.t0.0.js",
+   "bytes": 13645,
+   "sha256": "73033dc0cff2a17ce9d78c77a90ad5864a749601bec7e21cdc708b311c38ef80"
+  },
+  {
+   "path": "assets/tex-speaker-grille-c.tl.0.js",
+   "bytes": 13645,
+   "sha256": "15dacad9fc35d9ff68309ceb0b6c6564829df3823dc7c5060acf15e6f4b84a11"
+  },
+  {
+   "path": "assets/tex-steer-wrap-n.t0.0.js",
+   "bytes": 3518,
+   "sha256": "ea78bbe1c807c493744bf981f56b9e31ea820a6d6f1dc565625f90040500f66b"
+  },
+  {
+   "path": "assets/tex-steer-wrap-n.tl.0.js",
+   "bytes": 11055,
+   "sha256": "b6f7498976a9d044dfc77db9cc66248d052de701af1866fde2f9233d9d66ad7e"
+  },
+  {
+   "path": "assets/tex-steer-wrap-orm.t0.0.js",
+   "bytes": 3885,
+   "sha256": "c7e683e850a098c3de762e015f96d5126505b41615135a869edafd17a3b174d4"
+  },
+  {
+   "path": "assets/tex-steer-wrap-orm.tl.0.js",
+   "bytes": 3885,
+   "sha256": "f402e41cc75000fe7cb3b0370dfea9c71707306fb0416f96b676c84e71170085"
+  },
+  {
+   "path": "assets/tex-stitch-n.t0.0.js",
+   "bytes": 20568,
+   "sha256": "15967f9deade9d9725711c41fe0bb87c27a0d62dfe49579a39f88c47a3d5d9c1"
+  },
+  {
+   "path": "assets/tex-stitch-n.tl.0.js",
+   "bytes": 20568,
+   "sha256": "2a3e5aefbd6d8470719211f90149686f7555a382407c7978cbdf6827cc1ea775"
+  },
+  {
+   "path": "assets/tex-tread-plate-n.t0.0.js",
+   "bytes": 3131,
+   "sha256": "4db51d33d3ee6e64f36a01bccad847a68241e2e4e4df412e55f4b73019b8c393"
+  },
+  {
+   "path": "assets/tex-tread-plate-n.tl.0.js",
+   "bytes": 5506,
+   "sha256": "8b7a77b49f38ed6da64ca797d4b17f5b1978b487eb074f616b148a12eafc9bbc"
+  },
+  {
+   "path": "assets/tex-tyre-sidewall-n.t0.0.js",
+   "bytes": 6662,
+   "sha256": "1c15eb622079b37c5f621dd5d64a576adce270bc87cdcdce5f596e9d180dfe53"
+  },
+  {
+   "path": "assets/tex-tyre-sidewall-n.tl.0.js",
+   "bytes": 20397,
+   "sha256": "0196006dfbe171610268e00857ab829cc82353d6e79d27f99a2f056fe85d224c"
+  },
+  {
+   "path": "assets/tex-tyre-tread-n.t0.0.js",
+   "bytes": 62638,
+   "sha256": "3a69e955b2c549724a4eeb9053e2181d93f6d1b87733289360c60355e175e8ff"
+  },
+  {
+   "path": "assets/tex-tyre-tread-n.tl.0.js",
+   "bytes": 270704,
+   "sha256": "ec175b8f73fac5576cc70959b2c4d2cfe82a91254ac4901a6e038c7251bfed37"
+  },
+  {
+   "path": "assets/tex-tyre-tread-n.tl.1.js",
+   "bytes": 34921,
+   "sha256": "0128e9a65338d8675db3e6bf9280802ac19f7a6ecb3737cfb60cd68e56ab9419"
+  },
+  {
+   "path": "assets/tex-webbing-n.t0.0.js",
+   "bytes": 34358,
+   "sha256": "08c88c6978250eefb5ee7d90698b9844dcbdcda90ec6c99cbaeb2bfc2de9ab8f"
+  },
+  {
+   "path": "assets/tex-webbing-n.tl.0.js",
+   "bytes": 212013,
+   "sha256": "c8df3b6aaca50056b4bb6b27b4ba123cf78a656cfa04bd8fd05e5b42b6e1ac27"
+  },
+  {
+   "path": "data/build.js",
+   "bytes": 195,
+   "sha256": "0de4240c24323d8d0a99f067da6ffc4268b2de7d1564e712c6822b97e305c662"
+  },
+  {
+   "path": "data/controls.js",
+   "bytes": 133145,
+   "sha256": "e0df7b11c30bbf4e748c023275b08897136ab544f23ed6cccd42952ba6f91ecb"
+  },
+  {
+   "path": "data/dimensions.js",
+   "bytes": 6029,
+   "sha256": "18c392b30c1fabb712b3447392f8871de2fb4b726e24d15a0759dc677c8e289c"
+  },
+  {
+   "path": "data/ergonomics.js",
+   "bytes": 799,
+   "sha256": "0cc92e3673ae6ccc77bd7c0ffdde87c2200bb95dbf992e9e04260feeeb064473"
+  },
+  {
+   "path": "data/exposure.js",
+   "bytes": 12041,
+   "sha256": "ddd778f3fa42ce86725301c356a8a82dee12e73a5860dbfa6eb7b04117201fb1"
+  },
+  {
+   "path": "data/layouts.js",
+   "bytes": 2212,
+   "sha256": "853de10f6949571cf828fde73851182a75981ef35d916de137b36e09dc2833b0"
+  },
+  {
+   "path": "data/materials.js",
+   "bytes": 18821,
+   "sha256": "a889229f058db449f0cbd806d30baabe2d482892b084b61b377b4678ec4fc146"
+  },
+  {
+   "path": "data/nodes.js",
+   "bytes": 19721,
+   "sha256": "f04971e9c4a470b195991de76c6448dbb9018354fb9e9fcab6994ef478f5b28e"
+  },
+  {
+   "path": "data/options.js",
+   "bytes": 6909,
+   "sha256": "a845b22a7801cdcde6d956f4466627c231a721ff2f09bf72328b00135d8fce25"
+  },
+  {
+   "path": "data/scenarios.js",
+   "bytes": 15244,
+   "sha256": "2857ad403efd5f42e7020e3c79953e3fdc8ecb9bf03fa857420e003baca135da"
+  },
+  {
+   "path": "data/state.js",
+   "bytes": 9692,
+   "sha256": "3ed7227a1e107636d4746b7a23d8eb855a6ffce4b3a70ef7ede3b132c31df26a"
+  },
+  {
+   "path": "data/stream.js",
+   "bytes": 209620,
+   "sha256": "0a3649820db1b8aa3e7d5efc2c38a5d450589c37d496c37f1e3cedb882e8b229"
+  },
+  {
+   "path": "data/world.js",
+   "bytes": 9299,
+   "sha256": "220f26b108712c723f933740c5f1aefd50b85918df4773edce4c6c78ba8a3848"
+  },
+  {
+   "path": "data/xr.js",
+   "bytes": 6026,
+   "sha256": "20ba21e3906b5e2b7c42985f00e8c939b4a56c541707a124d0a18212e143ff1e"
+  },
+  {
+   "path": "dist/app.js",
+   "bytes": 1951649,
+   "sha256": "2e30ef4bbfa1bdd019707b11d0400bcf608fa1e3571b4796cfa31e7e6b5f698f"
+  },
+  {
+   "path": "hmi/hmi-api.js",
+   "bytes": 24626,
+   "sha256": "c828cfc0fc802183e9acc9fafc2fb913118089715d2141dde9c5364be7d6f756"
+  },
+  {
+   "path": "hmi/icons.js",
+   "bytes": 18703,
+   "sha256": "74720b1926b8011f1934e37696890dc603bd704b419b798f8f42e495055400e5"
+  },
+  {
+   "path": "hmi/screens/centre-1.js",
+   "bytes": 21183,
+   "sha256": "a926652c4ddbc46d4f1b84ba54e0b3cd8353422b5bbcdd118ffdb1ca2cfa271c"
+  },
+  {
+   "path": "hmi/screens/centre-2.js",
+   "bytes": 19949,
+   "sha256": "eb236118e1fb4a594f5b2b1b831b932430391f55355f64f983ce1d711c5e5ff1"
+  },
+  {
+   "path": "hmi/screens/cluster-1.js",
+   "bytes": 16070,
+   "sha256": "41a317ae2a7731590fb85a85588ff5560f704df90675ef93c09ea7b22eeee7a5"
+  },
+  {
+   "path": "hmi/screens/cluster-2.js",
+   "bytes": 14309,
+   "sha256": "0a20fe7c7f38257fb24f2630075aa35aabc9d3e357fe9463089bd2fb3c0b9c1e"
+  },
+  {
+   "path": "index.html",
+   "bytes": 2760,
+   "sha256": "26ae31cd69d874c17edb5dc2b580701b48a6a77f2dcf1fc2ec00ab5a479427e0"
+  },
+  {
+   "path": "site.css",
+   "bytes": 1398,
+   "sha256": "32e8354c0c85b6fef8fb826ef45c5251672bf05adb2d305a0f04045bc234cf10"
+  },
+  {
+   "path": "styles.css",
+   "bytes": 14871,
+   "sha256": "94acb89273dd59d5f572e18aec701f0ca9a07c68360cbbc7a05eb5ffd5fefdb0"
+  },
+  {
+   "path": "vendor/LICENSES/basis-LICENSE-Apache-2.0.txt",
+   "bytes": 11358,
+   "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  {
+   "path": "vendor/LICENSES/basis-NOTICE.txt",
+   "bytes": 875,
+   "sha256": "0e8a87bc5d9c5a132a5bdf8babce2607a8b6599be43bd6c899ee7685cbfadfb3"
+  },
+  {
+   "path": "vendor/LICENSES/draco-LICENSE-Apache-2.0.txt",
+   "bytes": 11358,
+   "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  {
+   "path": "vendor/LICENSES/esbuild-legal-comments.txt",
+   "bytes": 188,
+   "sha256": "cc7cc7e2f53d5db0235ab2226e85fc6e91655161573b39813b41bb00e5919674"
+  },
+  {
+   "path": "vendor/LICENSES/three-LICENSE.txt",
+   "bytes": 1081,
+   "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc"
+  },
+  {
+   "path": "vendor/LICENSES/three-gpu-pathtracer-LICENSE.txt",
+   "bytes": 1072,
+   "sha256": "2df239f3787d174fbd6ead7bc4c748bee526564aa2e67315afcae47e15552e00"
+  },
+  {
+   "path": "vendor/LICENSES/three-mesh-bvh-LICENSE.txt",
+   "bytes": 1072,
+   "sha256": "b106ef6198a9862ed2b5b873e944ecf3583c631a84a7462d400ecc1910ce7fee"
+  },
+  {
+   "path": "vendor/LICENSES/zstddec-LICENSE.txt",
+   "bytes": 2617,
+   "sha256": "8d078b49fc02bd63c1beaf4ddc629a8b48e4ba6a435415408c8209e2a5c3aacf"
+  }
+ ]
+}

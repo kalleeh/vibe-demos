@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; worker-src blob:; connect-src 'self' data: blob:; img-src data:; style-src 'self'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="An interactive 3D study of a long-haul tractor cab, built from public dimensions">
+<link rel="icon" href="data:,">
+<title>Tractor cab study</title>
+<link rel="stylesheet" href="styles.css?v=c1aa77a39fd8">
+<link rel="stylesheet" href="site.css?v=c1aa77a39fd8">
+</head>
+<body>
+<div id="stage"></div>
+<div id="overlay" role="status" aria-live="polite">
+  <div class="card">
+    <h1>Tractor cab study</h1>
+    <p id="overlay-text">Loading</p>
+    <progress id="overlay-bar" max="100" value="0" aria-label="Loading progress"></progress>
+    <p class="help" id="overlay-help">If this text does not clear, the app did not start. Reload the page, or open it in a recent Chrome, Edge or Safari.</p>
+    <button id="overlay-reload" type="button" hidden>Reload</button>
+  </div>
+</div>
+<noscript><p class="noscript">This app needs JavaScript.</p></noscript>
+<script src="data/build.js?v=c1aa77a39fd8"></script>
+<script src="data/dimensions.js?v=c1aa77a39fd8"></script>
+<script src="data/state.js?v=c1aa77a39fd8"></script>
+<script src="data/controls.js?v=c1aa77a39fd8"></script>
+<script src="data/layouts.js?v=c1aa77a39fd8"></script>
+<script src="data/ergonomics.js?v=c1aa77a39fd8"></script>
+<script src="data/scenarios.js?v=c1aa77a39fd8"></script>
+<script src="data/world.js?v=c1aa77a39fd8"></script>
+<script src="data/xr.js?v=c1aa77a39fd8"></script>
+<script src="data/nodes.js?v=c1aa77a39fd8"></script>
+<script src="data/materials.js?v=c1aa77a39fd8"></script>
+<script src="data/options.js?v=c1aa77a39fd8"></script>
+<script src="data/exposure.js?v=c1aa77a39fd8"></script>
+<script src="data/stream.js?v=c1aa77a39fd8"></script>
+<script src="hmi/hmi-api.js?v=c1aa77a39fd8"></script>
+<script src="hmi/icons.js?v=c1aa77a39fd8"></script>
+<script src="hmi/screens/cluster-1.js?v=c1aa77a39fd8"></script>
+<script src="hmi/screens/cluster-2.js?v=c1aa77a39fd8"></script>
+<script src="hmi/screens/centre-1.js?v=c1aa77a39fd8"></script>
+<script src="hmi/screens/centre-2.js?v=c1aa77a39fd8"></script>
+<script src="dist/app.js?v=c1aa77a39fd8"></script>
+<footer class="site-footer"><span>Independent study project. Not affiliated with, sponsored or endorsed by any vehicle manufacturer. Product names and trademarks belong to their owners.</span> <a href="about.html">About</a></footer>
+</body>
+</html>
