@@ -1,11 +1,11 @@
 {
  "generator": "apartment-walkthrough/publish.mjs",
  "flat": "flat2",
- "version": "fd5b8371f0",
+ "version": "ed50c1f68e",
  "files": [
   {
    "name": "scene.json",
-   "bytes": 109353
+   "bytes": 109392
   },
   {
    "name": "env.jpg",
@@ -21,7 +21,7 @@
   },
   {
    "name": "lm_living.png",
-   "bytes": 3126627
+   "bytes": 2406506
   },
   {
    "name": "lm_bath.png",
@@ -29,7 +29,7 @@
   },
   {
    "name": "lm_bed_large.png",
-   "bytes": 917870
+   "bytes": 762703
   },
   {
    "name": "lm_hall.png",
@@ -53,11 +53,11 @@
   },
   {
    "name": "apartment.glb",
-   "bytes": 5160616
+   "bytes": 12437904
   },
   {
    "name": "preview.jpg",
-   "bytes": 29367,
+   "bytes": 51284,
    "preview": true
   },
   {

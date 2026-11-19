@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Window light — Apartment viewing room</title>
+  <link rel="stylesheet" href="viewing-room.css">
+</head>
+<body>
+  <header>
+    <span class="wordmark"><span class="mark" aria-hidden="true"></span>Window light</span>
+    <span class="meta">Interior studies / Offline</span>
+  </header>
+  <main>
+    <div class="intro">
+      <div><h1 id="flat-title">Apartment viewing room</h1><p class="subtitle" id="plan"></p></div>
+      <div class="view-controls">
+        <nav class="flats" id="flats" aria-label="Apartments"></nav>
+        <a class="mode-link" id="mode-link" href="#compare/flat2-pillows"><span class="split-icon" aria-hidden="true"></span><span id="mode-label">Compare changes</span></a>
+      </div>
+    </div>
+    <noscript>Enable JavaScript to use the viewing room, or <a href="images/flat2-vardagsrum_02.jpg">open the living room still</a>.</noscript>
+    <div class="layout" id="gallery">
+      <figure>
+        <div class="stage"><img id="photo" alt="Selected apartment interior"></div>
+        <figcaption class="caption">
+          <div aria-live="polite" aria-atomic="true"><p class="plate meta" id="plate"></p><h2 id="view-title"></h2></div>
+          <div>
+            <div class="actions">
+              <a class="full" id="full">Full-size still <span aria-hidden="true">↗</span></a>
+              <a class="enter" id="enter" aria-describedby="destination">Enter walkthrough <span aria-hidden="true">→</span></a>
+            </div>
+            <p class="destination" id="destination"></p>
+          </div>
+        </figcaption>
+      </figure>
+      <nav class="rail" aria-labelledby="sheet-title">
+        <div class="rail-head"><h3 id="sheet-title">Contact sheet</h3><span class="meta" id="count"></span></div>
+        <div class="prints" id="prints"></div>
+      </nav>
+    </div>
+    <div class="layout" id="comparison" hidden>
+      <figure aria-labelledby="angle-title">
+        <div class="stage compare-stage" id="compare-stage">
+          <div class="compare-frame" id="compare-frame" hidden>
+            <div class="layers" id="layers"></div>
+            <span class="tag tag-before meta" id="before-tag" aria-hidden="true">Before</span>
+            <span class="tag tag-after meta" id="after-tag" aria-hidden="true">After</span>
+            <input class="reveal" id="reveal" type="range" min="0" max="100" value="50" aria-label="Before image revealed" aria-describedby="angle-title compare-help">
+            <span class="divider" aria-hidden="true"></span><span class="grip" aria-hidden="true">‹ ›</span>
+          </div>
+          <div class="pair-status" id="pair-status"><p role="status" id="pair-message"></p><button type="button" id="retry" hidden>Retry images</button></div>
+        </div>
+        <figcaption class="caption" aria-live="polite" aria-atomic="true">
+          <div><p class="plate meta" id="revision-plate"></p><h2 id="angle-title"></h2><p class="compare-note" id="angle-note"></p></div>
+          <div class="actions"><button type="button" class="enter" id="detail-zoom" aria-pressed="false" aria-controls="compare-frame">Zoom 2×</button><a class="enter" id="angle-enter" hidden>Inspect in walkthrough <span aria-hidden="true">→</span></a></div>
+        </figcaption>
+        <p class="compare-help" id="compare-help">Drag the divider to compare, or focus it and use the arrow keys. Left shows before; right shows after.</p>
+      </figure>
+      <nav class="rail" aria-labelledby="angles-title">
+        <div class="rail-head"><h3 id="angles-title">Compared angles</h3><span class="meta" id="angle-count"></span></div>
+        <div id="angles"></div>
+      </nav>
+    </div>
+  </main>
+  <script src="viewing-room.js"></script>
+</body>
+</html>

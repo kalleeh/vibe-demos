@@ -1,6 +1,6 @@
 {
  "generator": "apartment-walkthrough/publish.mjs",
- "version": "fd5b8371f0",
+ "version": "ed50c1f68e",
  "default": "flat1",
  "flats": [
   {
@@ -8,14 +8,14 @@
    "name": "Apartment 1",
    "label": "2 rooms, balcony",
    "preview": "preview.jpg",
-   "bytes": 16757062
+   "bytes": 24447509
   },
   {
    "id": "flat2",
    "name": "Apartment 2",
    "label": "4 rooms, balcony",
    "preview": "preview.jpg",
-   "bytes": 17539116
+   "bytes": 23941155
   }
  ],
  "shared": [

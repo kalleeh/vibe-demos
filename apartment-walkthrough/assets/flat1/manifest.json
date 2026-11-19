@@ -1,7 +1,7 @@
 {
  "generator": "apartment-walkthrough/publish.mjs",
  "flat": "flat1",
- "version": "fd5b8371f0",
+ "version": "ed50c1f68e",
  "files": [
   {
    "name": "scene.json",
@@ -13,7 +13,7 @@
   },
   {
    "name": "lm_living.png",
-   "bytes": 3191391
+   "bytes": 2478826
   },
   {
    "name": "lm_bedroom.png",
@@ -53,11 +53,11 @@
   },
   {
    "name": "apartment.glb",
-   "bytes": 4959344
+   "bytes": 13362356
   },
   {
    "name": "preview.jpg",
-   "bytes": 23856,
+   "bytes": 49902,
    "preview": true
   },
   {
