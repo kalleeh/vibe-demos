@@ -1,7 +1,15 @@
 {
  "generator": "apartment-walkthrough/publish.mjs",
- "version": "ed50c1f68e",
+ "version": "1bdb501ea8",
  "default": "flat1",
+ "publishedApartments": {
+  "repository": "kalleeh/vibe-demos",
+  "ref": "refs/remotes/origin/main",
+  "commit": "4d1a12872e0ecc1003c8a0f099aa5184bc8d82e8",
+  "reviewedCommit": "4d1a12872e0ecc1003c8a0f099aa5184bc8d82e8",
+  "identicalPayloads": 163,
+  "versionedManifests": 2
+ },
  "flats": [
   {
    "id": "flat1",
@@ -16,6 +24,13 @@
    "label": "4 rooms, balcony",
    "preview": "preview.jpg",
    "bytes": 23941155
+  },
+  {
+   "id": "flat3",
+   "name": "Country villa",
+   "label": "Main house, pool house and garden",
+   "preview": "preview.jpg",
+   "bytes": 18773174
   }
  ],
  "shared": [

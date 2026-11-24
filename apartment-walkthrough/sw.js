@@ -7,17 +7,17 @@
    kept for offline use as it is visited: after its start-up assets have loaded the app posts
    {type: "cache-flat", flat} and the worker adds that apartment's start-up files (from the HTTP cache). So
    an apartment that was never opened is not offline, and the app says so. Lazy assets (rgh_*.png, sky.hdr) are
-   cached by the network-first handler when the app first asks for them. Network-first for every same-origin
+   cached on a visit when the manifest marks them offline, otherwise by the network-first handler when the app first asks for them. Network-first for every same-origin
    file (the page, the app and the assets change together on each publish); this version's cache is only the
    offline fallback. A page for any ?flat= falls back to the cached index.html (the page only: other documents of the scope are cached
    under their own address). After an update the new worker takes over the open page (skipWaiting, claim) and the page asks it again
    to keep its apartment (the request it sent to the outgoing worker went to a cache that is being deleted).
    Cross-origin requests are never intercepted. */
-const CACHE = "vibe-apartment-walkthrough-v2-ed50c1f68e";
+const CACHE = "vibe-apartment-walkthrough-v2-1bdb501ea8";
 const CACHE_PREFIX = "vibe-apartment-walkthrough-";
 const SAFE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const FLAT_ID = /^[a-z0-9]{1,16}$/;
-const SHELL = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest", "./icon.svg", "./assets/flats.json", "./assets/shared/draco_wasm_wrapper.js", "./assets/shared/draco_decoder.wasm", "./assets/flat1/preview.jpg", "./assets/flat2/preview.jpg"];
+const SHELL = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest", "./icon.svg", "./assets/flats.json", "./assets/shared/draco_wasm_wrapper.js", "./assets/shared/draco_decoder.wasm", "./assets/flat1/preview.jpg", "./assets/flat2/preview.jpg", "./assets/flat3/preview.jpg", "./arcade.js", "./arcade.css", "./LICENSES/arcade-head-scan.txt", "./LICENSES/arcade-materials.txt"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -41,7 +41,7 @@ async function cacheFlat(flat) {
   await cache.put("./assets/" + flat + "/manifest.json", res.clone());
   const files = (await res.json()).files;
   const urls = (Array.isArray(files) ? files : [])
-    .filter((f) => f && typeof f.name === "string" && SAFE_NAME.test(f.name) && f.lazy !== true && f.preview !== true)
+    .filter((f) => f && typeof f.name === "string" && SAFE_NAME.test(f.name) && (f.lazy !== true || f.offline === true) && f.preview !== true)
     .map((f) => "./assets/" + flat + "/" + f.name);
   const todo = [];
   for (const u of urls) if (!(await cache.match(u))) todo.push(u);

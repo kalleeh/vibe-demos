@@ -1,7 +1,7 @@
 {
  "generator": "apartment-walkthrough/publish.mjs",
  "flat": "flat2",
- "version": "ed50c1f68e",
+ "version": "1bdb501ea8",
  "files": [
   {
    "name": "scene.json",

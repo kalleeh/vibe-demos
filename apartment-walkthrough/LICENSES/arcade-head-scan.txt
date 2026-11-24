@@ -1,0 +1,21 @@
+Summer Water Game — portrait artwork
+
+“Infinite, 3D Head Scan” by Lee Perry-Smith, based on work at www.triplegangers.com.
+Licensed under Creative Commons Attribution 3.0 Unported (CC BY 3.0).
+https://creativecommons.org/licenses/by/3.0/
+
+Source model, photographic color map and tangent-space normal map:
+https://github.com/mrdoob/three.js/tree/r170/examples/models/gltf/LeePerrySmith
+Original model-specific license notice:
+https://github.com/mrdoob/three.js/blob/r170/examples/models/gltf/LeePerrySmith/LeePerrySmith_License.txt
+
+Game adaptation: cropped the bust to the head and neck, simplified the mesh, packed
+its positions, normals and UVs, and resized and JPEG-compressed the maps. The game
+opens the eyes, adds hair and swim accessories, and varies proportions and color.
+
+Original accompanying notice:
+Creative Commons Licence
+Infinite, 3D Head Scan by Lee Perry-Smith is licensed under a Creative Commons Attribution 3.0 Unported License.
+Based on a work at www.triplegangers.com.
+Permissions beyond the scope of this license may be available at http://www.ir-ltd.net/
+Please remember: Do what you want with the files, but always mention where you got them from...

@@ -33,6 +33,23 @@
         { tour: 'wc_02', image: 'images/final/flat1-wc_02.jpg', title: 'Basin by the open door', alt: 'Light from the hall falls across the door of the tiled bathroom beside the basin and mirrored cabinet.' },
         { tour: 'balkong_02', image: 'images/final/flat1-balkong_02.jpg', title: 'The balcony loveseat', alt: 'A cream loveseat with a red cushion sits beneath the window beside the glazed balcony rail.' },
         { tour: 'kapprum_L', image: 'images/final/flat1-kapprum_L.jpg', title: 'The entrance under the globe light', alt: 'A globe pendant hangs above the wood entrance door beside the coat shelf and shoe rack.' }
+      ] },
+      flat3: { name: 'Country villa', plan: 'Main house · Pool house · Garden', views: [
+        { tour: 'garden', image: 'images/final/flat3-garden.jpg', title: 'Garden front', alt: 'The garden side of the main house.' },
+        { tour: 'dining', image: 'images/final/flat3-dining.jpg', title: 'Dining wing', alt: 'The long table in the dining wing.' },
+        { tour: 'pool', image: 'images/final/flat3-pool.jpg', title: 'Pool hall', alt: 'The swimming pool inside the stone pool house.' },
+        { tour: 'garden', image: 'images/final/flat3-aerial.jpg', title: 'Estate overview', alt: 'The main house, pool house and garden seen from above.', nearby: 'Garden front' },
+        { tour: 'salon', image: 'images/final/flat3-salon.jpg', title: 'Garden salon', alt: 'The seating area in the garden salon.' },
+        { tour: 'court', image: 'images/final/flat3-court.jpg', title: 'Stone courtyard', alt: 'The paved court between the buildings.' },
+        { tour: 'kitchen', image: 'images/final/flat3-kitchen.jpg', title: 'Country kitchen', alt: 'The kitchen island and surrounding cabinets.' },
+        { tour: 'fireside', image: 'images/final/flat3-fireside.jpg', title: 'Fireside room', alt: 'The sitting room beside the fireplace.' },
+        { tour: 'landing', image: 'images/final/flat3-landing.jpg', title: 'Upstairs lounge', alt: 'The seating area on the upper landing.' },
+        { tour: 'suite', image: 'images/final/flat3-suite.jpg', title: 'Main bedroom', alt: 'The bedroom in the main house.' },
+        { tour: 'cinema', image: 'images/final/flat3-cinema.jpg', title: 'Cinema', alt: 'The seating and screen in the home cinema.' },
+        { tour: 'guest', image: 'images/final/flat3-guest.jpg', title: 'Guest apartment', alt: 'The interior of the guest apartment.' },
+        { tour: 'terrace', image: 'images/final/flat3-terrace.jpg', title: 'Terrace', alt: 'The outdoor terrace along the main house.' },
+        { tour: 'pool', image: 'images/final/flat3-poolside.jpg', title: 'Poolside', alt: 'A closer view along the edge of the pool.', nearby: 'Pool hall' },
+        { tour: 'workshop', image: 'images/final/flat3-workshop.jpg', title: 'Workshop', alt: 'The work area inside the workshop.' }
       ] }
     };
 
@@ -172,16 +189,21 @@
       else if (!shared) lastAngle.set(flat, angle);
 
       const finalRoute = target => route(target, lastView.get(target) || apartments[target].views.find(item => item.tour === angle?.tour) || apartments[target].views[0]);
-      const revisionRoute = target => compareRoute(lastAngle.get(target) || angles.find(item => groupFor(item) === target));
+      const revisionRoute = target => {
+        const revision = lastAngle.get(target) || angles.find(item => groupFor(item) === target);
+        return revision && compareRoute(revision);
+      };
       element('flat-title').textContent = apartment.name;
       element('plan').textContent = angle ? 'Same view · Before and after' : apartment.plan;
       element('mode-label').textContent = angle ? 'Back to final views' : 'Compare changes';
-      element('mode-link').href = angle ? finalRoute(flat) : revisionRoute(flat);
+      const modeRoute = angle ? finalRoute(flat) : revisionRoute(flat);
+      element('mode-link').hidden = !modeRoute;
+      if (modeRoute) element('mode-link').href = modeRoute;
       element('gallery').hidden = Boolean(angle);
       element('comparison').hidden = !angle;
       for (const link of element('flats').children) {
         const target = link.dataset.flat;
-        link.href = angle ? revisionRoute(target) : finalRoute(target);
+        link.href = (angle && revisionRoute(target)) || finalRoute(target);
         selectCurrent(link, target === flat);
       }
       if (angle) {
@@ -245,7 +267,7 @@
       element('flats').append(link);
     }
     element('angle-count').textContent = `${String(angles.length).padStart(2, '0')} views`;
-    for (const groupKey of [...Object.keys(apartments).sort(), 'screen']) {
+    for (const groupKey of [...new Set(angles.map(groupFor))].sort()) {
       const group = document.createElement('section');
       group.className = 'angle-group';
       const heading = document.createElement('h4');

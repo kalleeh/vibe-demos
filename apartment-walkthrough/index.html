@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon.svg">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1c1e22">
-<meta name="description" content="Walk through two apartments modelled in Blender, with lighting baked in Cycles.">
+<meta name="description" content="Explore the apartments and country villa, or play a water-balloon match.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -42,10 +42,10 @@
 <div id="overlay">
   <div class="card">
     <h1>Apartment walkthrough</h1>
-    <p class="study-links"><a id="study-link" href="final.html">View finished apartment renders</a><a id="compare-link" href="final.html#compare/flat2-pillows">Before / after slider</a></p>
+    <p class="study-links"><a id="study-link" href="final.html">Open viewing room</a><a id="compare-link" href="final.html#compare/flat2-pillows">Before / after slider</a></p>
     <!-- the apartment cards (main.js builds them from the list of apartments; hidden while there is only one) -->
     <div id="flat-picker" hidden>
-      <h2 id="flats-h">Choose an apartment</h2>
+      <h2 id="flats-h">Choose a property</h2>
       <div id="flat-cards" class="flat-cards" role="group" aria-labelledby="flats-h"></div>
     </div>
     <p id="flat-notice" class="dim small" role="status" hidden></p>
@@ -66,12 +66,12 @@
           <li><kbd>Mouse</kbd> look around</li>
           <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows: walk</li>
           <li><kbd>Shift</kbd> walk faster</li>
-          <li><kbd>C</kbd> crouch; press again to stand. <kbd>Space</kbd> jump</li>
+          <li>Hold <kbd>Ctrl</kbd> to crouch, or toggle with <kbd>C</kbd>. <kbd>Space</kbd> to jump</li>
           <li><kbd>Page Up</kbd> / <kbd>Page Down</kbd> tilt the view (MacBook: <kbd>fn</kbd> + <kbd>↑</kbd> / <kbd>↓</kbd>)</li>
           <li><kbd>←</kbd><kbd>→</kbd> turn without the mouse</li>
           <!-- [interact] begin keys -->
-          <li><kbd>E</kbd> or <kbd>F</kbd> use what the dot is on, for example a lamp, the TV, a window or a door</li>
-          <li><kbd>Click</kbd> does the same while the mouse is captured</li>
+          <li class="switch-help"><kbd>E</kbd> or <kbd>F</kbd> use what the dot is on, for example a lamp, the TV, a window or a door</li>
+          <li><kbd>Click</kbd> use the action shown while the mouse is captured</li>
           <!-- [interact] end keys -->
           <li><kbd>M</kbd> floor plan on or off</li>
           <li><kbd>L</kbd> cycle morning, afternoon and evening light</li>
@@ -86,7 +86,7 @@
           <li>Drag anywhere else to look around</li>
           <li>Tap Crouch to stay low; tap again to stand. Tap Jump for a higher look.</li>
           <!-- [interact] begin touch -->
-          <li>Near a lamp, the TV, a window or a door, tap the button at the bottom</li>
+          <li class="switch-help">Near a lamp, the TV, a window or a door, tap the button at the bottom</li>
           <!-- [interact] end touch -->
           <li>Menu, top right: this card</li>
           <li>Hold the phone sideways for the widest view</li>
@@ -100,6 +100,15 @@
         <!-- [interact] end menu -->
       </section>
       <section>
+        <section id="villa-activities" hidden>
+          <h2>Villa activities</h2>
+          <p class="dim small only-desktop">Choose a starting spot. Face the seat, water or vehicle and press <kbd>E</kbd> or <kbd>F</kbd> to use it. Use the same control to stand up, exit a vehicle or climb onto a clear pool edge.</p>
+          <p class="dim small only-touch">Choose a starting spot. Face the seat, water or vehicle and tap the action button. Tap again to get up or out. Swim to the pool edge to climb out.</p>
+          <p class="dim small only-desktop">Swim with <kbd>WASD</kbd>, dive with <kbd>C</kbd> and surface with <kbd>Space</kbd>. Drive forward with <kbd>W</kbd>, reverse with <kbd>S</kbd>, steer with <kbd>A</kbd> and <kbd>D</kbd>, and brake with <kbd>Space</kbd>.</p>
+          <p class="dim small only-touch">Push the left stick forward to swim. Drag on the right to look down or up as you swim forward to dive or surface. In a vehicle, push the stick forward to drive, pull back to reverse, and move it left or right to steer. Release the stick to brake.</p>
+          <p class="dim small">The estate car starts facing the verge. Reverse out onto the drive.</p>
+          <ul id="activity-starts" class="keys"></ul>
+        </section>
         <h2>Jump to a viewpoint</h2>
         <ol id="tour" class="keys"></ol>
         <p id="switch-wrap" class="exposure" hidden><button id="switch-btn" type="button" aria-describedby="switch-note">Switch apartment</button> <span id="switch-note" class="dim small"></span></p>
@@ -110,6 +119,7 @@
         <!-- [render] end menu -->
       </section>
     </div>
+    <p class="dim small"><a href="LICENSES/arcade-head-scan.txt">Player artwork credits</a> · <a href="LICENSES/arcade-materials.txt">Game material credits</a></p>
     <p class="dim small">Modelled in Blender from floor plans and reference photos. Walls and ceilings respond to the time of day, weather and room lamps. Dimensions are estimates.</p>
   </div>
 </div>

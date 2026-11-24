@@ -26,8 +26,8 @@ h2 { font-size: 14px; text-transform: uppercase; letter-spacing: 0.06em; color: 
 .keys { margin: 0; padding: 0; list-style: none; }
 .keys li { margin: 4px 0; }
 ol.keys { counter-reset: none; }
-#tour { columns: 2; column-gap: 18px; }
-#tour li { break-inside: avoid; }
+#activity-starts, #tour { columns: 2; column-gap: 18px; }
+#activity-starts li, #tour li { break-inside: avoid; }
 kbd { display: inline-block; min-width: 1.4em; padding: 1px 6px; margin-right: 3px; text-align: center; font: 600 12px/1.5 ui-monospace, monospace;
   color: #111; background: #ece8df; border-radius: 4px; box-shadow: 0 1px 0 #9b968b; }
 .dim { color: #9d978a; }
@@ -104,6 +104,8 @@ body.touch #hud { left: max(14px, env(safe-area-inset-left)); top: max(12px, env
 
 /* menu: sound button and the list of things to switch (the keyboard and text way to every control) */
 #sound-btn[aria-pressed="false"] { opacity: 0.8; }
+/* The villa has activity prompts but no switchable props. */
+section:has(> #things:empty) :is(.switch-help, #things-h) { display: none; }
 .things { margin: 0; padding: 0; list-style: none; }
 .things li { margin: 3px 0; }
 .things button { display: block; width: 100%; box-sizing: border-box; padding: 4px 10px; text-align: left; font: inherit; font-size: 13.5px;
@@ -135,6 +137,7 @@ body.touch #door-btn { left: auto; right: max(10px, env(safe-area-inset-right));
 #pt-note { margin: 6px 0 0; }
 /* [render] end */
 .study-links { display:flex; justify-content:center; flex-wrap:wrap; gap:.5rem 1.2rem; }
+.study-links[hidden] { display:none; }
 .study-links a { color:inherit; text-underline-offset:.18em; }
 #sky-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; border:1px solid #555651; border-radius:9px; margin:12px 0 0; padding:8px 12px 12px; }
 #sky-controls legend { padding:0 5px; font-weight:600; } #sun-label { font-variant-numeric:tabular-nums; }
@@ -146,3 +149,5 @@ body.touch #door-btn { left: auto; right: max(10px, env(safe-area-inset-right));
 #overlay.light-desk { place-items:end center; padding-bottom:max(16px,env(safe-area-inset-bottom)); background:transparent; backdrop-filter:none; -webkit-backdrop-filter:none; }
 .light-desk .card { width:min(540px,calc(100vw - 48px)); padding:6px 14px 12px; }
 .light-desk .card > :not(#sky-controls) { display:none; } .light-desk #sky-controls { border:0; margin:0; }
+
+body.touch.villa-walking #crosshair { display: block; pointer-events: none; }

@@ -1,0 +1,21 @@
+Indoor relay material detail
+
+The offline relay atlas uses three CC0 photographic materials from Poly Haven.
+
+Rough Linen — photography by colormass, processing by Rico Cilliers
+https://polyhaven.com/a/rough_linen
+Stone Floor — https://polyhaven.com/a/stone_floor
+Wood Floor — https://polyhaven.com/a/wood_floor
+License — https://polyhaven.com/license (CC0 1.0)
+
+The red, green and blue channels respectively contain neutral luminance details
+from linen, stone and wood. Their cropped edges were feathered for seamless
+repeat, normalized, resized and encoded together as a 128 × 128 WebP.
+
+Sources used (crop rectangles in source pixels, left/top/right/bottom)
+* rough_linen_diff_1k.jpg, MD5 663db789fb075462b685c1f740e58930, 235/383/407/555.
+  https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_linen/rough_linen_diff_1k.jpg
+* flats/flat3/finishes/stone_floor.jpg, 472/319/521/368. Its upstream map and
+  local digest are recorded in flats/flat3/finishes/sources.json.
+* flats/flat3/finishes/wood_floor.jpg, 328/429/388/627. Its upstream map and
+  local digest are recorded in flats/flat3/finishes/sources.json.

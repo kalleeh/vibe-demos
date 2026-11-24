@@ -1,7 +1,7 @@
 {
   "name": "Apartment Walkthrough",
   "short_name": "Walkthrough",
-  "description": "Walk through two apartments modelled in Blender, with lighting baked in Cycles.",
+  "description": "Explore the apartments and country villa, or play a water-balloon match.",
   "lang": "en",
   "start_url": "./",
   "scope": "./",
@@ -9,6 +9,11 @@
   "background_color": "#111111",
   "theme_color": "#1c1e22",
   "icons": [
-    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
   ]
 }

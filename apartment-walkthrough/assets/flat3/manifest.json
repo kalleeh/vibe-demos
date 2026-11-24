@@ -1,0 +1,39 @@
+{
+ "generator": "apartment-walkthrough/publish.mjs",
+ "flat": "flat3",
+ "version": "1bdb501ea8",
+ "files": [
+  {
+   "name": "scene.json",
+   "bytes": 6754184
+  },
+  {
+   "name": "env.jpg",
+   "bytes": 51766
+  },
+  {
+   "name": "lm_estate.png",
+   "bytes": 1484348
+  },
+  {
+   "name": "apartment.glb",
+   "bytes": 10482876
+  },
+  {
+   "name": "preview.jpg",
+   "bytes": 133917,
+   "preview": true
+  },
+  {
+   "name": "rgh_estate.png",
+   "bytes": 72,
+   "lazy": true,
+   "offline": true
+  },
+  {
+   "name": "sky.hdr",
+   "bytes": 1435119,
+   "lazy": true
+  }
+ ]
+}
