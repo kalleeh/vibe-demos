@@ -10,14 +10,14 @@ paths:
 
 Every demo (and the root studio landing) ships as an installable PWA. Each demo is its own scoped app — adding it to home screen caches only that demo's files and shows only its name/icon/theme. The root has its own thin shell that does NOT shadow demo subroutes.
 
-Reference implementations: `intake-companion/sw.js` (canonical demo SW), root `sw.js` (root SW with subpath exclusion), `korean-mbti/sw.js` and `kids-bookshelf/sw.js` (demo SWs that never intercept cross-origin requests — the AI proxy, PocketBase, CDN imports).
+Reference implementations: `intake-companion/sw.js` (canonical demo SW), root `sw.js` (root SW with subpath exclusion), `korean-mbti/sw.js` and `kids-bookshelf/sw.js` (demo SWs that never intercept cross-origin requests — PocketBase, CDN imports).
 
 ## Per-demo files
 
 Each `<slug>/` folder has, alongside `index.html`:
 - `manifest.webmanifest` — name, short_name, theme/background colors, `lang` (typically `"ko"`), `start_url: "./"`, `scope: "./"`, `display: "standalone"`, single SVG icon `purpose: "any maskable"`.
 - `icon.svg` — distinctive editorial glyph per demo (NOT a shared mark).
-- `sw.js` — scoped to the demo folder. Cache name `vibe-<slug>-v1`. **Network-first for HTML** (deploys propagate), **cache-first for assets** (instant repeat loads). Never intercept cross-origin requests at all — `if (new URL(req.url).origin !== self.location.origin) return;` — which keeps the AI proxy (`ai.pb.gurum.se`), PocketBase (`*.pb.gurum.se`), and CDN modules out of the cache.
+- `sw.js` — scoped to the demo folder. Cache name `vibe-<slug>-v1`. **Network-first for HTML** (deploys propagate), **cache-first for assets** (instant repeat loads). Never intercept cross-origin requests at all — `if (new URL(req.url).origin !== self.location.origin) return;` — which keeps PocketBase (`*.pb.gurum.se`) and CDN modules out of the cache.
 
 ## Per-demo head tags
 

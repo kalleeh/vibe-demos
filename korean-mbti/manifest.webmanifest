@@ -1,7 +1,7 @@
 {
   "name": "MBTI · 성격의 결 — Korean MBTI Read",
   "short_name": "MBTI 결",
-  "description": "Korean cultural MBTI test plus AI deep-read of free-form Korean text.",
+  "description": "Korean cultural MBTI test with a 16-type portrait index.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

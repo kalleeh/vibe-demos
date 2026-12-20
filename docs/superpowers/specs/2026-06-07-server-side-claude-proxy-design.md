@@ -1,5 +1,7 @@
 # Server-side Claude proxy via Bedrock (design spec)
 
+> **Note:** references to the shared AI backend in this document are historical. That backend was retired on 2026-12-19 and is not coming back.
+
 **Date:** 2026-06-07 (revised 2026-06-08 → Bedrock)
 **Scope:** Give the AI demos a free, no-key "live" mode by routing Claude calls through a shared server-side proxy that authenticates to **Amazon Bedrock** with the owner's bearer token. Replaces the earlier Anthropic-API-key design (superseded — see §0). No client key, no per-viewer signup. Abuse controls remain, but reframed as **anti-spam** (Bedrock access is unlimited), not wallet protection.
 

@@ -1,5 +1,7 @@
 # vibe-studio Kit Implementation Plan
 
+> **Note:** references to the shared AI backend in this document are historical. That backend was retired on 2026-12-19 and is not coming back.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Build `vibe-studio` — a shareable, agent-first Claude Code plugin + GitHub template repo that lets anyone clone it and vibe-code a studio of polished demos with the author's quality guardrails; migrate `lovable-harness` into it as the Tier-2 tool with git history preserved.

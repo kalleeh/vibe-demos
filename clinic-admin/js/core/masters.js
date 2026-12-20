@@ -3,7 +3,7 @@
    (xlsx) so tabs 01/02/06/07 work against the real tables instead of the bundled
    발췌. Masters are PUBLIC reference tables (no personal data), so they live in a
    plain IndexedDB store. Separate DB from `attachments` (vibe-clinic-admin, v1) so
-   the two never fight over schema versions. Sits at the files/ai-client layer of the
+   the two never fight over schema versions. Sits at the files layer of the
    import graph: dom → store → (masters) → tabs. Never imports shell.js. */
 import { todayISO } from "./dom.js";
 import { t } from "./i18n.js";
@@ -192,34 +192,5 @@ function kcdIndex() {
   return kcdIdx;
 }
 
-// System-prompt context for the AI tab: the top-N master rows whose names share a
-// token with the note. The <master_context> block is only emitted when a real master is
-// uploaded — otherwise the prompt's own "예시 목록" blocks stand. `opts.tariff` ({code, name, price}[] —
-// the clinic's own 비급여 단가표 from tab 04) is appended as <clinic_tariff> whenever it has rows, so a 비급여
-// recommendation can cite 우리 단가.
-function contextFor(note, opts = {}) {
-  const n = typeof opts === "number" ? opts : (opts.n ?? 12);
-  const tariff = Array.isArray(opts.tariff) ? opts.tariff : [];
-  const parts = [];
-  const words = String(note || "").split(/[\s,.·;:/()[\]]+/).map(w => w.trim()).filter(w => w.length >= 2);
-  const score = (name) => words.reduce((s, w) => s + (name.includes(w) ? 1 : 0), 0);
-  const top = (rows, fmt) => rows.map(r => [score(r.name || ""), r]).filter(([s]) => s > 0).sort((a, b) => b[0] - a[0]).slice(0, n).map(([, r]) => fmt(r));
-  if (cache.kcd) {
-    const hits = top(cache.kcd.rows, r => `${r.code}(${r.name})`);
-    parts.push(`<master_kcd source="업로드 상병마스터 ${cache.kcd.uploadedAt}" rows="${cache.kcd.count}">\n${hits.length ? hits.join(" · ") : "(메모와 겹치는 상병명 없음 — 마스터 미수록 코드는 추천하지 말 것)"}\n</master_kcd>`);
-  }
-  if (cache.fee) {
-    const hits = top(cache.fee.rows, r => `${r.code}(${r.name}${r.coverage ? "," + r.coverage : ""})`);
-    parts.push(`<master_fee source="업로드 행위·수가 마스터 ${cache.fee.uploadedAt}" rows="${cache.fee.count}">\n${hits.length ? hits.join(" · ") : "(메모와 겹치는 행위명 없음)"}\n</master_fee>`);
-  }
-  let out = "";
-  if (parts.length) out += `\n\n<master_context>\n업로드된 실제 마스터가 있습니다. 아래 행에 있는 코드만 추천하고, 위 예시 목록의 코드는 마스터에 없으면 사용하지 마십시오.\n${parts.join("\n")}\n</master_context>`;
-  if (tariff.length) {
-    const rows = tariff.slice(0, 40).map(r => `${r.code}(${r.name || "—"}) ${Number(r.price).toLocaleString("ko-KR")}원`);
-    out += `\n\n<clinic_tariff source="우리 병원 비급여 단가표 (04 탭)" rows="${tariff.length}">\n비급여(bigeup)를 추천할 때는 아래 우리 단가를 ref에 함께 적는다. 단가표에 없는 비급여는 "단가 미등록"으로 표기.\n${rows.join(" · ")}\n</clinic_tariff>`;
-  }
-  return out;
-}
-
-const Masters = { FIELDS, init, ready, get, put, clear, destroy, onChange, suggestMapping, normalizeRows, kcd, fee, kcdIndex, contextFor, toEdi, toDotted };
+const Masters = { FIELDS, init, ready, get, put, clear, destroy, onChange, suggestMapping, normalizeRows, kcd, fee, kcdIndex, toEdi, toDotted };
 export { Masters, toEdi, toDotted };

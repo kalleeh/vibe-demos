@@ -457,11 +457,9 @@ const UsersPanel = (() => {
       <div class="sec-row" data-user="${esc(u.id)}">
         <span class="sec-name">${esc(u.name)}${u.role === "원장" ? ` <span class="sec-tag">${esc(t("users.ownerTag"))}</span>` : ""}${u.id === me.id ? ` <span class="lic-me">${esc(t("license.meTag"))}</span>` : ""}</span>
         <span class="sec-role">${esc(roleLabel(u.role))}${s ? ` · ${esc(roleLabel(s.job))}` : ""}</span>
-        <span class="sec-meta">${u.aiConsent ? esc(t("users.aiConsentAt", { dt: fmtDT(u.aiConsent.at) })) : esc(t("users.noAiConsent"))}</span>
         <span class="sec-actions">
           ${owner && u.id !== me.id ? `<button type="button" class="btn secondary sm" data-act="reset" data-id="${esc(u.id)}">${esc(t("users.resetPin"))}</button>
           <button type="button" class="btn secondary sm" data-act="remove" data-id="${esc(u.id)}" data-staff="${esc(s?.id || "")}">${esc(t("users.revokeLogin"))}</button>` : ""}
-          ${u.aiConsent ? `<button type="button" class="btn secondary sm" data-act="revoke" data-id="${esc(u.id)}" ${owner || u.id === me.id ? "" : "disabled"}>${esc(t("users.revokeAi"))}</button>` : ""}
         </span>
       </div>`).join("");
     // Issuing a login is a 원장 action (Staff.issueLogin enforces it) — the form is read-only for everyone else.
@@ -483,10 +481,6 @@ const UsersPanel = (() => {
           if (s) await Staff.revokeLogin(s.id); else await Session.removeUser(id);
           ActivityLog.add({ tag: "system", action: t("users.logRevokeLogin", { role: who.role }), subject: subj(s, u) });
           msg(t("users.msgLoginRevoked"), "ok");
-        } else if (b.dataset.act === "revoke") {
-          Session.updateUser(id, { aiConsent: null });
-          ActivityLog.add({ tag: "system", action: t("users.logRevoke", { role: who.role }), subject: subj(s, u) });
-          msg(t("users.msgRevoked"), "ok");
         }
       } catch (err) { msg(err.message || String(err), "err"); }
       finally { b.disabled = false; }

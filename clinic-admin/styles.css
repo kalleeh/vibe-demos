@@ -967,29 +967,7 @@
       color: var(--ink);
     }
     .ai-input textarea:focus { outline: none; border-color: var(--accent); }
-    .model-toggle {
-      display: inline-flex;
-      gap: 0;
-      border: 1px solid var(--line);
-      border-radius: 5px;
-      overflow: hidden;
-      margin-top: 10px;
-    }
-    .model-toggle button {
-      padding: 8px 14px;
-      background: transparent;
-      border: none;
-      border-right: 1px solid var(--line);
-      cursor: pointer;
-      font-family: "JetBrains Mono", monospace;
-      font-size: 10px;
-      letter-spacing: 0.8px;
-      color: var(--ink-2);
-    }
-    .model-toggle button:last-child { border-right: none; }
-    .model-toggle button.active { background: var(--ink); color: var(--paper); }
-    .model-toggle button:hover:not(.active) { background: var(--paper-2); }
-    /* AI state pill — three states: muted 예시 모드 · celadon 라이브 · amber fallback */
+    /* AI state pill — muted 예시 모드 */
     .ai-mode-pill {
       display: inline-flex; align-items: center; gap: 6px;
       padding: 4px 10px;
@@ -1003,14 +981,6 @@
       margin-left: 10px;
     }
     .ai-mode-pill[hidden] { display: none; }
-    .ai-mode-pill.live {
-      background: rgba(93,140,126,0.16);
-      color: var(--celadon-2);
-    }
-    .ai-mode-pill.fallback {
-      background: rgba(184,122,28,0.14);
-      color: var(--warn);
-    }
     .ai-output {
       min-height: 240px;
       padding: 18px 20px;
@@ -1029,28 +999,13 @@
       text-align: center;
       padding: 60px 0;
     }
-    /* Source label at the top of every result — canned output must never pass as live */
+    /* Source label at the top of every result — canned output is labelled as a demo */
     .ai-output .ai-note {
       font-family: "JetBrains Mono", monospace;
       font-size: 10px;
       letter-spacing: 0.8px;
       color: var(--muted);
       margin-bottom: 12px;
-    }
-    .ai-output .ai-note.live { color: var(--celadon-2); }
-    .ai-output .ai-note.fallback { color: var(--warn); }
-    /* Live-failure line: one sentence + 다시 시도 / 예시 결과 보기 */
-    .ai-output .placeholder.ai-error {
-      font-family: "Inter", sans-serif;
-      font-style: normal;
-      font-size: 14px;
-      line-height: 1.5;
-      color: var(--warn);
-      padding: 44px 8px;
-    }
-    .ai-output .ai-error-actions {
-      display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;
-      margin-top: 16px;
     }
     .ai-output h5 {
       font-family: "JetBrains Mono", monospace;

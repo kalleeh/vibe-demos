@@ -67,7 +67,7 @@ export default {
   /* ── 조직 › 마스터 업로드 panel ── */
   "masters.num": "조직 · 마스터 업로드",
   "masters.h3": "내장 표는 <em>예시</em> — 실제 마스터를 올리면 그 표 기준",
-  "masters.blurb": "내장 상병·행위 표는 <em>데모 발췌·예시</em>입니다. 여기서 <em>KOICD 상병마스터</em>와 <em>심평원 행위·수가 마스터</em>(xlsx)를 올리고 헤더를 매핑하면 상병 정비·심사결과 대조·검색·AI 어시스트가 모두 실제 마스터를 기준으로 동작합니다. 공개 참조표이므로 이 브라우저(IndexedDB)에만 보관됩니다.",
+  "masters.blurb": "내장 상병·행위 표는 <em>데모 발췌·예시</em>입니다. 여기서 <em>KOICD 상병마스터</em>와 <em>심평원 행위·수가 마스터</em>(xlsx)를 올리고 헤더를 매핑하면 상병 정비·심사결과 대조·검색이 모두 실제 마스터를 기준으로 동작합니다. 공개 참조표이므로 이 브라우저(IndexedDB)에만 보관됩니다.",
   // Phase 3 slots (coordinator scaffold)
   "nav.guarantee": "자보 지불보증",
   "nav.docs": "서류 발급 대장",
@@ -119,7 +119,7 @@ export default {
   "accred.checkH": "항목 체크", "accred.autoH": "자동 판정 요약", "accred.autoState": "자체점검", "accred.autoSummary": "자동 판정 {ok}/{n} 충족 · 전체 {p}%", "accred.printK": "자체점검표",
   "accred.logDemo": "인증 자체점검 시연 — 기본 항목 9개 체크",
   "masters.demoLabel": "마스터 예시 파일 두 개 — 내장 발췌를 <strong>KOICD 상병마스터 형식</strong>(상병기호 · 한글명 · 영문명 · 완전코드구분)과 <strong>심평원 행위·수가 마스터 형식</strong>(수가코드 · 한글명 · 단가 · 분류 · 급여구분 · 자보구분)으로 내려받아 ②의 헤더 매핑을 미리 봅니다. 시연할 샘플 마스터는 없습니다 — 내장 표가 예시입니다.",
-  "masters.sourceH": "현재 기준 표", "masters.noExport": "마스터는 참조표 — 내보내기 없음. 올린 표는 상병 정비 · 심사결과 대조 · 검색 · AI 어시스트가 바로 씁니다",
+  "masters.sourceH": "현재 기준 표", "masters.noExport": "마스터는 참조표 — 내보내기 없음. 올린 표는 상병 정비 · 심사결과 대조 · 검색이 바로 씁니다",
   "masters.sampleKcdFile": "마스터예시_KOICD_상병.xlsx", "masters.sampleKcdSheet": "상병마스터(예시)", "masters.sampleFeeFile": "마스터예시_심평원_행위수가.xlsx", "masters.sampleFeeSheet": "행위수가마스터(예시)",
   "masters.logSample": "마스터 예시 파일 내려받음 ({n}행)",
   "org.completeH": "완성도", "org.completeCount": "{n}/{total} 항목", "org.completeMissing": "비어 있음: {f}",

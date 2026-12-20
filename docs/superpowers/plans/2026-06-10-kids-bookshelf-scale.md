@@ -1,5 +1,7 @@
 # 책친구 Scale + Lean Recommender Implementation Plan
 
+> **Note:** references to the shared AI backend in this document are historical. That backend was retired on 2026-12-19 and is not coming back.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Grow the kids-bookshelf catalog from 88 to ~300–500 real, verified books (via an offline build-time pipeline) and replace the crude runtime scorer with a strong deterministic engine (free-text keyword→theme lexicon, weighted features, a build-time quality prior, and a diversity pass) — with NO runtime LLM for recommendations.

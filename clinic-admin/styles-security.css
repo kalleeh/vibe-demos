@@ -1,5 +1,5 @@
 /* clinic-admin — security / privacy surface: lock screen, users + privacy panels, PoC banner,
-   AI consent + redaction preview, E2E tags, print watermark. Appended by the security pass; styles.css untouched. */
+   E2E tags, print watermark. Appended by the security pass; styles.css untouched. */
 
 /* ── PoC banner ── */
 .poc-banner {
@@ -70,9 +70,9 @@ body.locked .frame.shell, body.locked .toast-tray, body.locked .poc-banner { vis
 .welcome.wide { max-width: 980px; }
 .sec-section { margin: 16px 0 4px; }
 .sec-section h5 { font-family: "JetBrains Mono", monospace; font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
-.sec-row { display: grid; grid-template-columns: minmax(80px, 1fr) 70px minmax(120px, 1.4fr) auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line-2); font-size: 13px; }
+.sec-row { display: grid; grid-template-columns: minmax(80px, 1fr) 70px auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line-2); font-size: 13px; }
 .sec-row .sec-name { font-weight: 600; }
-.sec-row .sec-role, .sec-meta { font-family: "JetBrains Mono", monospace; font-size: 10.5px; color: var(--muted); }
+.sec-row .sec-role { font-family: "JetBrains Mono", monospace; font-size: 10.5px; color: var(--muted); }
 .sec-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .btn.sm { padding: 5px 10px; font-size: 11.5px; }
 .sec-tag { display: inline-block; font-family: "JetBrains Mono", monospace; font-size: 9.5px; letter-spacing: 1px; padding: 1px 6px; border: 1px solid var(--celadon-2); color: var(--celadon-2); border-radius: 3px; vertical-align: middle; }
@@ -125,27 +125,17 @@ body.locked .frame.shell, body.locked .toast-tray, body.locked .poc-banner { vis
 .intake-foreign { font-family: "JetBrains Mono", monospace; font-size: 10.5px; color: var(--warn); margin-left: 8px; }
 .intake-foreign[hidden] { display: none; }
 
-/* ── AI tab: voice toggle + consent + preview ── */
+/* ── AI tab: voice toggle ── */
 #ai-mic[hidden] { display: none !important; } /* the .icon-btn.mic display rule would otherwise beat the hidden attribute */
 .ai-voice-opt { margin-top: 12px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 6px; background: rgba(255,255,255,0.4); }
 .ai-voice-toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; cursor: pointer; }
 .ai-voice-toggle input { accent-color: var(--accent); }
 .ai-voice-disclosure { display: block; margin-top: 6px; font-size: 12px; line-height: 1.55; color: var(--muted); }
 .ai-voice-disclosure strong { color: var(--ink-2); }
-.ai-preview-box { white-space: pre-wrap; word-break: break-word; font-size: 13.5px; line-height: 1.7; padding: 14px 16px; background: rgba(255,255,255,0.7); border: 1px solid var(--line); border-radius: 6px; max-height: 40vh; overflow: auto; }
-mark.redact { background: rgba(176,74,47,0.14); color: var(--accent); border-bottom: 2px solid var(--accent); padding: 0 3px; border-radius: 2px; font-weight: 600; }
-.ai-preview-summary { font-size: 13px; margin: 10px 0 12px; color: var(--ink-2); }
-.ai-preview-original summary { cursor: pointer; font-size: 12px; color: var(--muted); }
-.ai-preview-original pre { white-space: pre-wrap; font-family: inherit; font-size: 12.5px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 6px; margin-top: 6px; color: var(--muted); }
-.ai-consent-list { list-style: none; padding: 0; margin: 12px 0 14px; display: grid; gap: 8px; }
-.ai-consent-list li { display: grid; grid-template-columns: 110px 1fr; gap: 10px; font-size: 13px; line-height: 1.55; padding: 8px 0; border-bottom: 1px solid var(--line-2); }
-.ai-consent-list li b { font-family: "JetBrains Mono", monospace; font-size: 10.5px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); padding-top: 3px; }
-.ai-consent-check { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; line-height: 1.5; margin: 10px 0 14px; }
-.ai-consent-check input { margin-top: 3px; accent-color: var(--accent); }
 
 @media (max-width: 640px) {
   .sec-row { grid-template-columns: 1fr 60px; }
-  .sec-row .sec-meta, .sec-actions { grid-column: 1 / -1; justify-content: flex-start; }
+  .sec-actions { grid-column: 1 / -1; justify-content: flex-start; }
   .sec-inline, .sec-inline.two { grid-template-columns: 1fr; }
   .lock-two { grid-template-columns: 1fr; }
   .lock-card { padding: 24px 20px; }
@@ -178,8 +168,7 @@ mark.redact { background: rgba(176,74,47,0.14); color: var(--accent); border-bot
     text-align: center; font-family: "JetBrains Mono", monospace; font-size: 10px; letter-spacing: 1.5px;
     color: #000; border-top: 1px solid #000; padding: 4px 0; background: #fff;
   }
-  .poc-banner, .lock-scrim, #users-scrim, #privacy-scrim, #ai-consent-scrim, #ai-preview-scrim, .ai-voice-opt { display: none !important; }
-  mark.redact { background: none; color: #000; border-bottom: 1px solid #000; }
+  .poc-banner, .lock-scrim, #users-scrim, #privacy-scrim, .ai-voice-opt { display: none !important; }
   #org-scrim, #topbar-org, .lic-login, .lic-login-form { display: none !important; }
 }
 

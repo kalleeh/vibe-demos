@@ -44,7 +44,7 @@ Use PocketBase for: multiplayer/shared state, persistent leaderboards (survive b
 - **Migrations are the source of truth.** Admin UI edits are prototyping only — snapshot back to files with `ssh pb-backends "cd /opt/pocketbase/<slug> && ./pocketbase migrate collections"` before committing.
 - **Ports:** always increment from 8091, never reuse.
 - **SDK version: pin exactly, never `@latest`** — but pin a *recent* version. Query Context7 (`/pocketbase/js-sdk` for SDK tag, `/pocketbase/pocketbase` for core) for current latest, then pin that.
-  - **State (verified 2026-09-06, re-verify via Context7):** server binary `/opt/pocketbase/pocketbase` is `0.40.2`. `backends/config.json` registers 10 backends; every frontend pins the JS SDK at `0.28.1` (clinic-admin verifies it with a sha384 hash before importing); `ai` and `changwon-homes` have no frontend SDK.2`; `ai` (hook-only proxy) and `changwon-homes` (data-upload chute only — its `upload.html` pins `0.26.2`; the live page has no SDK) ship no frontend SDK. SDK `0.25.x`/`0.26.x` talk to a `0.40.2` server fine. Core has reached `0.35.x`.
+  - **State (verified 2026-09-06, re-verify via Context7):** server binary `/opt/pocketbase/pocketbase` is `0.40.2`. `backends/config.json` registers 9 backends; every frontend pins the JS SDK at `0.28.1` (clinic-admin verifies it with a sha384 hash before importing); `changwon-homes` (data-upload chute only — its `upload.html` pins `0.26.2`; the live page has no SDK) ships no frontend SDK. SDK `0.25.x`/`0.26.x` talk to a `0.40.2` server fine. Core has reached `0.35.x`.
   - **Bumping the server binary affects ALL deployed backends at once** (single shared binary) — treat as a coordinated migration: read release notes for breaking changes, test against a non-critical backend first, bump SDK pins to match. Don't bump casually mid-feature.
   - New isolated backend: pin the latest verified SDK; keep it ≥ the server's major.minor.
 
@@ -179,13 +179,13 @@ migrate((app) => {
 ./sync-backends.sh    # run from the vibe-demos repo root
 ```
 
-**JS hooks (custom routes / `routerAdd`) — gotchas from building the `ai` proxy:**
-- Hook files at `<slug>/pb/pb_hooks/*.pb.js`. Auto-loaded from `pb_hooks/` next to the instance working dir — no `--hooksDir` flag. `sync-backends.sh` rsyncs them.
+**JS hooks (custom routes / `routerAdd`) — gotchas from building a hook-only backend (the retired AI proxy):**
+- Hook files at `<slug>/pb/pb_hooks/*.pb.js` (reference: `clinic-admin/pb/pb_hooks/identity.pb.js`). Auto-loaded from `pb_hooks/` next to the instance working dir — no `--hooksDir` flag. `sync-backends.sh` rsyncs them.
 - **Handler scope is ISOLATED.** A `routerAdd(...)` handler CANNOT see file-scope `const`/`function` declarations — referencing one throws `ReferenceError` at request time (surfaces as a generic `400 {"data":{},"message":"Something went wrong"}`). Define every helper + constant INSIDE each handler.
 - **Cross-call state** (rate-limit windows, used-nonce sets) can't live in a module-level `Map` (scoping + not concurrency-safe). Use `$app.store().get(k)` / `.set(k, v)`.
 - **Read a JSON body** with `e.requestInfo().body` (parsed map). `e.bindBody({})` into a plain object does NOT populate it.
 - **Return** with `e.json(status, obj)`. **Call out** with `$http.send({method,url,headers,body,timeout})` → `res.statusCode` + `res.json`. Env via `$os.getenv(name)`; crypto via `$security.sha256/hs256/randomString/equal`.
-- **Secrets** (API tokens, signing secrets) go in a **0600 systemd drop-in** `/etc/systemd/system/pocketbase@<slug>.service.d/env.conf` (`Environment=FOO=...`), set out-of-band on the server — NEVER in the repo, NOT written by `sync-backends.sh` (which only writes `port.conf`). Hook reads them via `$os.getenv`. Reference: `ai/pb/pb_hooks/proxy.pb.js` (Bedrock proxy: bearer-token auth + proof-of-work anti-spam gate).
+- **Secrets** (API tokens, signing secrets) go in a **0600 systemd drop-in** `/etc/systemd/system/pocketbase@<slug>.service.d/env.conf` (`Environment=FOO=...`), set out-of-band on the server — NEVER in the repo, NOT written by `sync-backends.sh` (which only writes `port.conf`). Hook reads them via `$os.getenv`.
 
 **Infrastructure** (the deploy script handles all of this; rarely touched):
 - Server: Lightsail instance reachable as the SSH alias `pb-backends` (the address lives only in your `~/.ssh/config`, not in the repo), 2GB RAM, eu-north-1.

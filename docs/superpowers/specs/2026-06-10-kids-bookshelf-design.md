@@ -1,5 +1,7 @@
 # 책친구 (Book Friend) — Kids Book Recommender
 
+> **Note:** references to the shared AI backend in this document are historical. That backend was retired on 2026-12-19 and is not coming back.
+
 **Date:** 2026-06-10
 **Slug:** `kids-bookshelf`
 **Works-index entry:** #11

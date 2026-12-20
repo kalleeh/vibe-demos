@@ -1,7 +1,7 @@
 /* kids-bookshelf — offline shell SW (network-first HTML, cache-first assets) */
-const CACHE = "vibe-kids-bookshelf-v9";
+const CACHE = "vibe-kids-bookshelf-v10";
 const SHELL = [
-  "./", "./index.html", "./app.js", "./catalog.js", "./manifest.webmanifest", "./icon.svg",
+  "./", "./index.html", "./app.js?v=10", "./catalog.js", "./manifest.webmanifest", "./icon.svg",
   // crayon chip icons — precached so an installed PWA shows them offline first-open
   "./icons/gongryong.png", "./icons/uju.png", "./icons/dongmul.png", "./icons/gongju.png",
   "./icons/jadongcha.png", "./icons/talgeot.png", "./icons/geurim.png", "./icons/jamjari.png",
@@ -26,8 +26,8 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET") return;
-  // Never intercept cross-origin — skips the AI proxy (ai.pb.gurum.se) and
-  // Open Library covers (covers.openlibrary.org) from caching; straight to network.
+  // Never intercept cross-origin — skips Open Library covers (covers.openlibrary.org)
+  // from caching; straight to network.
   if (new URL(req.url).origin !== self.location.origin) return;
 
   if (req.mode === "navigate" || (req.headers.get("accept") || "").includes("text/html")) {

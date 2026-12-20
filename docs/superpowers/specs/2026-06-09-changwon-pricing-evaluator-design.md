@@ -1,5 +1,7 @@
 # Changwon Homes — Intelligent Pricing Evaluator (design spec)
 
+> **Note:** references to the shared AI backend in this document are historical. That backend was retired on 2026-12-19 and is not coming back.
+
 **Date:** 2026-06-09
 **Demo:** `changwon-homes/` — Leaflet apartment finder on real MOLIT 실거래가 (902 complexes, hedonic value model).
 **Goal:** Upgrade each property's per-band card from "value score + one-line delta" to a **layered, transparent pricing evaluator**: a model-predicted fair price (Layer 1), a line-by-line rationale showing how that price is derived (Layer 2), and an optional on-demand AI natural-language read (Layer 3).

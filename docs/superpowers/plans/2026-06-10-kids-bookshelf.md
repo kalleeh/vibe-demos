@@ -1,5 +1,7 @@
 # 책친구 (Kids Book Recommender) Implementation Plan
 
+> **Note:** references to the shared AI backend in this document are historical. That backend was retired on 2026-12-19 and is not coming back.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Ship `kids-bookshelf/` — a Korean-language, crayon-picture-book kids' book recommender that takes a child profile (age/gender/interests/mood/free-text) and returns ~6 bilingual (🇰🇷+🇬🇧) real-book recommendations from a hand-curated, extensible catalog, with an optional AI personalization mode via the shared Bedrock proxy.

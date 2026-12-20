@@ -60,7 +60,7 @@ while IFS=' ' read -r SLUG PORT <&3; do
 
     # Rsync JS hooks if the demo has any. PocketBase auto-loads pb_hooks/ next to
     # the working dir (no --hooksDir flag needed). Migrations alone don't cover
-    # custom routes/hooks (e.g. the ai proxy's pb_hooks/proxy.pb.js), so a backend
+    # custom routes/hooks (e.g. clinic-admin's pb_hooks/identity.pb.js), so a backend
     # whose behavior lives in a hook would silently lose it on re-sync without this.
     if [ -d "$DEMO_PB_DIR/pb_hooks" ]; then
       echo "  Syncing hooks..."

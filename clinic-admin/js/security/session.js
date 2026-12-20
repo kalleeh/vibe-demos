@@ -9,7 +9,7 @@
                bytes → importSessionKey → NON-EXTRACTABLE session key (persisted in IndexedDB, see below).
      The PIN itself never leaves the browser: the server sees base64(PBKDF2-SHA256(PIN, workspace.salt, 310k)).
    What stays LOCAL (plaintext localStorage `vibe.clinic-admin.__lock`, no names):
-     { v:2, autolockMin, sessionMode, backoff: { [userId]: { fails, lockedUntil } }, consent: { [userId]: { at, version } } }
+     { v:2, autolockMin, sessionMode, backoff: { [userId]: { fails, lockedUntil } } }
    The pre-cloud keyring (`vibe.clinic-admin.__ws`) is only read by the bootstrap-from-legacy path and deleted after it.
 
    SESSION PERSISTENCE. The IndexedDB record (`vibe-clinic-admin-session` / `session` / "current") holds
@@ -62,6 +62,8 @@ const listeners = [];
 
 function readLocal() { try { return JSON.parse(localStorage.getItem(LOCAL_KEY) || "null") || { v: 2 }; } catch { return { v: 2 }; } }
 function writeLocal(o) { try { localStorage.setItem(LOCAL_KEY, JSON.stringify({ v: 2, ...o })); } catch {} }
+// Earlier versions kept a per-user AI consent in this record; the AI assist sends nothing now, so drop it once on load.
+{ const o = readLocal(); if (o && typeof o === "object" && "consent" in o) { delete o.consent; writeLocal(o); } }
 function readLegacy() { try { return JSON.parse(localStorage.getItem(LEGACY_KEY) || "null"); } catch { return null; } }
 function notify(what, extra) { for (const fn of listeners) { try { fn(what, extra); } catch (e) { console.error(e); } } }
 const hex = (n) => Array.from(randomBytes(n)).map(b => b.toString(16).padStart(2, "0")).join("");
@@ -70,7 +72,7 @@ const asCurrent = (u) => ({ id: u.id, name: u.name, role: u.role, staffId: u.sta
 function publicUser(d) {
   const L = readLocal();
   const bo = L.backoff?.[d.id] || {};
-  return { id: d.id, name: d.name, role: d.role, staffId: d.staffId || null, aiConsent: L.consent?.[d.id] || null, lockedUntil: bo.lockedUntil || 0, fails: bo.fails || 0 };
+  return { id: d.id, name: d.name, role: d.role, staffId: d.staffId || null, lockedUntil: bo.lockedUntil || 0, fails: bo.fails || 0 };
 }
 
 function assertUnlocked() { if (!sessionKey || !currentUser) throw err("locked", { code: "locked" }); }
@@ -424,15 +426,6 @@ const Session = {
     try { await Cloud.resetPin(userId, newPin, w); } catch (e) { cloudErr(e); }
     backoffClear(userId);
     notify("users");
-  },
-
-  /* Per-device, per-user flags (AI consent). Names/roles live on the server and are not patchable here. */
-  updateUser(userId, patch) {
-    const d = directory.find(x => x.id === userId) || (currentUser?.id === userId ? currentUser : null);
-    if (!d) throw new Error("no-user");
-    if ("aiConsent" in patch) { const L = readLocal(); L.consent = L.consent || {}; if (patch.aiConsent) L.consent[userId] = patch.aiConsent; else delete L.consent[userId]; writeLocal(L); }
-    notify("users");
-    return publicUser(d);
   },
 
   setAutolock(min) {

@@ -38,9 +38,7 @@ const REGISTRY = [
     purpose: "보험사별 삭감 추세 집계 (대시보드)", basis: "동일 — 통계 목적, 최소 보존", encrypted: true, retention: "90일", days: 90,
     purge: (v, cutoff) => (Array.isArray(v) ? v.filter(h => (h.at || 0) >= cutoff) : v) },
   { id: "ai.draft", match: exact("ai.draft"), label: "AI 어시스트 진료 메모", detail: "자유 텍스트 (진료 메모)",
-    purpose: "코드 추천 입력", basis: "보존하지 않음 — 전송 전 마스킹, 서버 미저장", encrypted: true, retention: "0일 (저장 안 함)", days: 0 },
-  { id: "ai.settings", match: (k) => k.startsWith("ai.") && k !== "ai.draft", label: "AI 어시스트 설정", detail: "예시/라이브 선택",
-    purpose: "화면 설정", basis: "—", encrypted: true, retention: "설정", days: null },
+    purpose: "코드 추천 입력", basis: "보존하지 않음 — 서버 미저장", encrypted: true, retention: "0일 (저장 안 함)", days: 0 },
   { id: "activity", match: exact("activity"), label: "활동 기록 (감사 로그)", detail: "일시·사용자·역할·작업·가명 대상(****1234)",
     purpose: "누가 언제 무엇을 처리했는지 기록", basis: "개인정보보호법 §29 · 안전성 확보조치 기준 §8 접속기록 보관 (PoC: 브라우저 내 1년)",
     encrypted: true, retention: "1년 · 추가만 가능", days: 365, purge: (v, cutoff) => (Array.isArray(v) ? v.filter(e => (e.at || 0) >= cutoff) : v) },
@@ -78,7 +76,7 @@ const REGISTRY = [
     purpose: "대시보드 이어하기", basis: "—", encrypted: false, retention: "다음 실행 시 대체", days: null },
   { id: "ui", match: prefix("ui."), label: "화면 설정", detail: "마지막 탭·안내 표시 여부·언어·현재 청구 배치 id",
     purpose: "UX", basis: "—", encrypted: false, retention: "설정", days: null },
-  { id: "__lock", match: exact("__lock"), label: "잠금 설정 (이 기기)", detail: "자동 잠금·세션 길이 · 사용자 id별 PIN 오류 백오프 · AI 동의 (이름 없음 — 사용자·키는 서버)",
+  { id: "__lock", match: exact("__lock"), label: "잠금 설정 (이 기기)", detail: "자동 잠금·세션 길이 · 사용자 id별 PIN 오류 백오프 (이름 없음 — 사용자·키는 서버)",
     purpose: "접근 통제 (PIN 잠금) 설정", basis: "개인정보보호법 §29 · 안전성 확보조치 기준 §5 접근권한", encrypted: false, retention: "전체 파기 시까지", days: null },
   // The session record (security/session.js): a NON-extractable AES-GCM CryptoKey + user id + timestamps + a SEALED blob
   // (name · role · server token · my wrapped key · directory snapshot, AES-GCM under that very key). It is what lets a reload
@@ -110,7 +108,7 @@ const REGISTRY = [
 ];
 
 // Rows whose count is "keys present", not "items inside" (scalar settings / one profile object).
-const ONE_PER_KEY = new Set(["jabo.draft", "yearend", "ui", "ai.settings", "org.profile", "tariff", "insurers.lastUsed"]);
+const ONE_PER_KEY = new Set(["jabo.draft", "yearend", "ui", "org.profile", "tariff", "insurers.lastUsed"]);
 
 async function inventory() {
   const keys = Store.keys();

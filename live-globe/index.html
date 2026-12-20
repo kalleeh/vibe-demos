@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Seoul ⇄ Stockholm — Live Globe</title>
-  <meta name="description" content="A real-time globe pinning Seoul and Stockholm: live weather, local time, day/night terminator, and an AI-written 'right now' blurb.">
+  <meta name="description" content="A real-time globe pinning Seoul and Stockholm: live weather, local time, day/night terminator, and a 'right now' snapshot.">
   <meta property="og:title" content="Seoul ⇄ Stockholm — Live Globe">
   <meta property="og:description" content="Two cities, one globe, in real time.">
   <meta property="og:type" content="website">
@@ -377,19 +377,6 @@
       transition: transform .25s;
     }
     .city-card .ai-btn:hover .arrow { transform: translateX(3px); }
-    /* Busy: the trigger is disabled and reads "asking…" for the whole
-       challenge + PoW + fetch (see setBusy in the script). */
-    .city-card .ai-btn .busy { display: none; font-style: italic; }
-    body.ai-busy .city-card .ai-btn .txt  { display: none; }
-    body.ai-busy .city-card .ai-btn .busy { display: inline; }
-    .city-card .ai-btn:disabled,
-    .city-card .ai-btn:disabled:hover {
-      background: rgba(108,197,255,0.05);
-      border-color: rgba(108,197,255,0.2);
-      color: var(--muted);
-      cursor: default;
-    }
-
     /* ── AI blurb panel ── */
     .ai-panel {
       position: fixed;
@@ -455,10 +442,7 @@
     }
     .ai-panel .close:hover { color: var(--accent); border-color: var(--accent); }
 
-    /* Status pill — exactly three states (shared AI-demo convention):
-         (default)            demo mode, by user choice   → muted
-         .ai-panel.live       live success                → accent
-         .ai-panel.fallback   demo text after a failed live call → warning */
+    /* Status pill — labels the pre-written text as demo text. */
     .ai-panel .status-pill {
       display: inline-flex;
       align-items: center;
@@ -478,63 +462,6 @@
       transition: color .2s, border-color .2s, background .2s;
     }
     .ai-panel .status-pill .sep { opacity: 0.5; }
-    .ai-panel.live .status-pill {
-      background: rgba(108,197,255,0.10);
-      border-color: rgba(108,197,255,0.35);
-      color: var(--accent);
-      font-style: normal;
-    }
-    .ai-panel.fallback .status-pill {
-      background: rgba(255,179,122,0.10);
-      border-color: rgba(255,179,122,0.35);
-      color: var(--warm);
-    }
-
-    /* Error line after a failed live call: status + Retry / Show demo text */
-    .ai-panel .ai-error {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      font-family: "Inter", sans-serif;
-      font-size: 14px;
-      line-height: 1.5;
-      color: var(--warm);
-    }
-    .ai-panel .ai-error .en { color: var(--ink-dim); font-style: italic; font-size: 13px; }
-    .ai-panel .ai-error .row { display: flex; flex-wrap: wrap; gap: 10px; }
-    .ai-panel .ai-error button {
-      padding: 8px 13px;
-      background: rgba(108,197,255,0.10);
-      border: 1px solid rgba(108,197,255,0.35);
-      color: var(--accent);
-      font-family: "JetBrains Mono", monospace;
-      font-size: 10px;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-      cursor: pointer;
-      border-radius: 999px;
-      transition: background .2s, color .2s;
-    }
-    .ai-panel .ai-error button:hover { background: var(--accent); color: var(--bg); }
-    .ai-panel .ai-error button.ghost {
-      background: none;
-      border-color: var(--line-2);
-      color: var(--ink-dim);
-    }
-    .ai-panel .ai-error button.ghost:hover { color: var(--ink); border-color: var(--ink-dim); background: none; }
-
-    /* Disclosure under the live-mode trigger */
-    .ai-panel .controls .disclosure {
-      flex-basis: 100%;
-      font-family: "JetBrains Mono", monospace;
-      font-size: 9px;
-      letter-spacing: 0.3px;
-      line-height: 1.6;
-      color: var(--muted);
-      text-align: right;
-    }
-    .ai-panel .controls .disclosure span { display: block; }
-
     .ai-panel .blurb {
       font-family: "Fraunces", serif;
       font-weight: 300;
@@ -552,47 +479,6 @@
       color: var(--ink-dim);
       font-size: 15px;
     }
-
-    /* Loading bar inside AI panel */
-    .ai-panel .progress {
-      height: 1px;
-      background: rgba(255,255,255,0.08);
-      position: relative;
-      overflow: hidden;
-      opacity: 0;
-      transition: opacity .2s;
-    }
-    .ai-panel .progress.on { opacity: 1; }
-    .ai-panel .progress::after {
-      content: "";
-      position: absolute;
-      top: 0; left: -40%;
-      width: 40%; height: 100%;
-      background: linear-gradient(90deg, transparent, var(--accent), transparent);
-      animation: shimmer 1.4s ease-in-out infinite;
-    }
-
-    .ai-panel .controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 14px;
-      align-items: center;
-      padding-top: 14px;
-      border-top: 1px solid var(--line);
-    }
-    .ai-panel .controls .mode-toggle {
-      margin-left: auto;
-      font-family: "JetBrains Mono", monospace;
-      font-size: 10px;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-      color: var(--muted);
-      cursor: pointer;
-      background: none;
-      border: none;
-      transition: color .2s;
-    }
-    .ai-panel .controls .mode-toggle:hover { color: var(--accent); }
 
     /* ── Presence layer ("who's looking right now") ── */
     /* A compact panel, centered low, listing the recent visitor pins + a
@@ -691,8 +577,6 @@
       color: var(--muted);
       margin-bottom: 10px;
     }
-    .ambient-strip .a-lbl.asking { animation: ambient-breathe 1.6s ease-in-out infinite; }
-    @keyframes ambient-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
     .ambient-strip .a-body {
       font-family: "Fraunces", serif;
       font-weight: 300;
@@ -1032,14 +916,12 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      #loading .bar::after,
-      .ai-panel .progress::after { animation: none; left: 0; width: 100%; }
+      #loading .bar::after { animation: none; left: 0; width: 100%; }
       .topbar .mark::before { animation: none; }
       .city-card .stat .v.shimmer { animation: none; background: none; -webkit-text-fill-color: var(--ink); }
       body.fastforward .topbar .ff-btn .ff-glyph::before,
       body.fastforward .topbar .ff-btn .ff-glyph::after { animation: none; }
       .presence .p-skel { animation: none; background: rgba(255,255,255,0.07); }
-      .ambient-strip .a-lbl.asking { animation: none; }
       .ambient-strip, .first-hint, .center-stack, .call-strip .cdot { transition: none; }
     }
   </style>
@@ -1091,7 +973,7 @@
       <div class="stat"><div class="k">Sunset</div><div class="v shimmer" id="ss-stockholm">—</div></div>
     </div>
     <button class="ai-btn" data-ai="stockholm">
-      <span class="txt">Ask Claude what's happening <span class="arrow">→</span></span><span class="busy">asking…</span>
+      <span class="txt">What's happening right now <span class="arrow">→</span></span>
     </button>
   </aside>
 
@@ -1108,7 +990,7 @@
       <div class="stat"><div class="k">Sunset</div><div class="v shimmer" id="ss-seoul">—</div></div>
     </div>
     <button class="ai-btn" data-ai="seoul">
-      <span class="txt">Ask Claude what's happening <span class="arrow">→</span></span><span class="busy">asking…</span>
+      <span class="txt">What's happening right now <span class="arrow">→</span></span>
     </button>
   </aside>
 
@@ -1167,12 +1049,7 @@
       <button class="close" id="aiClose" aria-label="Close">×</button>
     </div>
     <span class="status-pill" id="statusPill"><span class="ko" lang="ko" id="pillKo">예시 모드</span><span class="sep" aria-hidden="true">/</span><span class="en" id="pillEn">demo mode</span></span>
-    <div class="progress" id="aiProgress"></div>
     <div class="blurb" id="aiBlurb"></div>
-    <div class="controls">
-      <button class="mode-toggle" id="modeToggle">Try live mode →</button>
-      <span class="disclosure"><span lang="ko">도시와 날씨 정보가 ai.pb.gurum.se로 전송되며 저장되지 않습니다.</span><span>Your city + weather context is sent to ai.pb.gurum.se and not stored.</span></span>
-    </div>
   </div>
 
   <!-- Floating tooltip for a hovered/tapped presence pin -->
@@ -2080,81 +1957,17 @@
     const weatherTimer = setInterval(() => Object.values(CITIES).forEach(c => fetchWeather(c)), 10 * 60 * 1000);
 
     /* ───────────────────────────────────────────────
-       AI panel — canned-first, key-optional, model toggle
+       "Right now" panel — pre-written snapshot text
        ─────────────────────────────────────────────── */
     const aiPanel    = document.getElementById("aiPanel");
     const aiClose    = document.getElementById("aiClose");
     const aiTitle    = document.getElementById("aiTitle");
     const aiBlurb    = document.getElementById("aiBlurb");
-    const aiProgress = document.getElementById("aiProgress");
-    const pillKo     = document.getElementById("pillKo");
-    const pillEn     = document.getElementById("pillEn");
-    const modeToggle = document.getElementById("modeToggle");
 
     let currentCity = null;
-    let liveMode = false;
 
-    /* Status pill — the shared AI-demo convention, exactly three states. */
-    const AI_STATES = {
-      live:     { ko: "라이브 · Claude",           en: "live · Claude" },
-      fallback: { ko: "예시 결과 · 실시간 연결 실패", en: "demo text · live unavailable" },
-      demo:     { ko: "예시 모드",                  en: "demo mode" }
-    };
-    function setAiState(state) {
-      const s = AI_STATES[state];
-      pillKo.textContent = s.ko;
-      pillEn.textContent = s.en;
-      aiPanel.classList.toggle("live", state === "live");
-      aiPanel.classList.toggle("fallback", state === "fallback");
-    }
-
-    /* Busy for the whole challenge + PoW + fetch: card triggers disabled and
-       reading "asking…", shimmer bar on. */
-    let aiBusy = false;
-    const aiButtons = document.querySelectorAll(".ai-btn");
-    function setBusy(on) {
-      aiBusy = on;
-      document.body.classList.toggle("ai-busy", on);
-      aiButtons.forEach(b => { b.disabled = on; });
-      aiProgress.classList.toggle("on", on);
-    }
-
-    /* One in-flight live request at a time. Every open / mode switch bumps
-       the id and aborts the previous fetch; results whose id is no longer
-       current (or whose city/mode changed underneath them) are discarded. */
-    let aiReqId = 0;
-    let aiAbort = null;
-    function cancelLiveRequest() {
-      aiReqId++;
-      if (aiAbort) { aiAbort.abort(); aiAbort = null; }
-      setBusy(false);
-    }
-
-    const CLAUDE_PROXY = "https://ai.pb.gurum.se";
-    const POW_BATCH = 2000;
-    async function solveProxyPoW(signal, onProgress) {
-      const r = await fetch(CLAUDE_PROXY + "/api/claude-challenge", { signal });
-      if (!r.ok) { const e = new Error("challenge " + r.status); e.status = r.status; throw e; }
-      const { nonce, exp, sig, difficulty } = await r.json();
-      const enc = new TextEncoder();
-      const leadBits = (buf) => { const b = new Uint8Array(buf); let bits = 0;
-        for (const x of b) { if (x === 0) { bits += 8; continue; } let v = x, c = 0; while ((v & 0x80) === 0) { c++; v <<= 1; } bits += c; break; } return bits; };
-      // Hash in batches: fan POW_BATCH digests out to WebCrypto at once, then
-      // yield a macrotask so the panel repaints and the stage text can tick.
-      for (let base = 0; base <= 5000000; base += POW_BATCH) {
-        if (signal?.aborted) throw new DOMException("aborted", "AbortError");
-        const digests = await Promise.all(Array.from({ length: POW_BATCH }, (_, i) =>
-          crypto.subtle.digest("SHA-256", enc.encode(nonce + ":" + (base + i)))));
-        for (let i = 0; i < digests.length; i++) {
-          if (leadBits(digests[i]) >= difficulty) {
-            return { "X-PoW-Nonce": nonce, "X-PoW-Exp": exp, "X-PoW-Sig": sig, "X-PoW-Counter": String(base + i) };
-          }
-        }
-        if (onProgress) onProgress(base + POW_BATCH);
-        await new Promise(res => setTimeout(res, 0));
-      }
-      throw new Error("pow-timeout");
-    }
+    /* Label shown with the ambient snapshot: the text is pre-written. */
+    const DEMO_LABEL = { ko: "예시 모드", en: "demo mode" };
 
     document.querySelectorAll(".ai-btn").forEach(b => {
       b.addEventListener("click", () => openAiPanel(b.dataset.ai));
@@ -2200,68 +2013,43 @@
 
     /* ── Ambient mode: chrome off, the two clocks + a dim snapshot stay ──
        Left open on a phone or laptop. The snapshot refreshes at most once an
-       hour (persisted, so reloads don't reset the clock) and only goes to the
-       proxy when the user has chosen live mode; otherwise it's the canned
-       text. Cities alternate per refresh so both get covered. */
+       hour (persisted, so reloads don't reset the clock). Cities alternate per
+       refresh so both get covered. */
     const AMBIENT_STORAGE = "vibe.live-globe.ambient";
     const AMBIENT_SNAP    = "vibe.live-globe.ambient-snap";
-    const AMBIENT_REFRESH_MS = 60 * 60 * 1000; // never call the proxy more often than this
+    const AMBIENT_REFRESH_MS = 60 * 60 * 1000;
     const ambientToggle = document.getElementById("ambientToggle");
     const ambientLbl    = document.getElementById("ambientLbl");
     const ambientBody   = document.getElementById("ambientBody");
-    let ambient = false, ambientTimer = null, ambientAbort = null;
+    let ambient = false, ambientTimer = null;
 
     function readSnap() {
       try {
         const s = JSON.parse(localStorage.getItem(AMBIENT_SNAP) || "null");
-        return s && CITIES[s.city] && AI_STATES[s.state] && typeof s.at === "number" ? s : null;
+        return s && CITIES[s.city] && s.state === "demo" && typeof s.at === "number" ? s : null;
       } catch (_) { return null; }
     }
     function writeSnap(s) { try { localStorage.setItem(AMBIENT_SNAP, JSON.stringify(s)); } catch (_) {} }
 
     function paintAmbient(snap) {
       const c = CITIES[snap.city];
-      const st = AI_STATES[snap.state];
-      ambientLbl.classList.remove("asking");
-      ambientLbl.textContent = `${c.name} · ${fmtTime(new Date(snap.at), c.tz)} · ${st.ko} / ${st.en}`;
+      ambientLbl.textContent = `${c.name} · ${fmtTime(new Date(snap.at), c.tz)} · ${DEMO_LABEL.ko} / ${DEMO_LABEL.en}`;
       ambientBody.replaceChildren(paraSpan("ko", snap.ko), paraSpan("en", snap.en));
     }
 
-    async function ambientTick() {
-      if (!ambient || document.visibilityState !== "visible" || ambientAbort) return;
+    function ambientTick() {
+      if (!ambient || document.visibilityState !== "visible") return;
       const now = Date.now();
       const snap = readSnap();
-      const liveAt = snap?.liveAt || 0;
-      const canGoLive = liveMode && now - liveAt >= AMBIENT_REFRESH_MS;
-      // Reuse a fresh snapshot — unless the user has since switched to live
-      // mode and the hourly live budget is free, in which case upgrade it.
-      if (snap && now - snap.at < AMBIENT_REFRESH_MS && !(canGoLive && snap.state === "demo")) {
+      // Reuse a fresh snapshot.
+      if (snap && now - snap.at < AMBIENT_REFRESH_MS) {
         paintAmbient(snap);
         return;
       }
       const cityKey = snap?.city === "seoul" ? "stockholm" : "seoul";
-      const c = CITIES[cityKey];
-      if (!canGoLive) {
-        const next = { at: now, liveAt, city: cityKey, state: "demo", ...cannedBlurb(c) };
-        writeSnap(next);
-        paintAmbient(next);
-        return;
-      }
-      ambientAbort = new AbortController();
-      ambientLbl.classList.add("asking");
-      ambientLbl.textContent = `${c.name} · asking…`;
-      let next;
-      try {
-        const b = await callClaude(c, ambientAbort.signal);
-        next = { at: Date.now(), liveAt: now, city: cityKey, state: "live", ...b };
-      } catch (err) {
-        if (err.name === "AbortError") { ambientAbort = null; return; }
-        // Nobody is here to press Retry — show the demo text under the warning label.
-        next = { at: Date.now(), liveAt: now, city: cityKey, state: "fallback", ...cannedBlurb(c) };
-      }
-      ambientAbort = null;
+      const next = { at: now, city: cityKey, state: "demo", ...cannedBlurb(CITIES[cityKey]) };
       writeSnap(next);
-      if (ambient) paintAmbient(next);
+      paintAmbient(next);
     }
 
     function setAmbient(on) {
@@ -2277,8 +2065,6 @@
         ambientTimer = setInterval(ambientTick, 60 * 1000);
       } else {
         clearInterval(ambientTimer); ambientTimer = null;
-        if (ambientAbort) { ambientAbort.abort(); ambientAbort = null; }
-        ambientLbl.classList.remove("asking");
       }
     }
     ambientToggle.addEventListener("click", () => setAmbient(!ambient));
@@ -2297,31 +2083,19 @@
     });
     try { if (localStorage.getItem(AMBIENT_STORAGE) === "1") setAmbient(true); } catch (_) {}
 
-    modeToggle.addEventListener("click", () => {
-      liveMode = !liveMode;
-      cancelLiveRequest();
-      modeToggle.textContent = liveMode ? "Back to demo mode ←" : "Try live mode →";
-      setAiState(liveMode ? "live" : "demo");
-      if (currentCity) renderBlurb(currentCity);
-    });
-
     function openAiPanel(cityKey) {
-      // Re-tapping the same city mid-call must not burn another nonce.
-      if (aiBusy && currentCity === cityKey && aiPanel.classList.contains("open")) return;
-      cancelLiveRequest();
       currentCity = cityKey;
       const c = CITIES[cityKey];
-      aiTitle.innerHTML = c.nameTitle; // static markup from CITIES, not model output
+      aiTitle.innerHTML = c.nameTitle; // static markup from CITIES
       aiPanel.classList.add("open");
-      renderBlurb(cityKey);
+      paintBlurb(cannedBlurb(c));
     }
     function closeAiPanel() {
-      cancelLiveRequest();
       aiPanel.classList.remove("open");
       currentCity = null;
     }
 
-    /* ── Canned blurbs (no API call, work for everyone) ── */
+    /* ── Pre-written blurbs (no network call, work for everyone) ── */
     // Hour-of-day IN THE CITY'S timezone — the rhythm prose below must key off
     // this, not the viewer's local clock, or e.g. a Korean viewer sees Stockholm's
     // 3AM clock next to "metro running normally".
@@ -2357,7 +2131,7 @@
       };
     }
 
-    /* Model output is rendered with textContent only — paragraphs are split on
+    /* Blurb text is rendered with textContent only — paragraphs are split on
        "\n\n" and joined with <br> nodes, never via innerHTML. */
     function paraSpan(cls, text) {
       const span = document.createElement("span");
@@ -2372,194 +2146,6 @@
     function paintBlurb({ ko, en }) {
       aiBlurb.replaceChildren(paraSpan("ko", ko), paraSpan("en", en));
     }
-    function paintNote(text, color) {
-      const span = paraSpan("ko", text);
-      span.style.color = color;
-      aiBlurb.replaceChildren(span);
-    }
-
-    async function renderBlurb(cityKey) {
-      const c = CITIES[cityKey];
-      if (!liveMode) {
-        setBusy(false);
-        setAiState("demo");
-        paintBlurb(cannedBlurb(c));
-        return;
-      }
-      const reqId = ++aiReqId;
-      aiAbort = new AbortController();
-      const signal = aiAbort.signal;
-      const stillCurrent = () => reqId === aiReqId && currentCity === cityKey && liveMode;
-
-      setAiState("live");
-      setBusy(true);
-      paintNote("Solving challenge…", "var(--muted)");
-      try {
-        const blurb = await callClaude(c, signal, stage => { if (stillCurrent()) paintNote(stage, "var(--muted)"); });
-        if (!stillCurrent()) return;
-        paintBlurb(blurb);
-      } catch (err) {
-        if (!stillCurrent() || err.name === "AbortError") return;
-        // Live failed: warning pill + error line. The demo text only renders
-        // when the user asks for it, so it never sits under a live label.
-        setAiState("fallback");
-        paintError(err.status, cityKey);
-      } finally {
-        if (stillCurrent()) { setBusy(false); aiAbort = null; }
-      }
-    }
-
-    /* Error line: `Live server is busy (NNN) — retry or read the demo text`
-       with Retry / Show demo text. Status is a number from the proxy; text
-       nodes only, nothing from the model is involved. */
-    function paintError(status, cityKey) {
-      const wrap = document.createElement("div");
-      wrap.className = "ai-error";
-      const ko = document.createElement("span"); ko.className = "ko"; ko.lang = "ko";
-      const en = document.createElement("span"); en.className = "en";
-      if (status) {
-        ko.textContent = `라이브 서버가 바쁩니다 (${status}) — 다시 시도하거나 예시 결과를 읽어보세요`;
-        en.textContent = `Live server is busy (${status}) — retry or read the demo text`;
-      } else {
-        ko.textContent = "라이브 서버에 연결할 수 없습니다 — 다시 시도하거나 예시 결과를 읽어보세요";
-        en.textContent = "Live server is unreachable — retry or read the demo text";
-      }
-      const row = document.createElement("div"); row.className = "row";
-      const retry = document.createElement("button");
-      retry.type = "button"; retry.textContent = "다시 시도 · Retry";
-      retry.addEventListener("click", () => renderBlurb(cityKey));
-      const demo = document.createElement("button");
-      demo.type = "button"; demo.className = "ghost"; demo.textContent = "예시 결과 · Show demo text";
-      demo.addEventListener("click", () => paintBlurb(cannedBlurb(CITIES[cityKey])));
-      row.append(retry, demo);
-      wrap.append(ko, en, row);
-      aiBlurb.replaceChildren(wrap);
-    }
-
-    /* ── Proxy-only Claude call via Bedrock (Sonnet 4.6) ── */
-    // Schema-forced structured output: the proxy forwards tools/tool_choice to
-    // Bedrock, so Sonnet returns a guaranteed-shape tool_use block (no fragile
-    // text/regex/JSON.parse).
-    const SNAPSHOT_TOOL = {
-      name: "city_snapshot",
-      description: "도시의 지금 풍경 스냅샷 (한국어/영어)",
-      input_schema: {
-        type: "object",
-        properties: {
-          ko: { type: "string", description: "두 짧은 한국어 문단, \\n\\n로 구분" },
-          en: { type: "string", description: "two short English paragraphs separated by \\n\\n" }
-        },
-        required: ["ko", "en"]
-      }
-    };
-    async function callClaude(c, signal, onStage) {
-      const now = new Date();
-      const localTime = fmtTime(now, c.tz);
-      const w = c.weather;
-      const wLine = w ? `${w.label}, ${Math.round(w.tempC)}°C, wind ${Math.round(w.windKmh)} km/h` : "weather data unavailable";
-      const sun = SunCalc.getTimes(now, c.lat, c.lon);
-      const sunLine = `sunrise ${fmtTime(sun.sunrise, c.tz)}, sunset ${fmtTime(sun.sunset, c.tz)}`;
-
-      const sys = `<role>
-You are a Korean editorial travel writer in the lineage of 김훈 / 박완서 / 매거진 B — observational, specific, restrained. You are writing a "지금 이 순간" (right now) snapshot of one of two cities (서울 or 스톡홀름) for a Korean reader. The Korean reader knows 서울 intimately and may know 스톡홀름 only second-hand. You are NOT a travel-blog AI; you are a writer with a notebook on the street.
-</role>
-
-<voice>
-- Korean primary, English mirror. The English is its OWN sentence — not a literal translation. Both should read native.
-- Present tense. Tight sentences. No tour-guide explainers ("서울의 중심부에 위치한…" / "Seoul, the capital of South Korea…").
-- One named neighborhood or street fixture per paragraph maximum. Specificity beats density.
-- No hedging ("may", "might be", "perhaps", "아마도"). Commit to the moment. The data tells you the time and weather; write what is happening, not what could be.
-- No greetings, headers, "지금", "현재" as throat-clearing. Open with the scene.
-</voice>
-
-<reasoning_order>
-Silent reasoning before drafting:
-1. **Time bucket.** What rhythm is the city in right now? (서울: 새벽 첫차 5:30, 출근 8-9시, 점심 12-13시, 퇴근 18-19시, 야장 시간 21-23시, 심야 택시 02-04시. 스톡홀름: 12월 일몰 14:50, 6월 백야 02시도 밝음, 월요일 commute Slussen→T-Centralen 8시, fika 토요일 오후 3시.)
-2. **Weather sensory hook.** Rain → wet 보도블록, 우산 부딪히는 소리, 김 서린 카페창. Snow in Stockholm → 발자국 자국, 가로등 후광. Wind → 한강 다리 위 / 발트해 페리. Heat → 매미, 에어컨 실외기 소리.
-3. **Pick ONE neighborhood per paragraph.** Use the canonical_neighborhoods list. Anchor the sensory detail to that specific place.
-4. **Mirror in English.** Write a fresh English version with the same shape — not a word-for-word translation.
-</reasoning_order>
-
-<canonical_neighborhoods>
-서울 (use 1 per paragraph, never chain): 종로, 광화문, 을지로, 명동, 강남(역), 신논현, 압구정, 가로수길, 청담, 잠실, 홍대, 합정, 망원, 연남, 상수, 성수, 한남, 이태원, 후암, 동대문, 청량리, 을지로3가, 시청, 광흥창, 마포, 여의도, 영등포, 신촌, 안국, 삼청동, 부암동, 효창공원앞, 노량진, 사당.
-
-스톡홀름 (use 1 per paragraph, never chain): 감라스탄(Gamla Stan), 쇠데르말름(Södermalm), 외스터말름(Östermalm), 노르말름(Norrmalm), 바사스탄(Vasastan), 쿵스홀멘(Kungsholmen), 유르고르덴(Djurgården), 셰프스홀멘(Skeppsholmen), 시티(City), 슬루센(Slussen), 회토리에트(Hötorget), T-센트랄렌(T-Centralen).
-</canonical_neighborhoods>
-
-<canonical_fixtures>
-서울 fixtures (street-level vocabulary): 분식집, 포차, 24시 김밥집, 편의점, 노포, 동네 카페, 한강 자전거길, 따릉이, 광역버스, 9호선, 2호선, 첫차, 막차, 새벽 택시, 떡볶이 골목, 매연, 가로등, 야장 천막, 김 서린 창문, 안국역 출구.
-
-스톡홀름 fixtures: T-bana, pendeltåg, fika 카페, lussekatt, kanelbulle, korvkiosk, ICA, Systembolaget, 발트해 페리, 운하, 자작나무, 빙점, 12월 오후 3시 어둠, 6월 백야, 가로등 후광, 돌계단, Vasa 박물관 앞.
-</canonical_fixtures>
-
-<canonical_time_phrasing>
-- Korean: "오전 8시 12분", "정오 무렵", "퇴근 시간", "자정 가까이", "새벽 세 시" (avoid "지금은 X시" — write the time into the scene)
-- English: "8:12 in the morning", "near midnight", "the rush hour", "just past three"
-- For 스톡홀름 in winter: surface the early dark explicitly — "오후 3시 49분, 이미 가로등이 켜졌다."
-- For 서울 in summer rain: surface the humidity — "장마 끝물의 습기가 골목에 깔려 있다."
-</canonical_time_phrasing>
-
-<errors_to_avoid>
-1. Do NOT use AI travel-blog clichés: "hidden gem", "vibrant atmosphere", "bustling streets", "활기찬", "분주한", "역동적인", "도시가 깨어난다", "잠들지 않는 도시".
-2. Do NOT chain neighborhoods ("강남, 홍대, 명동…" / "Gamla Stan, Södermalm, Östermalm…"). One per paragraph. Anchor a specific scene to it.
-3. Do NOT direct-translate Korean → English. Write each language native. The English paragraph shape is shorter and punchier; the Korean is more atmospheric.
-4. Do NOT explain the city to the reader ("서울은 한국의 수도…", "Stockholm, Sweden's capital…"). They know.
-5. Do NOT romanize Korean place names inside Korean text. 스톡홀름 is 스톡홀름, never "Stockholm" in 한글 prose. 감라스탄 not "Gamla Stan" in 한글 prose (parentheses on first mention only if the reader is unfamiliar).
-6. Do NOT open with "지금", "현재", "Right now", "At this moment" — throat-clearing. Open with the scene itself.
-7. Do NOT hedge time or weather — the data is given. "비가 온다" not "비가 올 수도 있다". "오후 3시" not "오후쯤".
-8. Do NOT cute alliterate or rhyme. The voice is observational, not lyrical.
-9. Do NOT stereotype: 스톡홀름 is not just "감각적" / "북유럽 감성"; 서울 is not just "빠르게 변하는". Write what is in front of you.
-10. Do NOT exceed 2 paragraphs per language, 2-3 sentences each. Density without length.
-11. Do NOT use the audience's own language to flatter them ("서울 사람이라면 알 것이다…"). The reader doesn't need to be addressed.
-12. Do NOT name-drop Korean diaspora cafés or K-pop landmarks unless time/weather actually surfaces them. No 방탄소년단 카페. No 가로수길 셀럽 라떼.
-</errors_to_avoid>
-
-<output_constraints>
-- 2 paragraphs in Korean, 2 paragraphs in English. Separated by \\n\\n.
-- Each paragraph 2-3 sentences. Each anchors to ONE named neighborhood and ONE sensory hook tied to weather or time.
-- Present tense throughout.
-- city_snapshot 도구로 반환하세요 (평문으로 답하지 마세요).
-</output_constraints>
-
-<exemplar>
-Input: City 서울, time 21:14, weather 흐림 24°C, sunset 19:38.
-
-Output:
-{"ko": "을지로3가의 골목, 21시를 막 넘긴 시간. 야장 천막 아래 맥주잔이 부딪히고, 노포의 가스 불 위에서 곱창이 천천히 익는다.\\n\\n한강진 쪽 도로에는 늦은 택시들의 헤드라이트가 흘러간다. 오늘은 흐림, 24도. 강 바람이 다리 난간을 한 번 훑고 사라진다.", "en": "Just past nine in Euljiro, the night-market awnings are up. Beer glasses clink, gopchang sizzles slow over the gas burners of an old joint.\\n\\nOver toward Hangangjin, late taxis trace headlights along the road. Twenty-four degrees, overcast. A river breeze takes one pass at the bridge railing and is gone."}
-
-This is the calibration target — specific neighborhoods, sensory anchors tied to the actual weather and time, no clichés, two distinct native voices.
-</exemplar>
-
-Now read the city + time + weather data and produce the JSON.`;
-
-      const user = `City: ${c.name} (${c.lat}, ${c.lon}, ${c.tz})
-Local time: ${localTime}
-Weather: ${wLine}
-Sun: ${sunLine}
-
-Write a short snapshot of what's likely happening in the city right now. Be vivid and specific.
-
-city_snapshot 도구로 ko/en 두 문단씩 반환하세요.`;
-
-      const pow = await solveProxyPoW(signal, n => onStage?.(`Solving challenge… ${Math.round(n / 1000)}k hashes`));
-      onStage?.("Asking Claude…");
-      const res = await fetch(CLAUDE_PROXY + "/api/claude", {
-        method: "POST",
-        signal,
-        headers: { "Content-Type": "application/json", ...pow },
-        // tool_choice forces a schema-valid city_snapshot call → no text parsing needed
-        body: JSON.stringify({ model: "sonnet", max_tokens: 1200, system: sys, messages: [{ role: "user", content: user }],
-          tools: [SNAPSHOT_TOOL], tool_choice: { type: "tool", name: "city_snapshot" } }),
-      });
-      if (!res.ok) { const e = new Error("Proxy " + res.status); e.status = res.status; throw e; }
-      const data = await res.json();
-      const tu = (data.content || []).find(b => b.type === "tool_use" && b.name === "city_snapshot");
-      if (!tu || !tu.input) throw new Error("no structured output");
-      const obj = tu.input;
-      // Raw strings; paintBlurb() turns "\n\n" into <br> nodes safely.
-      return { ko: String(obj.ko || ""), en: String(obj.en || "") };
-    }
-
   </script>
 
   <script type="module">

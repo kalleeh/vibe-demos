@@ -10,8 +10,10 @@ documented source lists and a "leave it out when unsure" rule.
 
 The raw, human-auditable input lives in `sources/`. These are **seed title lists only** —
 minimal real-fact rows (title + author, plus ISBN-13 for English where confidently known).
-A later enrichment step turns each row into a full catalog record (age band, tags, themes,
-cover, etc.). The source files do NOT carry that derived metadata.
+They are historical seed lists: the enrichment step that turned each row into a full catalog
+record (age band, tags, themes, cover, etc.) is retired and no script reads these files now,
+so adding a title here does not add it to the catalog. The source files do NOT carry that
+derived metadata.
 
 ### `sources/en-canon.json`
 
@@ -62,25 +64,21 @@ Row shape:
 ## The rule
 
 **Real titles only. No invented ISBNs. Omit when unsure.** Both source lists are
-de-duplicated by title. The lists are **append-only seeds** — the build merges them with the
-existing verified catalog and dedupes, so adding a new real title is always safe; the existing
-88 human-verified entries are seeded in first and never dropped.
+de-duplicated by title. The lists are **append-only history**: the build no longer reads them,
+and the existing 88 human-verified entries stay in the catalog and are never dropped.
 
 ## Build
 
-The build runs in two phases from the repo root:
+The build has one phase, run from the repo root:
 
 ```bash
-# 1. Enrich: take the source rows, resolve missing facts (age band, tags, themes, cover
-#    lookups by ISBN, etc.) into an enriched intermediate. Network/cache step.
-node scripts/kids-bookshelf/build-catalog.mjs
-
-# 2. Emit: merge the enriched rows with the existing verified catalog, dedupe, and
-#    regenerate kids-bookshelf/catalog.js in place.
+# Emit: merge the enriched rows in enriched.json with the existing verified catalog,
+# dedupe, and regenerate kids-bookshelf/catalog.js in place.
 node scripts/kids-bookshelf/build-catalog.mjs emit
 ```
 
-The source lists in `sources/` are the stable, reviewable input the build consumes; the
-enrichment is build-time only (it calls the Bedrock proxy with proof-of-work, no secret),
-and the emitted `kids-bookshelf/catalog.js` is fully static — the running demo never calls a
+`enriched.json` holds the already-enriched rows (age band, tags, themes, cover, etc.). The
+step that created it called a shared AI proxy that is retired, so new titles are now added
+to `enriched.json` or appended to `catalog.js` by hand (see `kids-bookshelf/CATALOG.md`).
+The emitted `kids-bookshelf/catalog.js` is fully static — the running demo never calls a
 model to recommend books.

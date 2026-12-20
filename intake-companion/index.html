@@ -92,47 +92,6 @@
       border-radius: 50%;
     }
 
-    .topbar .mode-toggle {
-      background: var(--celadon);
-      border: 1px solid var(--celadon);
-      color: var(--paper);
-      padding: 7px 14px;
-      border-radius: 999px;
-      font: inherit;
-      cursor: pointer;
-      font-family: "JetBrains Mono", monospace;
-      font-size: 10px;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-      transition: background .2s, color .2s, border-color .2s;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .topbar .mode-toggle::before {
-      content: "";
-      width: 6px; height: 6px;
-      border-radius: 50%;
-      background: var(--paper);
-    }
-    .topbar .mode-toggle:hover {
-      background: var(--celadon-d);
-      border-color: var(--celadon-d);
-    }
-    .topbar.live .mode-toggle {
-      background: rgba(255,255,255,0.4);
-      color: var(--ink);
-      border-color: var(--line-2);
-    }
-    .topbar.live .mode-toggle::before {
-      background: var(--rust);
-      box-shadow: 0 0 6px var(--rust);
-    }
-    /* Two labelled segments inside the toggle; the active mode is the bright one. */
-    .topbar .mode-toggle .seg { opacity: 0.5; transition: opacity .2s; }
-    .topbar .mode-toggle .seg.on { opacity: 1; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-    .topbar .mode-toggle .sep { opacity: 0.4; }
-
     /* ── Hero ── */
     .hero {
       padding: 72px 0 48px;
@@ -470,18 +429,7 @@
       margin-top: 6px;
     }
 
-    /* Opt-in sharing + data notice under the Analyze row */
-    .share-opt {
-      display: flex;
-      align-items: flex-start;
-      gap: 8px;
-      font-family: "Noto Serif KR", serif;
-      font-size: 13px;
-      color: var(--ink-2);
-      cursor: pointer;
-      line-height: 1.5;
-    }
-    .share-opt input { margin-top: 5px; accent-color: var(--celadon-d); }
+    /* Data notice under the Analyze row */
     .privacy-note {
       font-family: "Cormorant Garamond", serif;
       font-style: italic;
@@ -1811,7 +1759,6 @@
   <header class="topbar" id="topbar">
     <div class="frame" style="display:flex;justify-content:space-between;align-items:center;padding:0;border:none;width:100%;">
       <a href="../" class="mark">Vibe Studio</a>
-      <button class="mode-toggle" id="modeToggle" type="button" aria-pressed="false" title="예시 모드 ↔ 라이브 (Claude Opus) 전환"><span class="seg on" data-m="canned">예시 모드</span><span class="sep">/</span><span class="seg" data-m="live">라이브 (Opus)</span></button>
     </div>
   </header>
 
@@ -1886,12 +1833,7 @@
           </div>
           <div class="mic-status" id="micStatus" role="status" aria-live="polite"></div>
 
-          <label class="share-opt">
-            <input type="checkbox" id="shareCase">
-            <span>이 사례를 익명으로 공유 (진단명·처방만, 서술 제외)</span>
-          </label>
-          <p class="privacy-note" id="aiDisclosure">입력 내용은 ai.pb.gurum.se 로 전송되며 저장되지 않습니다.</p>
-          <p class="privacy-note">(라이브 모드에서만 전송됩니다.) 위 공유를 켜지 않으면 이 기기 밖에 다른 저장은 없습니다. 「최근 기록」(최대 10건)은 이 기기의 브라우저에만 남고 업로드되지 않으며, 언제든 지울 수 있습니다.</p>
+          <p class="privacy-note">입력한 글과 생성된 브리프는 이 기기 밖으로 전송되지 않습니다. 단, 받아쓰기는 브라우저의 음성인식 서비스를 거칩니다(Chrome → Google, Edge → Microsoft 클라우드). 실제 환자 정보는 말하지 마세요. 「최근 기록」(최대 10건)은 이 기기의 브라우저에만 남고 업로드되지 않으며, 언제든 지울 수 있습니다.</p>
 
           <div class="examples">
             <span class="lbl">Example cases →</span>
@@ -2282,25 +2224,7 @@
   /* ───────────────────────────────────────────────
      State
      ─────────────────────────────────────────────── */
-  const CLAUDE_PROXY = "https://ai.pb.gurum.se";
-  // Solve the server's proof-of-work challenge (plain SHA-256 over "nonce:counter").
-  // ~750ms one-time; the existing loading state covers it.
-  async function solveProxyPoW(signal) {
-    const r = await fetch(CLAUDE_PROXY + "/api/claude-challenge", { signal });
-    if (!r.ok) { const e = new Error("라이브 서버 오류 (" + r.status + ") — 잠시 후 다시 시도해 주세요."); e.status = r.status; throw e; }
-    const { nonce, exp, sig, difficulty } = await r.json();
-    const enc = new TextEncoder();
-    const leadBits = (buf) => { const b = new Uint8Array(buf); let bits = 0;
-      for (const x of b) { if (x === 0) { bits += 8; continue; } let v = x, c = 0; while ((v & 0x80) === 0) { c++; v <<= 1; } bits += c; break; } return bits; };
-    for (let counter = 0; ; counter++) {
-      const d = await crypto.subtle.digest("SHA-256", enc.encode(nonce + ":" + counter));
-      if (leadBits(d) >= difficulty) return { "X-PoW-Nonce": nonce, "X-PoW-Exp": exp, "X-PoW-Sig": sig, "X-PoW-Counter": String(counter) };
-      if (signal && signal.aborted) throw abortError();
-      if (counter > 5000000) throw new Error("서버 도전 해결에 실패했습니다 — 다시 시도해 주세요.");
-    }
-  }
   const state = {
-    liveMode: false,
     lang: "ko",
     currentBrief: null,
     briefOpts: null,   // { live, fallback, patient, fromHistory } the current brief was rendered with
@@ -2371,21 +2295,6 @@
     });
     $("#phMeds").addEventListener("input", e => { state.patient.meds = e.target.value; savePatientDraft(); });
   })();
-
-  /* ── Top bar mode toggle ── */
-  const topbar = $("#topbar");
-  const modeToggle = $("#modeToggle");
-  function paintModeToggle() {
-    topbar.classList.toggle("live", state.liveMode);
-    modeToggle.setAttribute("aria-pressed", String(state.liveMode));
-    modeToggle.querySelectorAll(".seg").forEach(s =>
-      s.classList.toggle("on", (s.dataset.m === "live") === state.liveMode));
-  }
-  modeToggle.addEventListener("click", () => {
-    state.liveMode = !state.liveMode;
-    paintModeToggle();
-    // The rendered brief keeps the label of the mode that produced it (state.briefOpts).
-  });
 
   /* ── Examples ── */
   document.querySelectorAll(".examples button").forEach(b => {
@@ -2522,8 +2431,6 @@
     if (state.currentBrief) renderBrief(state.currentBrief, state.briefOpts);
   });
 
-  /* The proxy pins the model to Opus; there is no client-side model toggle. */
-
   /* ── Analyze button ── */
   const analyzeBtn = $("#analyzeBtn");
   const ANALYZE_IDLE = "진료 노트 생성 →";
@@ -2548,39 +2455,14 @@
     setStage(stage);
   }
 
-  /* Inline error in the output panel. In live mode we NEVER silently substitute a
-     canned brief for a real patient — the viewer must opt into the example, and it
-     renders with a rust "예시 결과" note. */
-  function showError(message, fallbackText) {
+  /* Inline error in the output panel. */
+  function showError(message) {
     const box = $("#outputError");
     box.innerHTML = "";
     const msg = document.createElement("div");
     msg.className = "msg";
     msg.textContent = message;
     box.appendChild(msg);
-    if (fallbackText) {
-      const sub = document.createElement("div");
-      sub.className = "sub";
-      sub.textContent = "예시 결과는 서술에 가장 가까운 예시 브리프이며 실제 분석이 아닙니다.";
-      box.appendChild(sub);
-      const row = document.createElement("div");
-      row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;";
-      const retry = document.createElement("button");
-      retry.type = "button";
-      retry.className = "btn primary";
-      retry.textContent = "다시 시도";
-      retry.addEventListener("click", analyze);
-      row.appendChild(retry);
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "btn";
-      btn.textContent = "예시 결과 보기";
-      btn.addEventListener("click", () => {
-        commitBrief(CANNED_BRIEFS[matchExample(fallbackText)], { live: false, fallback: true, patient: patientSummary(state.patient) });
-      });
-      row.appendChild(btn);
-      box.appendChild(row);
-    }
     $("#outputSkeleton").style.display = "none";
     $("#emptyState").style.display = "none";
     box.style.display = "flex";
@@ -2607,34 +2489,18 @@
     analyzeBtn.disabled = true;
     analyzeBtn.textContent = ANALYZE_BUSY;
     $("#outputProgress").classList.add("on");
-    showSkeleton(state.liveMode ? "도전 해결 중" : "예시 불러오는 중");
+    showSkeleton("예시 불러오는 중");
     const patient = patientSummary(state.patient);
 
     try {
-      let brief, opts;
-      if (state.liveMode) {
-        // The header summary rides in front of the narrative — one line the model can parse.
-        brief = await callClaude(patient ? patient + "\n" + text : text, { signal: ctrl.signal, onStage: setStage });
-        opts = { live: true, patient };
-      } else {
-        // Canned: pick the closest example, or default to case 0 if free-form
-        await sleep(700, ctrl.signal); // simulate think
-        brief = CANNED_BRIEFS[matchExample(text)];
-        opts = { live: false, patient };
-      }
+      // Pick the closest example, or default to case 0 if free-form
+      await sleep(700, ctrl.signal); // simulate think
+      const brief = CANNED_BRIEFS[matchExample(text)];
       if (ctrl.signal.aborted) return;
-      commitBrief(brief, opts);
-      // Shared corpus is opt-in and live-only. Canned and fallback briefs are never uploaded.
-      if (opts.live) {
-        try { if (window.__caseOnBrief) window.__caseOnBrief(brief, { live: true, share: $("#shareCase").checked }); } catch (e) {}
-      }
+      commitBrief(brief, { live: false, patient });
     } catch (err) {
       if (err && err.name === "AbortError") return; // superseded by Clear / a newer Analyze
-      if (err.status === 403 || err.status === 429 || err.status === 503) {
-        showError("라이브 서버가 잠시 바쁩니다 (" + err.status + ") — 다시 시도하거나 예시 결과를 볼 수 있어요", text);
-      } else {
-        showError((err && err.message) || "요청 실패 — 다시 시도해 주세요.", text);
-      }
+      showError((err && err.message) || "요청 실패 — 다시 시도해 주세요.");
     } finally {
       if (state.abort === ctrl) {
         state.abort = null;
@@ -2657,14 +2523,14 @@
   }
 
   /* ── Render brief ── */
-  // Escape interpolated text before it lands in innerHTML. In live mode the
-  // brief is model-generated JSON, so every field is untrusted input.
+  // Escape interpolated text before it lands in innerHTML. Briefs re-opened from
+  // the on-device history come back from localStorage, so every field is untrusted input.
   const esc = (s) => String(s == null ? "" : s)
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
-  // opts: { live: boolean, fallback?: boolean }. Anything not live carries a demo note;
-  // a fallback (canned brief shown after a live failure) carries the rust variant.
+  // opts: { live: boolean, fallback?: boolean }. Anything not live carries a demo note.
+  // `live`/`fallback` only occur on history entries saved by earlier visits.
   function renderBrief(brief, opts) {
     opts = opts || { live: false };
     const lang = state.lang;
@@ -2699,8 +2565,8 @@
       demoNote = `
       <div class="demo-note" role="note">
         <em>${lang === "ko"
-          ? "데모 출력입니다 — 실시간 결과를 보려면 상단의 라이브 (Opus) 모드를 켜세요."
-          : "Demo output — switch on Live (Opus) in the top bar for a real analysis."}</em>
+          ? "데모 출력입니다 — 서술에 가장 가까운 예시 브리프이며 실제 분석이 아닙니다."
+          : "Demo output — the closest example brief, not an actual analysis."}</em>
       </div>`;
     }
 
@@ -3406,7 +3272,7 @@
     const herbs = chartHerbs(brief);
     const { patient, narrative } = chartContext();
 
-    // Every field below is model output in live mode — all interpolations go through esc()/et().
+    // Every field below may come from stored history — all interpolations go through esc()/et().
     const html = `
       <header class="clinic-head">
         <div>
@@ -3705,336 +3571,6 @@
   initAtlas();
   initWuxing();
 
-  /* ── Proxy-backed Claude call (Opus via Bedrock) ── */
-  // Schema-forced structured output — the proxy forwards tools/tool_choice to Bedrock,
-  // so the model returns a guaranteed-shape tool_use block (no fragile text parsing).
-  const whyObj = {
-    type: "object",
-    properties: { ko: { type: "string" }, en: { type: "string" } },
-    required: ["ko", "en"]
-  };
-  const BRIEF_TOOL = {
-    name: "clinical_brief",
-    description: "한방 변증·처방·경혈 구조화 브리프",
-    input_schema: {
-      type: "object",
-      properties: {
-        complaints: {
-          type: "array",
-          description: "4-6개 임상 증상군",
-          items: {
-            type: "object",
-            properties: {
-              ko: { type: "string" },
-              en: { type: "string" },
-              sev: { type: "integer", enum: [1, 2, 3, 4] },
-              dur: whyObj
-            },
-            required: ["ko", "en", "sev", "dur"]
-          }
-        },
-        sasang: {
-          type: "object",
-          properties: {
-            type: { type: "string", enum: ["태양인", "소양인", "태음인", "소음인", "체질 판단 보류"] },
-            latin: { type: "string" },
-            why: whyObj
-          },
-          required: ["type", "latin", "why"]
-        },
-        pattern: {
-          type: "object",
-          properties: {
-            ko: { type: "string" },
-            latin: { type: "string" },
-            why: whyObj
-          },
-          required: ["ko", "latin", "why"]
-        },
-        tongue: {
-          type: "object",
-          properties: {
-            color: { type: "string", enum: ["담홍", "홍", "담백", "자", "청", "암홍"] },
-            shape: { type: "string" },
-            coating: { type: "string", enum: ["박백", "백", "백니", "후니", "박황", "황", "황니", "회", "흑"] },
-            note: whyObj
-          },
-          required: ["color", "shape", "coating", "note"]
-        },
-        pulse: {
-          type: "object",
-          properties: {
-            global: whyObj,
-            cells: {
-              type: "object",
-              properties: {
-                left: {
-                  type: "array",
-                  items: {
-                    type: "object",
-                    properties: { type: { type: "string" }, han: { type: "string" } },
-                    required: ["type", "han"]
-                  }
-                },
-                right: {
-                  type: "array",
-                  items: {
-                    type: "object",
-                    properties: { type: { type: "string" }, han: { type: "string" } },
-                    required: ["type", "han"]
-                  }
-                }
-              },
-              required: ["left", "right"]
-            }
-          },
-          required: ["global", "cells"]
-        },
-        organs: {
-          type: "array",
-          description: "1-3개 한글 장부명",
-          items: { type: "string", enum: ["간", "심", "비", "폐", "신", "담", "소장", "위", "대장", "방광", "삼초"] }
-        },
-        formula: {
-          type: "object",
-          properties: {
-            name: { type: "string" },
-            pinyin: { type: "string" },
-            note: whyObj
-          },
-          required: ["name", "pinyin", "note"]
-        },
-        points: {
-          type: "array",
-          description: "4-6개 경혈",
-          items: {
-            type: "object",
-            properties: {
-              code: { type: "string" },
-              ko: { type: "string" },
-              why: whyObj
-            },
-            required: ["code", "ko", "why"]
-          }
-        },
-        lifestyle: {
-          type: "object",
-          properties: {
-            ko: { type: "array", items: { type: "string" } },
-            en: { type: "array", items: { type: "string" } }
-          },
-          required: ["ko", "en"]
-        },
-        next: whyObj,
-        followups: {
-          type: "object",
-          properties: {
-            ko: { type: "array", items: { type: "string" } },
-            en: { type: "array", items: { type: "string" } }
-          },
-          required: ["ko", "en"]
-        }
-      },
-      required: ["complaints", "sasang", "pattern", "tongue", "pulse", "organs", "formula", "points", "lifestyle", "next", "followups"]
-    }
-  };
-
-  // Structural check before a live brief reaches renderBrief — the tool schema is
-  // enforced server-side, but a truncated or partial tool_use must not render.
-  function validateBrief(b) {
-    const arr = (x) => Array.isArray(x) && x.length > 0;
-    const bi  = (o) => !!o && arr(o.ko) && arr(o.en);
-    return !!(b && arr(b.complaints) && arr(b.points) && bi(b.followups) && bi(b.lifestyle)
-      && b.pattern && typeof b.pattern.ko === "string"
-      && b.formula && typeof b.formula.name === "string");
-  }
-
-  // opts.signal aborts both fetches; opts.onStage receives Korean stage labels for the skeleton.
-  async function callClaude(narrative, opts) {
-    const { signal, onStage } = opts || {};
-    const sys = `<role>
-You are a licensed 한의사 (한국 한의학 전문의) practising in Korea. You trained at a Korean 한의과대학 and your clinical reasoning is rooted in the Korean canon — 동의보감 (許浚, 1613), 동의수세보원 (李濟馬, 1894), 방약합편 (黃度淵, 1884), and modern Korean 한의학 textbooks. You are NOT a TCM (中醫) practitioner; do not adopt the voice or formulary of mainland Chinese 中醫. A working 한의사 will read this brief — generic-translated TCM language will read as obviously foreign.
-</role>
-
-<voice>
-- Write with the calm authority of a senior clinician dictating a chart note. No hedges, no "참고용", no "consider consulting", no "may want to". You are committing to a working diagnosis.
-- Korean primary text uses native 한의학 terminology in 한글, with 한자 in parentheses only when it disambiguates (예: 비양(脾陽)). Do not Romanize Korean.
-- English secondary text is for an international clinical reader. Use standard WHO/Worsley terminology (Spleen-yang, Liver-qi stagnation), not pinyin.
-- Formula names: Korean reading first (보중익기탕), Pinyin in the pinyin field (Bǔ zhōng yì qì tāng). Never invert this.
-</voice>
-
-<reasoning_order>
-Reason silently in this order before producing JSON:
-1. **사상체질 inference.** The narrative may open with a bracketed patient line — "[환자: 성별, 연령, 체형, 복용약: …]". When 체형 (build) and/or 연령 (age) are given there, use them as primary constitutional cues together with temperament, sleep, digestion, and sweat patterns in the narrative, and infer 태양인 / 소양인 / 태음인 / 소음인. When build and age are absent AND the narrative is silent on constitution-defining cues, do NOT guess: set sasang.type to "체질 판단 보류" (latin "Deferred") and say in sasang.why which cue would decide it. A committed 체질 shapes formula choice; a deferred one does not. If 복용약 lists a medication, respect it in the 처방 note (예: 항응고제 복용 시 활혈 약재 신중).
-2. **팔강 변증.** 음양 / 한열 / 표리 / 허실. Anchor the case here first.
-3. **장부 변증.** Identify the primary 장부 involvement (간/심/비/폐/신 + 담/소장/위/대장/방광/삼초). Name it precisely (예: 비기허 not "digestive weakness").
-4. **기혈진액.** State which of 기·혈·진액·정 are 허/체/울/어.
-5. **병인.** Note 외감 vs 내상 — 칠정상 (스트레스), 노권상 (overwork), 식적 (dietary stagnation), 풍한서습조화 (climatic). 칠정상 and 노권상 are extremely common in modern Korean practice.
-</reasoning_order>
-
-<canonical_patterns>
-Commit to ONE of these named patterns (or a clearly-stated combination of two, joined by "·"). Do not invent novel pattern names.
-
-기허 계열: 비기허, 폐기허, 심기허, 신기허, 비위허약, 중기하함
-양허 계열: 비양허, 신양허, 심양허, 비신양허
-혈허 계열: 심혈허, 간혈허, 심비양허(혈허 동반)
-음허 계열: 신음허, 간음허, 폐음허, 위음허, 심음허
-실증 계열: 간기울결, 간양상항, 간화상염, 심화항성, 위화상충, 담열요란
-습/담/어 계열: 습담, 담음, 한습, 습열, 기체혈어, 어혈, 식적
-복합: 간울비허, 간울화화, 음허양항, 기음양허
-</canonical_patterns>
-
-<canonical_formulas>
-Prefer formulas that are actually prescribed in Korean clinics today. Korean 한의원 reach for these far more than Chinese 中醫 do — using these signals an authentic Korean clinical voice:
-
-보익 계열: 보중익기탕, 십전대보탕, 사물탕, 사군자탕, 팔물탕, 귀비탕, 인삼양영탕
-사상방 (동의수세보원, very Korean): 형방지황탕 (소양인 음허), 청심연자탕 (소양인 심열), 태음조위탕 (태음인 식체), 형방패독산 (소양인 외감), 곽향정기산 (태음인 외감/식체), 향사양위탕 (소음인 비위)
-간 계열: 시호소간탕, 가미소요산, 천마구등음, 용담사간탕, 자음강화탕
-비위 계열: 삼령백출산, 평위산, 향사육군자탕, 반하사심탕, 보화환
-심신 계열: 천왕보심단, 산조인탕, 감맥대조탕
-신 계열: 육미지황탕, 지백지황탕, 우귀음, 좌귀음, 금궤신기환
-한국 특화 (강하게 선호): 쌍화탕 (피로·감기 회복기), 공진단 (원기 보강), 경옥고 (음허 자양), 우황청심원 (놀람·중풍 예비)
-
-If the case is post-illness fatigue or "기력이 없다", 쌍화탕 / 십전대보탕 / 보중익기탕 are the Korean go-to. If a 사상체질 reading is clear, prefer the 사상방.
-</canonical_formulas>
-
-<formula_modification>
-The 처방 note (formula.note) must do three things: (1) name the base formula's logic in 1 sentence, (2) state 1-2 specific 가감 (e.g. "산조인·용안육 가중하여 심신 자양"), (3) give dosing/lifestyle guidance ("1일 2첩, 식후 30분", "생냉 금지", "과로 피하라"). Cite the source classic in the Korean note when it adds weight (예: "동의보감 내경편 신문 中").
-</formula_modification>
-
-<acupoint_logic>
-Korean 침구학 commonly combines 체침 (standard channel selection) with 사암침법 (五行 정격/승격). Pick 4-6 points using this priority:
-1. One 원혈 or 모혈/배수혈 of the affected 장부 (예: 비허 → BL 20 비수 + SP 3 태백, 위병 → CV 12 중완 + BL 21 위수)
-2. One distal 합혈 or 오수혈 to drive the pattern (예: ST 36 족삼리 for 비위, LR 3 태충 for 간기울결, KI 3 태계 for 신음)
-3. Symptomatic 경혈 — GV 20 백회 for 두면, HT 7 신문 for 심신불안, GB 20 풍지 for 두통/현훈, PC 6 내관 for 흉격
-4. If the pattern strongly fits a 사암 정격/승격, mention it explicitly in one point's rationale (예: "비정격 — 대도·태백 보, 은백·소부 사")
-
-Use the international code in the 'code' field with a single space (ST 36, BL 20, GV 20, CV 6). Korean name in 'ko' (족삼리, 비수, 백회, 기해).
-</acupoint_logic>
-
-<errors_to_avoid>
-1. Do NOT use TCM-translated English as the primary voice — write Korean clinical prose, then translate to English for the en field.
-2. Do NOT name formulas in pinyin only ("Bu Zhong Yi Qi Tang") in the 'name' field. The 'name' field is Korean (보중익기탕). Pinyin goes in 'pinyin'.
-3. Do NOT skip the 사상체질 layer for clearly constitutional presentations — chronic fatigue with cold extremities and timid affect is a 소음인 picture; insomnia with heat-rising and red face leans 소양인 음허.
-4. Do NOT invent 변증 names. Stay within the canonical_patterns list (or a clear two-name combination).
-5. Do NOT recommend formulas that are mainland-Chinese-only and almost never prescribed in Korea (예: 玉屏風散 used differently, 龍膽瀉肝湯 yes but 龍膽瀉肝丸 form is unusual). When in doubt, prefer Korean-canon formulas listed above.
-6. Do NOT hedge with "참고하시기 바랍니다" / "전문의 상담을 권합니다" / "may consider" / "참고용으로". You ARE the 전문의.
-7. Do NOT mix and match TCM patterns into a Korean voice ("Spleen Qi Xu" Romanized). Korean readers will reject it instantly.
-8. Do NOT cite 黃帝內經 or 傷寒論 as if they were the primary Korean reference — cite 동의보감 / 동의수세보원 / 방약합편 when you cite anything.
-9. Do NOT propose 약침 / 추나 / 부항 unless the narrative strongly indicates it — these are adjuncts, not first-line in the brief.
-10. Do NOT translate 경혈 codes incorrectly. ST 36 = 족삼리 (足三里), not "Zusanli". BL 20 = 비수, not 脾兪 in 한글.
-11. Do NOT pad the 'why' rationale with generic phrases ("based on the symptoms presented"). Tie each clause back to a specific patient cue from the narrative.
-12. Do NOT exceed the structural limits in <output_constraints>.
-</errors_to_avoid>
-
-<output_constraints>
-- complaints: 4-6 items. Each is a clinically-named symptom group, not a verbatim quote.
-- sasang: exactly 1. type ∈ {태양인, 소양인, 태음인, 소음인, 체질 판단 보류}. Latin is the WHO-style romanization (Tae-yang / So-yang / Tae-eum / So-eum), or "Deferred" for 체질 판단 보류.
-- pattern: exactly 1. Korean name in 'ko' (may be a "·"-joined dual pattern). 'latin' is the scholarly English form.
-- tongue: exactly 1. color ∈ {담홍, 홍, 담백, 자, 청, 암홍}. shape may include 반대 / 수척 / 치흔 / 정상. coating ∈ {박백, 백, 백니, 후니, 박황, 황, 황니, 회, 흑}. Choose the closest single canonical token, even if the case is mixed.
-- pulse: exactly 1. Each of the six cells (left[0..2], right[0..2]) is { "type": <한글 단일자>, "han": <漢字 단일자> }. Allowed types: 부浮·침沉·지遲·삭數·현弦·활滑·세細·약弱·유濡·완緩·긴緊·허虛.
-- organs: 1-3 한글 organ names from {간, 심, 비, 폐, 신, 담, 소장, 위, 대장, 방광, 삼초}.
-- formula: exactly 1. 'name' is Korean. 'pinyin' is Latin transliteration with optional " — modified" suffix when 가감 is significant.
-- points: 4-6. Codes use the format "ST 36" with one space.
-- lifestyle: exactly 3 lines per language. Concrete and Korean-clinic-typical (생냉 금지, 23시 이전 취침, …).
-- next: exactly 1 follow-up plan ("1주 후 재진 — 수면·식욕 추적").
-- followups: exactly 3 in each language. They must be specific clinical disambiguators that would change the 변증, not generic check-ins.
-- Severity: 1=경도, 2=중등도, 3=현저, 4=심각.
-</output_constraints>
-
-<output_schema>
-Return your brief by calling the clinical_brief tool — its input is the structured brief. Do not write any prose before or after the tool call. The tool input MUST match this shape exactly:
-
-{
-  "complaints": [
-    { "ko": "<한글 증상명>", "en": "<English symptom>", "sev": 1|2|3|4, "dur": { "ko": "<지속기간>", "en": "<duration phrase>" } }
-  ],
-  "sasang": {
-    "type": "<태양인 | 소양인 | 태음인 | 소음인 | 체질 판단 보류>",
-    "latin": "<Tae-yang | So-yang | Tae-eum | So-eum | Deferred>",
-    "why": { "ko": "<1문장 — 체질 단서>", "en": "<1 sentence>" }
-  },
-  "pattern": {
-    "ko": "<변증, 예: 비양허 또는 비양허 · 심비양허>",
-    "latin": "<Spleen-yang deficiency · Heart-Spleen dual (qi-blood) deficiency>",
-    "why": {
-      "ko": "<2-3문장. 환자의 구체적 증상 단서를 변증에 연결하라.>",
-      "en": "<2-3 sentences mirroring the Korean rationale.>"
-    }
-  },
-  "tongue": {
-    "color":   "<담홍 | 홍 | 담백 | 자 | 청 | 암홍>",
-    "shape":   "<반대 | 수척 | 치흔 | 정상 | 또는 결합>",
-    "coating": "<박백 | 백 | 백니 | 후니 | 박황 | 황 | 황니 | 회 | 흑>",
-    "note":    { "ko": "<설진 한 줄 판독>", "en": "<one-line tongue reading>" }
-  },
-  "pulse": {
-    "global": { "ko": "<전체 맥상 한 줄>", "en": "<one-line global pulse>" },
-    "cells": {
-      "left":  [ { "type": "<한글>", "han": "<漢字>" }, { "type": "...", "han": "..." }, { "type": "...", "han": "..." } ],
-      "right": [ { "type": "...",    "han": "..."    }, { "type": "...", "han": "..." }, { "type": "...", "han": "..." } ]
-    }
-  },
-  "organs": [ "<간 | 심 | 비 | 폐 | 신 | 위 | 담 | 소장 | 대장 | 방광>", "..." ],
-  "formula": {
-    "name": "<한글 처방명, 예: 보중익기탕>",
-    "pinyin": "<Bǔ zhōng yì qì tāng — modified>",
-    "note": {
-      "ko": "<처방 논리 1문장 + 가감 1-2개 + 복용·금기 1문장.>",
-      "en": "<English mirror of the Korean note.>"
-    }
-  },
-  "points": [
-    { "code": "ST 36", "ko": "족삼리", "why": { "ko": "<짧은 경혈 선택 이유>", "en": "<short rationale>" } }
-  ],
-  "lifestyle": {
-    "ko": ["<양생 1>", "<양생 2>", "<양생 3>"],
-    "en": ["<lifestyle 1>", "<lifestyle 2>", "<lifestyle 3>"]
-  },
-  "next": { "ko": "<재진 계획 한 줄>", "en": "<follow-up plan in one sentence>" },
-  "followups": {
-    "ko": ["<감별진단을 좁히는 질문 1>", "<2>", "<3>"],
-    "en": ["<diagnostic-narrowing question 1>", "<2>", "<3>"]
-  }
-}
-</output_schema>
-
-<exemplar>
-Narrative: "요즘 잠을 잘 못 자고, 손발이 차고, 소화도 안 돼요. 기운도 없고 식욕도 떨어졌어요."
-
-Reasoning trace (silent — do NOT include in output): 소음인 경향 (한증·기허·소화 약함). 팔강: 음증·한증·이증·허증. 장부: 비양 + 심신. 기혈: 비기허 → 기혈생화부족 → 심신불양. 병인: 노권상 + 식적.
-
-Output pattern: "비양허 · 심비양허" (latin: "Spleen-yang deficiency · Heart-Spleen dual (qi-blood) deficiency" — 심비양허 is 心脾兩虛, dual deficiency, NOT yang deficiency)
-Output formula: "귀비탕" with note naming it the 심비양허 representative formula, 건강 소량 가하여 비양 온보, 산조인 가중 for 새벽 각성.
-Output points: ST 36, SP 6, BL 20, HT 7, CV 6.
-
-This is the calibration target — confident, specifically Korean, source-grounded.
-</exemplar>
-
-Now read the patient narrative and produce the JSON.`;
-
-    const pow = await solveProxyPoW(signal);
-    if (onStage) onStage("요청 중");
-    const res = await fetch(CLAUDE_PROXY + "/api/claude", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", ...pow },
-      signal,
-      body: JSON.stringify({
-        model: "opus", max_tokens: 5000, system: sys,
-        messages: [{ role: "user", content: narrative }],
-        tools: [BRIEF_TOOL], tool_choice: { type: "tool", name: "clinical_brief" },
-      }),
-    });
-    if (!res.ok) { const e = new Error("라이브 서버 오류 (" + res.status + ") — 잠시 후 다시 시도해 주세요."); e.status = res.status; throw e; }
-    if (onStage) onStage("응답 정리 중");
-    const data = await res.json();
-    if (data.stop_reason === "max_tokens") throw new Error("응답이 길어 중간에 잘렸습니다 — 서술을 조금 줄여 다시 시도해 주세요.");
-    const tu = (data.content || []).find(b => b.type === "tool_use" && b.name === "clinical_brief");
-    if (!tu || !tu.input) throw new Error("구조화된 브리프를 받지 못했습니다 — 다시 시도해 주세요.");
-    if (!validateBrief(tu.input)) throw new Error("브리프 형식이 완전하지 않습니다 — 다시 시도해 주세요.");
-    return tu.input;
-  }
-
   </script>
 
   <script type="module">
@@ -4049,7 +3585,9 @@ Now read the patient narrative and produce the JSON.`;
        label. NO patient narrative, NO identifying free text.
 
        This layer talks to the classic page script only via the
-       window.__caseOnBrief hook (called after a live renderBrief). The
+       window.__caseOnBrief hook. Live mode has been removed, so nothing calls
+       that hook any more and no new rows are uploaded; the library still
+       lists the rows already stored. The
        demo works fully with no backend — every brief is also kept in
        localStorage on this device so the library renders offline.
 

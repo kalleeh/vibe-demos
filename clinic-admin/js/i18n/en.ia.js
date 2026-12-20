@@ -66,7 +66,7 @@ export default {
   /* ── Organisation › master upload panel ── */
   "masters.num": "Organisation · Master upload",
   "masters.h3": "The bundled tables are <em>samples</em> — upload the real masters and they become the reference",
-  "masters.blurb": "The bundled diagnosis and procedure tables are <em>demo excerpts</em>. Upload the <em>KOICD diagnosis master</em> and the <em>HIRA (심평원) procedure & fee master</em> (xlsx) here, map the headers, and diagnosis cleanup, reconciliation, search and the AI assist all work against the real masters. Public reference tables — kept in this browser (IndexedDB) only.",
+  "masters.blurb": "The bundled diagnosis and procedure tables are <em>demo excerpts</em>. Upload the <em>KOICD diagnosis master</em> and the <em>HIRA (심평원) procedure & fee master</em> (xlsx) here, map the headers, and diagnosis cleanup, reconciliation and search all work against the real masters. Public reference tables — kept in this browser (IndexedDB) only.",
   // Phase 3 slots (coordinator scaffold)
   "nav.guarantee": "Auto-insurance guarantees",
   "nav.docs": "Document issuance log",
@@ -118,7 +118,7 @@ export default {
   "accred.checkH": "Tick the items", "accred.autoH": "Auto-judged summary", "accred.autoState": "Self-check", "accred.autoSummary": "auto-judged {ok}/{n} met · {p}% overall", "accred.printK": "Self-check sheet",
   "accred.logDemo": "Accreditation self-check demo — nine basics ticked",
   "masters.demoLabel": "Two sample master files — the bundled excerpt written in the <strong>KOICD diagnosis-master shape</strong> (상병기호 · 한글명 · 영문명 · 완전코드구분) and the <strong>HIRA procedure/fee-master shape</strong> (수가코드 · 한글명 · 단가 · 분류 · 급여구분 · 자보구분), to try the header mapping in ②. There is no sample master to run — the bundled tables are the demo.",
-  "masters.sourceH": "Current reference tables", "masters.noExport": "Masters are reference tables — nothing to export. Diagnosis cleanup · reconciliation · search · the AI assist use the uploaded table directly",
+  "masters.sourceH": "Current reference tables", "masters.noExport": "Masters are reference tables — nothing to export. Diagnosis cleanup · reconciliation · search use the uploaded table directly",
   "masters.sampleKcdFile": "sample_master_KOICD_diagnoses.xlsx", "masters.sampleKcdSheet": "Diagnosis master (sample)", "masters.sampleFeeFile": "sample_master_HIRA_procedures.xlsx", "masters.sampleFeeSheet": "Procedure/fee master (sample)",
   "masters.logSample": "Sample master file downloaded ({n} rows)",
   "org.completeH": "Completeness", "org.completeCount": "{n}/{total} fields", "org.completeMissing": "empty: {f}",

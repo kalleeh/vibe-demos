@@ -1,7 +1,7 @@
 # 책친구 catalog — append guide
 
 `catalog.js` is the **single data spine** for the kids-bookshelf demo. Scoring, card
-rendering, and the AI prompt all read `window.BOOKS` at runtime. To add a book you
+and rendering all read `window.BOOKS` at runtime. To add a book you
 only touch this one array — nothing downstream needs editing.
 
 The list is **append-only**. Never reuse or renumber an `id`. A book you remove leaves
@@ -80,16 +80,12 @@ is fine. Never fabricate an ISBN.
 ## Build pipeline (how the catalog is generated)
 
 The bulk of the catalog is now generated, not hand-typed. The pipeline lives at
-`scripts/kids-bookshelf/build-catalog.mjs` and runs in **two phases, build-time only**
-(the deployed demo never calls a model):
+`scripts/kids-bookshelf/build-catalog.mjs` and runs **build-time only** (the deployed
+demo never calls a model). The enriched title list lives in
+`scripts/kids-bookshelf/enriched.json`; the enrich step that produced it called an AI
+proxy that is retired and was removed, so only the emit step remains:
 
-1. **Enrich** — `node build-catalog.mjs`
-   Reads the sourced title lists in `scripts/kids-bookshelf/sources/{en,ko}-canon.json`
-   and enriches each title (themes, mood, blurb, readAloud, cover, `quality` prior, …)
-   into `enriched.json` via the Bedrock proxy. This is the only step that touches a
-   model, and it happens on your machine, not in the browser.
-
-2. **Emit** — `node build-catalog.mjs emit`
+- **Emit** — `node build-catalog.mjs emit`
    Verifies a sample of English ISBNs against Open Library (**the build fails** if any
    sampled ISBN doesn't resolve), sanitizes tags (drops anything off-vocab), merges the
    enriched entries with the existing hand-curated books (append-only — never reuses an
@@ -97,8 +93,8 @@ The bulk of the catalog is now generated, not hand-typed. The pipeline lives at
    a title automatically** — emit prints the flagged titles and a human moves any confirmed
    fake into `scripts/kids-bookshelf/sources/blocklist.json` (`"blocked": ["<lang>|<title>"]`).
 
-To grow the catalog, add titles to the `sources/{en,ko}-canon.json` lists and re-run both
-phases. Hand-appending a single book directly to `catalog.js` (the worked example above)
+To grow the catalog, add fully-formed rows to `enriched.json` and re-run emit.
+Hand-appending a single book directly to `catalog.js` (the worked example above)
 still works and is fine for one-offs.
 
 ## Recommendation is deterministic & offline
@@ -106,9 +102,7 @@ still works and is fine for one-offs.
 Recommendations are computed entirely in the browser with **no runtime LLM**: a free-text
 keyword→theme lexicon turns the parent's note into scoring signals, a weighted score ranks
 every book, and a diversity pass spreads the final picks across themes/languages. The
-optional **AI 맞춤 추천** layer only *polishes the wording* of books that have already been
-chosen by the deterministic scorer, in one batched call for the whole set — it never does the
-recommending. The picked profile is mirrored into the URL hash
+picked profile is mirrored into the URL hash
 (`#age=3-4&t=공룡,동물&m=웃긴&s=2&n=…`), so a copied link reproduces the exact same six books.
 
 ### `NOTE_LEXICON` (in `app.js`)

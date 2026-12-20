@@ -3,7 +3,7 @@
    - data.json: network-first, cache fallback (see note below).
    - everything else in SHELL (vendored Leaflet/MarkerCluster, icon, manifest): cache-first.
    Bump CACHE whenever any shell file changes — that is the only invalidation. */
-const CACHE = "vibe-changwon-homes-v10";
+const CACHE = "vibe-changwon-homes-v11";
 /* data.json is precached so the app is fully usable offline, BUT it is served network-first by the
    fetch handler below — a cache-first precache would make index.html's fetch(…,{cache:"no-cache"})
    meaningless (it would always get the install-time copy). Cross-origin (OSM tiles, fonts) is never
@@ -40,7 +40,7 @@ self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  // Never intercept cross-origin (OSM tiles, Google Fonts, AI proxy) — straight to network.
+  // Never intercept cross-origin (OSM tiles, Google Fonts) — straight to network.
   if (url.origin !== self.location.origin) return;
 
   if (req.mode === "navigate" || (req.headers.get("accept") || "").includes("text/html")) {

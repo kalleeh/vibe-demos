@@ -1,5 +1,7 @@
 # Changwon Pricing Evaluator Implementation Plan
 
+> **Note:** references to the shared AI backend in this document are historical. That backend was retired on 2026-12-19 and is not coming back.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Add a layered pricing evaluator to each property's size-band card in `changwon-homes`: a model-predicted fair-price range (deterministic, from the hedonic coefficients already in the data), a collapsible per-factor rationale ledger, and an optional on-demand AI natural-language explanation via the Bedrock proxy.

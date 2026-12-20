@@ -1,5 +1,5 @@
 /* clinic-admin — minimal offline shell SW */
-const CACHE = "vibe-clinic-admin-v35";
+const CACHE = "vibe-clinic-admin-v36";
 // Every same-origin file the page loads. Verified against the tree by tools/check-sw-shell.mjs.
 const SHELL = [
   "./", "./index.html", "./manifest.webmanifest", "./icon.svg",
@@ -10,7 +10,7 @@ const SHELL = [
   "./styles-ia.css", "./styles-p3-patients.css", "./styles-p3-claims.css", "./styles-p3-kpi.css",
   "./js/main.js", "./js/shell.js", "./js/board.js", "./js/global-search.js", "./js/tour.js",
   "./js/core/dom.js", "./js/core/attachments.js", "./js/core/store.js", "./js/core/sync.js", "./js/core/nav.js",
-  "./js/core/ui.js", "./js/core/files.js", "./js/core/ocr.js", "./js/core/ai-client.js",
+  "./js/core/ui.js", "./js/core/files.js", "./js/core/ocr.js", "./js/core/canned-codes.js",
   "./js/core/masters.js", "./js/core/calendar.js", "./js/core/i18n.js",
   "./js/core/entities.js", "./js/core/org-form.js",
   "./js/i18n/ko.js", "./js/i18n/en.js",
@@ -25,7 +25,7 @@ const SHELL = [
   "./js/tabs/patients-shared.js", "./js/tabs/tab-guarantee.js", "./js/tabs/tab-docs.js", "./js/tabs/tab-consent.js", "./js/tabs/tab-nhis.js", "./js/tabs/tab-appeal.js",
   "./js/tabs/tab0-today.js", "./js/tabs/tab1-kcd.js", "./js/tabs/tab2-jabo.js",
   "./js/tabs/tab3-yearend.js", "./js/tabs/tab4-bigeup.js", "./js/tabs/tab5-retention.js",
-  "./js/tabs/tab6-search.js", "./js/tabs/tab7-ai.js", "./js/tabs/tab7-prompt.js",
+  "./js/tabs/tab6-search.js", "./js/tabs/tab7-ai.js",
   "./js/tabs/tab8-license.js", "./js/tabs/tab9-accred.js",
   "./vendor/xlsx.full.min.js", "./vendor/pocketbase.es.mjs",
   "./data/kcd9.json",
@@ -52,9 +52,9 @@ self.addEventListener("fetch", e => {
   if (req.method !== "GET") return;
   // Never intercept cross-origin requests — PocketBase API/realtime
   // (clinic-admin.pb.gurum.se), Tesseract.js (jsdelivr, too large to
-  // precache — OCR is online-only), the Claude proxy (ai.pb.gurum.se), etc.
-  // Let them hit the network untouched so the live intake board and AI calls
-  // are always fresh and the SW never caches stale data. SheetJS and the
+  // precache — OCR is online-only), etc.
+  // Let them hit the network untouched so the live intake board
+  // is always fresh and the SW never caches stale data. SheetJS and the
   // PocketBase SDK are vendored (./vendor) and precached above.
   if (new URL(req.url).origin !== self.location.origin) return;
   if (req.mode === "navigate" || (req.headers.get("accept") || "").includes("text/html")) {

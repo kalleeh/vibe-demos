@@ -1,9 +1,9 @@
-const CACHE = "vibe-korean-mbti-v20";
+const CACHE = "vibe-korean-mbti-v21";
 const SHELL = [
   "./", "./index.html", "./manifest.webmanifest", "./icon.svg",
-  // Canned-demo portraits (women set, the default) so the showcase flow is
-  // instant offline. Other types + the men set are picked up by the runtime
-  // cache on first view.
+  // Portraits (women set, the default) so the first results render instantly
+  // offline. Other types + the men set are picked up by the runtime cache on
+  // first view.
   "./portraits/women/infj.jpg",
   "./portraits/women/entj.jpg",
   "./portraits/women/enfp.jpg",
@@ -23,9 +23,9 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET") return;
-  // Never intercept cross-origin requests — the live Anthropic API, the
-  // PocketBase type-distribution backend, and the PocketBase CDN ESM module all
-  // must hit the network untouched so data is always fresh.
+  // Never intercept cross-origin requests — the PocketBase type-distribution
+  // backend and the PocketBase CDN ESM module must hit the network untouched
+  // so data is always fresh.
   if (new URL(req.url).origin !== self.location.origin) return;
   if (req.mode === "navigate" || (req.headers.get("accept") || "").includes("text/html")) {
     e.respondWith(

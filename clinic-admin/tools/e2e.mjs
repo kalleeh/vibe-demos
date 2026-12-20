@@ -3,7 +3,7 @@
    Serves the repo root on :8501, starts a FRESH local PocketBase 0.40.2 (tools/pb-local.mjs: this demo's migrations +
    hooks on 127.0.0.1:8095, wiped on every start) and points every browser context at it via
    localStorage["vibe.clinic-admin.pbUrl"]; still blocks the production hosts (*.pb.gurum.se, jsdelivr, Google Fonts),
-   mocks the Claude proxy with a forced tool_use answer, then drives the whole app once:
+   then drives the whole app once:
    SHARED IDENTITY (step A): fresh instance → bootstrap (clinic name · first 원장 · 6-digit PIN) → seed creates the 3 sample
    logins ON THE SERVER (PIN 000000) → a second browser context ("phone", fresh profile) sees the same user dropdown, logs in as
    한지우, sees the board card in realtime and adds one the first context receives; non-owner hook calls 403; unauthenticated
@@ -17,8 +17,8 @@
    SEARCH OVERLAY checks a code, shows 우리 단가, inserts an item → 청구 배치 landing: batch card + 3 steps → 연말정산
    cross-check → 비급여 org read-only + cadence + 고지문 → 보존 aliases → 인증 derived badges → 홈 todo/KPIs/deadline ctx/
    accred deep link) → IA chrome: area switching + breadcrumb, `[` `]` + digit keys, bottom bar / sub-nav on the phone,
-   tab-search {query} / {section:"masters"} routing → 2nd user → master upload (조직 › 마스터) → AI canned + live
-   (consent → redaction preview → mocked tool_use) → roster add/OCR/.ics → accred toggle → 환자 › 접수 보드 pid picker →
+   tab-search {query} / {section:"masters"} routing → 2nd user → master upload (조직 › 마스터) → AI canned (rule-based)
+   → roster add/OCR/.ics → accred toggle → 환자 › 접수 보드 pid picker →
    PHASE 3 (one connected block, same clinic): 홈 todo carries the overdue 이의신청 + the expiring / expired 지불보증 with ctx →
    환자: board card ⋯ hand-offs → 자보 지불보증 (연장 요청 · create · strip · export · { guaranteeId } ctx) → 서류 발급 대장
    (issuer validation · 대리인 guard · monthly print) → 비급여 설명·동의 (tariff-priced items · print · 자보 hand-off adds a
@@ -111,7 +111,6 @@ const STAFF = ["윤지훈", "박서연", "김도현", "이하은", "최민준", 
 const LEGACY_STAFF = ["정민재", "송하린"];                                                    // pre-entities license.list rows (migration test)
 const BOARD = ["김민서", "이준호", "정우진"];                                                 // the OLD board seed names — must never reappear
 const ALL_NAMES = [...PATIENTS, ...STAFF, ...LEGACY_STAFF, ...BOARD];
-const RRN = "880314-2123458", PHONE = "010-1234-5678", PNAME = "김민지";
 const ORG = { name: "한솔한방병원", ykiho: "11000123", biz: "123-45-67890", rep: "윤지훈" };
 const SEED_PIN = "000000"; // every seeded login (윤지훈 · 정수아 · 한지우) — 6-digit policy since the shared-identity pass
 const OWNER_PIN = "123456", OWNER_PIN2 = "654321"; // the bootstrapping 원장 (홍 원장) and the PIN it changes to later
@@ -130,17 +129,6 @@ const SAMPLE_TOKENS = [...ALL_NAMES, ORG.name, "예시-NN", "요통", "추나", 
 const stripParens = (s) => { let prev; do { prev = s; s = s.replace(/\([^()]*\)/g, ""); } while (s !== prev); return s; };
 const leftoverHangul = (texts) => texts.map(x => { let s = stripParens(String(x || "")); for (const tok of SAMPLE_TOKENS) s = s.split(tok).join(""); s = s.replace(/예시-\d+/g, ""); return s.replace(/\s+/g, " ").trim(); }).filter(s => HANGUL.test(s));
 const EN_SELECTOR = (panel) => ["h1", "h2", "h3", "button", "th", "label", ".pill", ".caveat"].map(s => `#${panel} ${s}`).join(", ");
-const LIVE_NOTE = `환자명: ${PNAME} (${RRN}, ${PHONE}) 3주 전 추돌사고 후 경부·요부 통증. 침·부항·추나 예정.`;
-const TOOL_ANSWER = {
-  id: "msg_mock", type: "message", role: "assistant", model: "mock", stop_reason: "tool_use",
-  content: [{ type: "tool_use", id: "tu_1", name: "recommend_codes", input: {
-    kcd: [{ code: "S13.4", name: "경추의 염좌 및 긴장", conf: 0.94, ref: "KCD / 손상편" }, { code: "S33.5", name: "요추의 염좌 및 긴장", conf: 0.88, ref: "KCD / 손상편" }],
-    uCode: { code: "U6x.x", name: "어혈(瘀血) 계열 병증 — 예시", conf: 0.6, ref: "예시 · 마스터에서 확정" },
-    jabo: [{ code: "예시-01", name: "한방 초진 진찰료", conf: 0.92, ref: "행위 급여목록(예시) · 초진" }, { code: "예시-03", name: "경혈침술", conf: 0.95, ref: "행위 급여목록(예시)" }],
-    bigeup: []
-  } }]
-};
-
 /* ── browser ───────────────────────────────────────────────────────── */
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const VIEW = { viewport: MOBILE ? { width: 390, height: 844 } : { width: 1280, height: 900 }, isMobile: MOBILE, hasTouch: MOBILE, acceptDownloads: true };
@@ -167,17 +155,12 @@ function watch(p, tag) {
 }
 watch(page, "");
 
-let liveRequest = null;
 await page.route(/.*/, (route) => {
   const url = new URL(route.request().url());
-  if (url.hostname === "ai.pb.gurum.se") {
-    if (url.pathname === "/api/claude-challenge") return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ nonce: "n0", exp: Date.now() + 120000, sig: "sig", difficulty: 1 }) });
-    if (url.pathname === "/api/claude") { liveRequest = { headers: route.request().headers(), body: JSON.parse(route.request().postData() || "{}") }; return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(TOOL_ANSWER) }); }
-  }
   if (BLOCKED.test(url.hostname)) return route.abort("failed");
   return route.continue();
 });
-const blockAll = (p) => p.route(/.*/, (route) => { const url = new URL(route.request().url()); if (url.hostname === "ai.pb.gurum.se" || BLOCKED.test(url.hostname)) return route.abort("failed"); return route.continue(); });
+const blockAll = (p) => p.route(/.*/, (route) => { const url = new URL(route.request().url()); if (BLOCKED.test(url.hostname)) return route.abort("failed"); return route.continue(); });
 
 /* ── helpers ───────────────────────────────────────────────────────── */
 const $ = (sel) => page.locator(sel);
@@ -257,7 +240,7 @@ async function noOverflow(label, p = page) {
   ok(r.sw <= r.iw + 1 && r.shell <= r.iw + 1 && r.work <= r.iw + 1 && r.lock <= r.iw + 1 && r.sheet <= r.iw + 1, `${label}: no horizontal overflow (doc ${r.sw} / shell ${r.shell} / work ${r.work} / lock ${r.lock} / sheet ${r.sheet} ≤ ${r.iw})`);
 }
 /* i18n leak guard — no visible text node may be a bare dictionary key (`nav.today`, `claims.p3.stepsH`). Storage keys in the
-   processing register sit in <code>, URLs in <a>; hostnames (ai.pb.gurum.se) are excluded by TLD. */
+   processing register sit in <code>, URLs in <a>; hostnames are excluded by TLD. */
 const KEY_RE = /^[a-z]+(\.[a-zA-Z0-9_]+){1,4}$/;
 const leakedKeys = (p, scope) => p.evaluate(([sel, re]) => {
   const rx = new RegExp(re), out = [];
@@ -912,34 +895,11 @@ try {
   at("AI drawer — canned run → 예시 모드 pill, seed ctx ****0142 · M2608-0001");
   await openAi();
   if (MOBILE) await noOverflow("AI drawer (phone sheet)");
-  ok(await page.evaluate(() => document.querySelector('#ai-source button[data-source="canned"]').classList.contains("active")), "default source is 예시");
+  ok((await $("#ai-source, #ai-consent-scrim, #ai-preview-scrim").count()) === 0, "no live-mode controls (source toggle, consent, preview) — the drawer is rule-based only");
   await runDemo("run-ai");
   await page.waitForFunction(() => { const p = document.querySelector("#ai-mode-pill"); return p && !p.hidden && p.textContent.includes("예시 모드"); }, null, { timeout: 8000 });
   ok(/\*\*\*\*0142/.test(await $("#ai-ctx").innerText()) && /M2608-0001/.test(await $("#ai-ctx").innerText()), "07 sample note is ****0142's (M2608-0001)");
   await noKeys("AI drawer", "#ai-drawer");
-
-  at("AI drawer — live: consent → redaction preview → mocked tool_use → 라이브 pill · system prompt carries Org + tariff");
-  await $('#ai-source button[data-source="live"]').click();
-  await $("#ai-input").fill(LIVE_NOTE);
-  await $("#ai-run").click();
-  await page.waitForSelector("#ai-consent-scrim.open");
-  ok((await $("#ai-consent-user").innerText()).includes("홍 원장"), "consent dialog names the current user");
-  await $("#ai-consent-check").check();
-  await $("#ai-consent-accept").click();
-  await page.waitForSelector("#ai-preview-scrim.open");
-  const preview = await $("#ai-preview-text").innerText();
-  ok(preview.includes("[주민번호]") && preview.includes("[연락처]") && preview.includes("[환자]"), "preview masks RRN, phone, name");
-  ok(!preview.includes("2123458") && !preview.includes("1234-5678") && !preview.includes(PNAME), "preview contains none of the raw identifiers");
-  await $("#ai-preview-send").click();
-  await page.waitForFunction(() => { const p = document.querySelector("#ai-mode-pill"); return p && !p.hidden && p.textContent.includes("라이브"); }, null, { timeout: 20000 });
-  ok(!!liveRequest, "proxy received the request");
-  ok(liveRequest.headers["x-pow-nonce"] === "n0", "PoW headers attached");
-  ok(liveRequest.body.tool_choice?.name === "recommend_codes" && Array.isArray(liveRequest.body.tools), "forced tool_use in the body");
-  const sent = JSON.stringify(liveRequest.body.messages);
-  ok(!sent.includes("2123458") && !sent.includes("1234-5678") && !sent.includes(PNAME), "nothing raw left the browser");
-  const sys = typeof liveRequest.body.system === "string" ? liveRequest.body.system : JSON.stringify(liveRequest.body.system);
-  ok(sys.includes(ORG.name) && sys.includes("한방병원 (병원급)") && sys.includes("<clinic_tariff") && sys.includes("예시-01"), "system prompt carries the Org (종별 병원급) and the clinic tariff");
-  ok((await $("#ai-output").innerText()).includes("S13.4"), "mocked tool_use parsed + rendered");
 
   at("조직 › 직원 명부 — add staff, login issue/revoke round trip, OCR unit, .ics with _PoC");
   await goTab("tab-license");
@@ -1744,7 +1704,7 @@ try {
   ok(!lsText.includes("P-2026-0142") && !lsText.includes("SS-2026-77812") && !lsText.includes("N2608-0005"), "no plaintext 환자번호 / claim no. / 명세서번호 persisted (trackers + appeals are envelopes)");
   ok(Object.keys(snap.idb).includes("vibe-clinic-admin-masters"), "masters DB exists before wipe");
   const allStore = JSON.stringify(snap.ls) + idbText;
-  ok(!appKeys.includes("__ws") && appKeys.includes("__lock") && !/"(123456|000000|567890|778899|432100)"/.test(allStore), "no legacy keyring (__ws), lock settings present (__lock), no PIN string anywhere in storage");
+  ok(!appKeys.includes("__ws") && !/"(123456|000000|567890|778899|432100)"/.test(allStore), "no legacy keyring (__ws), no PIN string anywhere in storage");
   ok(!JWT_RE.test(JSON.stringify(snap.ls)) && !JWT_RE.test(idbText), "no server token (JWT) in localStorage or in any IndexedDB value — it is sealed inside the session record");
   const sessRaw = snap.idb["vibe-clinic-admin-session"]?.session?.[0];
   ok(sessRaw && sessRaw.sealed && sessRaw.sealed.v === 1 && sessRaw.sealed.iv && sessRaw.sealed.ct && !("pbAuth" in sessRaw) && !("name" in sessRaw), "session record: token · name · role · wrapped key live only inside the `sealed` AES-GCM envelope");
@@ -2087,8 +2047,8 @@ try {
   const legacyIds = await pL.evaluate(async ([names]) => {
     const C = await import("./js/security/crypto.js");
     const raw = C.generateMasterRaw();
-    const owner = { id: "u-legacy01", name: "홍 원장", role: "원장", staffId: "st-legacy-owner", created: Date.now(), ...(await C.wrapMaster(raw, "1234")), aiConsent: null, fails: 0, lockedUntil: 0 };
-    const other = { id: "u-legacy02", name: "박서연", role: "행정", staffId: null, created: Date.now(), ...(await C.wrapMaster(raw, "9876")), aiConsent: null, fails: 0, lockedUntil: 0 };
+    const owner = { id: "u-legacy01", name: "홍 원장", role: "원장", staffId: "st-legacy-owner", created: Date.now(), ...(await C.wrapMaster(raw, "1234")), fails: 0, lockedUntil: 0 };
+    const other = { id: "u-legacy02", name: "박서연", role: "행정", staffId: null, created: Date.now(), ...(await C.wrapMaster(raw, "9876")), fails: 0, lockedUntil: 0 };
     localStorage.setItem("vibe.clinic-admin.__ws", JSON.stringify({ v: 1, id: "ws-legacy-0123456789abcdef", created: Date.now(), autolockMin: 30, sessionMode: "4h", users: [owner, other] }));
     const key = await C.importSessionKey(raw);
     const rows = [{ id: "st-legacy-owner", name: "홍 원장", job: "한의사", licenseNo: "10101", acquired: "2005-01-10", reported: "2024-01-10", cme: "", note: "", userId: "u-legacy01", created: Date.now() },
@@ -2426,7 +2386,7 @@ try {
   const p4 = await ctx4.newPage();
   shotPage = p4;
   watch(p4, "[offline] ");
-  await p4.route(/.*/, (route) => { const u = new URL(route.request().url()); if (u.hostname === "127.0.0.1" && u.port === "8095") return route.abort("failed"); if (u.hostname === "ai.pb.gurum.se" || BLOCKED.test(u.hostname)) return route.abort("failed"); return route.continue(); });
+  await p4.route(/.*/, (route) => { const u = new URL(route.request().url()); if (u.hostname === "127.0.0.1" && u.port === "8095") return route.abort("failed"); if (BLOCKED.test(u.hostname)) return route.abort("failed"); return route.continue(); });
   await p4.goto(BASE, { waitUntil: "domcontentloaded" });
   await p4.waitForSelector("#lock-offline:not([hidden])", { timeout: 20000 });
   const offTxt = await p4.locator("#lock-offline").innerText();
