@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="sv">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Rope access basics: down and up</title>
-  <meta name="description" content="A short animated introduction to rope access for high-rise construction work: going down, going up, and when to stop.">
+  <title>Reparbete / Rope access</title>
+  <meta name="description" content="Two short animated films about rope access for high-rise construction work, based on Swedish rules. In Swedish and English.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%233a4048'/><path d='M12 4v24' stroke='%232f86d1' stroke-width='4'/><path d='M20 4v24' stroke='%23a56fc9' stroke-width='4'/></svg>">
   <meta name="theme-color" content="#3a4048">
   <style>
@@ -18,29 +18,62 @@
     button { width: 100%; min-height: 48px; padding: 8px 14px; margin-bottom: 8px; border: 0; border-radius: 12px; background: #505862; color: #fff; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
     button:hover { background: #626b76; }
     button:focus-visible, a:focus-visible { outline: 3px solid #f2c200; outline-offset: 2px; }
+    .pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .pick button { text-align: center; margin: 0; }
+    button[aria-pressed="true"] { background: #f2c200; color: #1d2126; }
     a { color: #9fd0f7; }
   </style>
 </head>
 <body>
-  <video id="film" src="film.mp4" poster="poster.jpg" controls playsinline preload="metadata" aria-label="Animated film about rope access: before you go, going down, going up, comparison, and when to stop"></video>
+  <video id="film" controls playsinline preload="metadata"></video>
   <main>
-    <h1>Rope access basics</h1>
-    <p>A short introduction for high-rise construction work. Tap a part to jump to it.</p>
-    <ol>
-      <li><button data-t="4.3">1. Before you go</button></li>
-      <li><button data-t="23.5">2. Going down</button></li>
-      <li><button data-t="51.9">3. Going up</button></li>
-      <li><button data-t="78.7">4. Down or up?</button></li>
-      <li><button data-t="91.2">5. Stop if...</button></li>
-    </ol>
-    <p><strong>This is not training.</strong> It has not been reviewed by a certified instructor. Learn rope work hands-on from one, and follow the equipment manuals, site rules and local law.</p>
-    <p><a href="film.mp4" download="rope-access-basics.mp4">Download the video</a></p>
+    <div class="pick"><button data-lang="sv" lang="sv">Svenska</button><button data-lang="en" lang="en">English</button></div>
+    <div class="pick"><button data-film="basics"></button><button data-film="transfer"></button></div>
+    <h1 id="title" style="margin-top:22px"></h1>
+    <p id="intro"></p>
+    <ol id="parts"></ol>
+    <p><strong id="warn"></strong> <span id="note"></span></p>
+    <p id="rules"></p>
+    <p><a id="get"></a></p>
   </main>
   <script>
-    const film = document.getElementById("film");
-    for (const b of document.querySelectorAll("[data-t]")) b.addEventListener("click", () => {
-      film.currentTime = +b.dataset.t; film.play().catch(() => {}); film.scrollIntoView({ block: "nearest" });
-    });
+    const TEXT = {
+      sv: {
+        basics: ["Ner och upp", "Reparbete: grunder", "Utrustning, kontroller, firning, klättring och när du ska stoppa.", ["Utrustning", "Innan du börjar", "Ner", "Upp", "Ner eller upp?", "Stoppa om ..."]],
+        transfer: ["Rep till rep", "Rep till rep", "Byt från ett linpar till ett annat. Räknaren visar vilka linor du är kopplad till.", ["Innan du byter", "Koppla in linpar 2", "Flytta över", "Släpp linpar 1", "Stoppa om ..."]],
+        warn: "Det här är ingen kurs.", note: "Ingen utbildad instruktör har granskat filmerna. Reparbete kräver specialutbildning, särskilt i räddning. Följ bruksanvisningen för din utrustning.",
+        rules: "Regler: Arbetsmiljöverket, AFS 2023:11, 15 kap. 17–18 §§.", get: "Ladda ner filmen"
+      },
+      en: {
+        basics: ["Down and up", "Rope access basics", "Equipment, checks, going down, going up, and when to stop.", ["Equipment", "Before you go", "Going down", "Going up", "Down or up?", "Stop if..."]],
+        transfer: ["Rope to rope", "Rope to rope", "Move from one pair of ropes to another. The counter shows which ropes you are connected to.", ["Before you move", "Connect to ropes 2", "Move over", "Let go of ropes 1", "Stop if..."]],
+        warn: "This is not training.", note: "No certified instructor has reviewed the films. Rope work requires special training, above all in rescue. Follow the manual for your equipment.",
+        rules: "Rules: Swedish Work Environment Authority, AFS 2023:11, chapter 15, sections 17–18.", get: "Download the video"
+      }
+    };
+    const TIMES = { basics: [4.5, 16.5, 47.7, 76.1, 102.9, 115.4], transfer: [4.5, 15.7, 37.7, 51.1, 67.5] };
+    const $ = id => document.getElementById(id), film = $("film"), q = new URLSearchParams(location.search);
+    let lang = q.get("lang") === "en" ? "en" : "sv", name = q.get("film") === "transfer" ? "transfer" : "basics";
+    function show(keepTime) {
+      const L = TEXT[lang], [, title, intro, parts] = L[name], at = keepTime ? film.currentTime : 0, playing = keepTime && !film.paused, file = `${name}-${lang}`;
+      document.documentElement.lang = lang; document.title = title;
+      film.poster = file + ".jpg"; film.src = file + ".mp4"; film.setAttribute("aria-label", title);
+      if (at) film.currentTime = at;
+      if (playing) film.play().catch(() => {});
+      $("title").textContent = title; $("intro").textContent = intro; $("warn").textContent = L.warn; $("note").textContent = L.note; $("rules").textContent = L.rules;
+      $("get").textContent = L.get; $("get").href = file + ".mp4"; $("get").download = file + ".mp4";
+      $("parts").replaceChildren(...parts.map((p, i) => {
+        const li = document.createElement("li"), b = document.createElement("button"); b.textContent = `${i + 1}. ${p}`;
+        b.onclick = () => { film.currentTime = TIMES[name][i]; film.play().catch(() => {}); film.scrollIntoView({ block: "nearest" }); };
+        li.append(b); return li;
+      }));
+      for (const b of document.querySelectorAll("[data-lang]")) b.setAttribute("aria-pressed", b.dataset.lang === lang);
+      for (const b of document.querySelectorAll("[data-film]")) { b.textContent = L[b.dataset.film][0]; b.setAttribute("aria-pressed", b.dataset.film === name); }
+      history.replaceState(null, "", `?film=${name}&lang=${lang}`);
+    }
+    for (const b of document.querySelectorAll("[data-lang]")) b.onclick = () => { if (lang !== b.dataset.lang) { lang = b.dataset.lang; show(true); } };
+    for (const b of document.querySelectorAll("[data-film]")) b.onclick = () => { if (name !== b.dataset.film) { name = b.dataset.film; show(false); } };
+    show(false);
   </script>
 </body>
 </html>
