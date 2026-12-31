@@ -305,9 +305,11 @@ function restBtn() {
 /* ── Väntrummet ───────────────────────────────────────────────────── */
 const lookOf = p => HAIR_STYLES.includes(p.look.hairStyle) ? p.look : { ...p.look, hairStyle: "short" };
 const portraits = new Map();
+// Duken lämnas direkt och målas när ansiktet är klart, eftersom fotohuden laddas in efteråt.
 function portrait(p) {
-  if (!portraits.has(p.id)) {
-    const h = createHead(lookOf(p)), s = new THREE.Scene(), v = VIEWS.face, k = new THREE.DirectionalLight("#fff4e6", 1.8), c2 = new THREE.PerspectiveCamera(30, 1, 1, 400), n = 176;
+  if (!portraits.has(p.id)) portraits.set(p.id, (async () => {
+    const h = createHead(lookOf(p)); await h.ready;
+    const s = new THREE.Scene(), v = VIEWS.face, k = new THREE.DirectionalLight("#fff4e6", 1.8), c2 = new THREE.PerspectiveCamera(30, 1, 1, 400), n = 176;
     s.environment = env; k.position.set(-20, 40, 50); s.add(h.group, k); h.setOpen(0); h.setMood(p.sleepy ? "sleepy" : p.nerve > 40 ? "nervous" : p.nerve < 25 ? "happy" : "calm"); for (let i = 0; i < 20; i++) h.update(.05, i * .05);
     const c = V3(0, 5, v.target[2]), hh = 12.5, d = dirOf(v).normalize().applyAxisAngle(YUP, .22);
     c2.position.copy(c).addScaledVector(d, hh * 1.03 / Math.tan(Math.PI / 12)); c2.lookAt(c);
@@ -318,9 +320,9 @@ function portrait(p) {
     for (let y = 0; y < n; y++) im.data.set(px.subarray((n - 1 - y) * n * 4, (n - y) * n * 4), y * n * 4);
     // Renderingen till textur är linjär: lägg på tonkurvan här så att ansiktet får samma ljus som i rummet.
     for (let i = 0; i < im.data.length; i += 4) for (let k = 0; k < 3; k++) { const a = im.data[i + k] / 255; im.data[i + k] = 255 * Math.pow(Math.min(1, a * .9), 1 / 2.2); }
-    g.putImageData(im, 0, 0); rt.dispose(); h.dispose(); portraits.set(p.id, out);
-  }
-  const src = portraits.get(p.id), c = el("canvas"); c.width = src.width; c.height = src.height; c.getContext("2d").drawImage(src, 0, 0); return c;
+    g.putImageData(im, 0, 0); rt.dispose(); h.dispose(); return out;
+  })());
+  const c = el("canvas"); c.width = c.height = 176; portraits.get(p.id).then(src => c.getContext("2d").drawImage(src, 0, 0)); return c;
 }
 function waiting() {
   if (C) unseat(); C = null; hush();

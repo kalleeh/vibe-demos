@@ -1,6 +1,6 @@
-const CACHE = "vibe-tandlakaren-v1";
+const CACHE = "vibe-tandlakaren-v2";
 const SHELL = ["./", "./index.html", "./styles.css", "./data.js", "./clinic.js", "./head.js", "./mouth.js", "./tools.js", "./sound.js", "./main.js",
-  "./manifest.webmanifest", "./icon.svg", "./vendor/three.module.js", "./vendor/RoomEnvironment.js"];
+  "./manifest.webmanifest", "./icon.svg", "./assets/chefen.jpg", "./vendor/three.module.js", "./vendor/RoomEnvironment.js"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

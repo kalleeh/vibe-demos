@@ -54,7 +54,13 @@ export const UPGRADES = [
    nerve: nervositet vid start. pain, noise, time: hur känslig patienten är. */
 export const PATIENTS = [
   { id: "chefen", name: "Chefen", who: "beställde spelet", nerve: 10, pain: .7, noise: .5, time: .6, humor: .9, sleepy: true, crown: "guld",
-    look: { skin: "#e0a78c", hair: "#15120f", hairStyle: "spiky", eyes: "#2a1a12", glasses: false, beard: false, age: "adult" },
+    look: { skin: "#cc9376", hair: "#0c0b0c", hairStyle: "spiky", eyes: "#1a0e09", glasses: false, beard: false, extra: null, age: "adult",
+      lips: "#a54d55", lidOpen: .56, browSize: .8, eyeTilt: .03, shirtStyle: "check", shirt: "#8d95ab", pants: "#2f3a55",
+      shape: { w: 1.06, nose: 1.02, eyeX: 3.0, eyeY: 7.35, eyeZ: -.4, eyeR: 1.42, chin: .95, chinUp: .9, cheek: 1.04, brow: .75, jaw: .98, nostrilX: .95 },
+      // Fotohud: marks är bildpunkter i chefen.jpg. Saknas bilden visas det målade ansiktet.
+      face: { url: "./assets/chefen.jpg", marks: { size: [675, 976], eyes: [[185, 376], [486, 372]], brows: [[168, 262], [516, 258]], noseTip: [338, 564],
+        nostrils: [[278, 599], [384, 600]], mouth: [[222, 726], [452, 730]], lipTop: [338, 706], lipBottom: [342, 784], chin: [344, 952],
+        edges: [[26, 384], [648, 384]], jaw: [[66, 696], [614, 696]] } } },
     says: { tandsten: "Hej! Det är nyårsafton, så vi tar det lugnt. Bara lite tandsten. Och en liten grej till, men den kommer jag på sen.", puts: "Kan du göra tänderna lite mer färgglada? Nej, vänta. Vita. Vi kör på vita.", hål: "Det är ett litet hål. Laga det, och när du ändå är där inne har jag en liten grej till.", krona: "Tanden sprack på en knäckbit. Jag vill ha en ny, gärna i 3D. Och den ska funka i telefonen.", dra: "Den här är lös. Ja, kör!" },
     prat: ["Bara en liten grej till.", "Låter bra. Fortsätt.", "Går det att göra parallellt?", "Väck mig till tolvslaget.", "Kan man flyga den här stolen?", "Kan du styra borren genom att luta på telefonen?"],
     aj: ["Aj! Det där lägger vi i nästa version.", "Oj. Kan man ångra det där?"], buller: ["Medan du ändå borrar: bara en liten grej till."],

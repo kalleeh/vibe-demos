@@ -602,7 +602,7 @@ export function createHead(look = {}) {
   const face = new THREE.Mesh(own(faceGeo), [lipMat, skinMat]); face.castShadow = face.receiveShadow = true; face.name = "face"; head.add(face);
 
   // ---- photo face: swapped in when it has loaded, otherwise the painted skin above simply stays
-  let photo = null, gone = false;
+  let photo = null, gone = false, ready = Promise.resolve();
   if (look.face) {
     const { url, marks } = look.face, [w, h] = marks.size, pxcm = (marks.eyes[1][0] - marks.eyes[0][0]) / (2 * S.eyeX), at = photoWarp(marks, S, field), uv1 = new Float32Array(nv * 2), uvS = new Float32Array(nv * 2), uvO = new Float32Array(nv * 2), brow = [];
     const put = (o, i, x, y, z) => { // the sides fade into the photo's plain border
@@ -646,6 +646,7 @@ export function createHead(look = {}) {
         faceGeo.attributes.uv1.needsUpdate = true;
       };
     };
+    ready = new Promise(r => { img.addEventListener("load", r); img.addEventListener("error", r); });   // settles after the swap above
     img.src = url;
   }
 
@@ -954,6 +955,7 @@ export function createHead(look = {}) {
       }
     },
     /** Free GPU memory when the patient leaves. */
+    ready,
     dispose() { gone = true; group.removeFromParent(); for (const o of trash) o.dispose?.(); },
   };
   api.update(0, 0);
