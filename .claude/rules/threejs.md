@@ -6,6 +6,7 @@ paths:
   - "apartment-walkthrough/**"
   - "truck-cab-study/**"
   - "flygverkstan/**"
+  - "tandlakaren/**"
 ---
 
 # Three.js fidelity stack

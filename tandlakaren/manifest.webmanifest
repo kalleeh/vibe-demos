@@ -1,0 +1,16 @@
+{
+  "name": "Tandläkaren",
+  "short_name": "Tandläkaren",
+  "description": "Borra, putsa och prata bort nervösa patienter i en lagom konstig tandläkarmottagning i 3D.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#cfeae4",
+  "theme_color": "#cfeae4",
+  "lang": "sv",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
