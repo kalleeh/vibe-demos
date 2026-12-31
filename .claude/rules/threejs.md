@@ -5,6 +5,7 @@ paths:
   - "hangul-particles/**"
   - "apartment-walkthrough/**"
   - "truck-cab-study/**"
+  - "flygverkstan/**"
 ---
 
 # Three.js fidelity stack

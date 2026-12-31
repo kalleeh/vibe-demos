@@ -1,0 +1,16 @@
+{
+  "name": "Flygverkstan",
+  "short_name": "Flygverkstan",
+  "description": "Skruva ihop flygplan i 3D, provflyg dem och sälj dem för att köpa bättre delar.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#17302f",
+  "theme_color": "#17302f",
+  "lang": "sv",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

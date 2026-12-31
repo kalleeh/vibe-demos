@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Flygverkstan</title>
+  <meta name="description" content="Skruva ihop flygplan i 3D, provflyg dem och sälj dem för att köpa bättre delar.">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#17302f">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Flygverkstan">
+  <link rel="stylesheet" href="styles.css">
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+</head>
+<body>
+  <canvas id="view" aria-label="Flygplanet i verkstan. Dra för att vrida, nyp för att zooma."></canvas>
+
+  <header class="hud">
+    <div class="money"><span id="money">0</span> kr</div>
+    <button id="btnOrders" class="hudbtn">Order</button>
+    <button id="btnUpgrades" class="hudbtn">Uppgradera</button>
+    <button id="btnMenu" class="hudbtn icon" aria-label="Meny"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </header>
+  <div id="wishes" class="wishes"></div>
+
+  <div id="gauge" class="gauge" hidden>
+    <svg viewBox="0 0 120 120" aria-hidden="true">
+      <circle class="track" cx="60" cy="60" r="50" pathLength="100"/>
+      <circle class="zone" cx="60" cy="60" r="50" pathLength="100"/>
+      <circle class="value" cx="60" cy="60" r="50" pathLength="100"/>
+    </svg>
+  </div>
+  <div id="toast" class="toast" role="status"></div>
+
+  <section id="sheet" class="sheet">
+    <div id="panelBuild">
+      <dl id="stats" class="stats"></dl>
+      <p id="hint" class="hint"></p>
+      <button id="btnFly" class="primary" hidden>Provflyg planet</button>
+      <div id="chips" class="chips"></div>
+      <div id="cards" class="cards"></div>
+    </div>
+    <div id="panelBolt" hidden>
+      <div class="bolthead"><strong id="boltTitle"></strong><span id="boltDots" class="dots"></span></div>
+      <p id="boltMsg" class="hint" role="status"></p>
+      <button id="btnHold" class="hold">Håll in för att dra åt</button>
+      <div class="row">
+        <button id="btnBoltBack" class="quiet">Till delarna</button>
+        <button id="btnBoltSkip" class="quiet">Låt den vara lös</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="flight" class="flight" hidden>
+    <p id="flightMsg"></p>
+    <button id="btnSkip" class="quiet">Hoppa över</button>
+  </div>
+
+  <dialog id="modal"><div id="modalBody"></div></dialog>
+  <div id="boot" class="boot"><p>Öppnar hangaren…</p><i></i></div>
+
+  <script type="module" src="main.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

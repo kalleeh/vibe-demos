@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#17302f"/>
+  <polygon points="256,86 403,171 403,341 256,426 109,341 109,171" fill="#f2b81b"/>
+  <circle cx="256" cy="256" r="112" fill="#17302f"/>
+  <g fill="#f3f1e4">
+    <path d="M248 250C222 214 226 176 256 160c30 16 34 54 8 90z"/>
+    <path d="M248 250C222 214 226 176 256 160c30 16 34 54 8 90z" transform="rotate(120 256 256)"/>
+    <path d="M248 250C222 214 226 176 256 160c30 16 34 54 8 90z" transform="rotate(240 256 256)"/>
+  </g>
+  <circle cx="256" cy="256" r="20" fill="#c4281f"/>
+</svg>
