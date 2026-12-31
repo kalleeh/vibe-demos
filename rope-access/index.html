@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Rope access basics: down and up</title>
+  <meta name="description" content="A short animated introduction to rope access for high-rise construction work: going down, going up, and when to stop.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%233a4048'/><path d='M12 4v24' stroke='%232f86d1' stroke-width='4'/><path d='M20 4v24' stroke='%23a56fc9' stroke-width='4'/></svg>">
+  <meta name="theme-color" content="#3a4048">
+  <style>
+    * { box-sizing: border-box; margin: 0; }
+    body { min-height: 100dvh; background: #3a4048; color: #fff; font: 500 17px/1.5 "Avenir Next", Avenir, system-ui, sans-serif; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 20px 56px; padding: max(12px, env(safe-area-inset-top)) 12px max(24px, env(safe-area-inset-bottom)); }
+    video { display: block; height: min(calc(100dvh - 24px), calc((100vw - 24px) * 16 / 9)); aspect-ratio: 9 / 16; border-radius: 14px; background: #fff; }
+    main { max-width: 400px; padding: 0 8px; }
+    h1 { font-size: 34px; line-height: 1.15; margin-bottom: 14px; }
+    p { margin-bottom: 14px; color: #e3e7eb; }
+    ol { list-style: none; padding: 0; margin: 20px 0; }
+    button { width: 100%; min-height: 48px; padding: 8px 14px; margin-bottom: 8px; border: 0; border-radius: 12px; background: #505862; color: #fff; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+    button:hover { background: #626b76; }
+    button:focus-visible, a:focus-visible { outline: 3px solid #f2c200; outline-offset: 2px; }
+    a { color: #9fd0f7; }
+  </style>
+</head>
+<body>
+  <video id="film" src="film.mp4" poster="poster.jpg" controls playsinline preload="metadata" aria-label="Animated film about rope access: before you go, going down, going up, comparison, and when to stop"></video>
+  <main>
+    <h1>Rope access basics</h1>
+    <p>A short introduction for high-rise construction work. Tap a part to jump to it.</p>
+    <ol>
+      <li><button data-t="4.3">1. Before you go</button></li>
+      <li><button data-t="23.5">2. Going down</button></li>
+      <li><button data-t="51.9">3. Going up</button></li>
+      <li><button data-t="78.7">4. Down or up?</button></li>
+      <li><button data-t="91.2">5. Stop if...</button></li>
+    </ol>
+    <p><strong>This is not training.</strong> It has not been reviewed by a certified instructor. Learn rope work hands-on from one, and follow the equipment manuals, site rules and local law.</p>
+    <p><a href="film.mp4" download="rope-access-basics.mp4">Download the video</a></p>
+  </main>
+  <script>
+    const film = document.getElementById("film");
+    for (const b of document.querySelectorAll("[data-t]")) b.addEventListener("click", () => {
+      film.currentTime = +b.dataset.t; film.play().catch(() => {}); film.scrollIntoView({ block: "nearest" });
+    });
+  </script>
+</body>
+</html>
