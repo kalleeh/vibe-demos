@@ -164,3 +164,13 @@ export function payout(order, model, tiers, res, money) {
   const wishes = order.wishes.map(w => ({ w, ok: wishMet(w, res) }));
   return { cost, base, wishes, total: base + wishes.reduce((n, x) => n + (x.ok ? x.w.bonus : 0), 0) };
 }
+
+/* ── Flyguppdrag ──────────────────────────────────────────────────── */
+const CARGO = ["Fjällposten väntar på tre säckar brev", "En låda semlor som inte får bli gammal", "Reservdelar till en traktor", "En tuba till musikskolan", "Färska räkor på is", "Två hundra gosedjur till barnavdelningen"];
+const GUESTS = ["En brudgum som är sen till bröllopet", "Ett innebandylag med för mycket packning", "En operasångare som övar hela vägen", "Direktör Brask, som vill ha fönsterplats", "En klass på utflykt"];
+export function makeJobs(from, model, st, names, distKm) {
+  const reach = st.range * 1.35, all = names.map((_, i) => i).filter(i => i !== from).sort((a, b) => distKm(from, a) - distKm(from, b)), near = all.filter(i => distKm(from, i) <= reach);
+  const to = (near.length ? near : all.slice(0, 1)).sort(() => Math.random() - .5).slice(0, 3);
+  return to.map((t, i) => { const guests = i === 0 && st.comfort >= 25, km = distKm(from, t); return { to: t, km, guests, text: pick(guests ? GUESTS : CARGO), pay: Math.round(km * (guests ? 3.4 : 2.6) * Math.pow(MODELS[model].mult, .8) / 10) * 10 }; });
+}
+export const LOANER = { model: 0, tiers: { body: 1, wing: 1, tail: 0, engine: 1, prop: 1, gear: 1, cockpit: 1, paint: 1 }, quality: 1, color: "yellow" };

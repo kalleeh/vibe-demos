@@ -46,7 +46,12 @@ export function engine(jet) {
   og.gain.value = jet ? .04 : .22;
   g.gain.setValueAtTime(.001, n); g.gain.linearRampToValueAtTime(.35, n + 1);
   s.connect(f).connect(g); o.connect(og).connect(g); g.connect(master); s.start(); o.start();
-  drone = { g, s, o };
+  drone = { g, s, o, f };
+}
+export function engineLevel(v, jet) { // följer gasen under fri flygning
+  if (!drone) return;
+  const n = ctx.currentTime, set = (p, x) => { p.cancelScheduledValues(n); p.setTargetAtTime(x, n, .15); };
+  set(drone.f.frequency, jet ? 350 + v * 1300 : 130 + v * 220); set(drone.o.frequency, jet ? 170 + v * 380 : 36 + v * 58); set(drone.g.gain, .14 + v * .22);
 }
 export function stopEngine() {
   if (!drone) return;

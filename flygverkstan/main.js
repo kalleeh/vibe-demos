@@ -13,7 +13,7 @@ const clamp = THREE.MathUtils.clamp;
 
 /* ── Tillstånd ────────────────────────────────────────────────────── */
 const KEY = "flygverkstan.v1";
-const fresh = () => ({ money: 5000, model: 0, mount: {}, inv: {}, color: "red", order: null, orders: [], sold: 0, models: [0], tool: 0, sound: true, intro: false });
+const fresh = () => ({ money: 5000, model: 0, mount: {}, inv: {}, color: "red", order: null, orders: [], sold: 0, models: [0], tool: 0, sound: true, intro: false, at: 0, set: null });
 let S = fresh();
 try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && typeof o.money === "number") S = { ...S, ...o }; } catch { /* trasig sparfil: börja om */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* privat läge: spelet går ändå */ } };
@@ -66,9 +66,10 @@ const wake = (ms = 900) => { busyUntil = Math.max(busyUntil, performance.now() +
 function layout() {
   W = innerWidth; H = innerHeight;
   renderer.setSize(W, H, false); camera.aspect = W / H;
-  const land = W > H, r = $("sheet").getBoundingClientRect(), away = mode === "flight";
+  const land = W > H, r = $("sheet").getBoundingClientRect(), away = mode !== "build" && mode !== "bolt";
   const sw = !away && land ? r.width : 0, sh = !away && !land ? r.height : 0, top = away ? 0 : 56;
   free = { w: W - sw, h: H - sh - top };
+  if (mode === "pilot") return;
   camera.setViewOffset(W, H, sw / 2, (sh - top) / 2, W, H);
   camera.updateProjectionMatrix(); wake();
 }
@@ -136,7 +137,7 @@ function hintText() {
 function refresh(keep) {
   const r = result();
   $("stats").replaceChildren(...[["Fart", r.speed + " km/h"], ["Räckvidd", kr(r.range) + " km"], ["Komfort", r.comfort], ["Kvalitet", quality() ? Math.round(quality() * 100) + " %" : "–"]].map(([a, b]) => { const d = el("div"); d.append(el("dt", "", a), el("dd", "", b)); return d; }));
-  $("hint").textContent = hintText(); $("btnFly").hidden = !complete(); $("hint").hidden = complete();
+  $("hint").textContent = hintText(); $("flyRow").hidden = !complete(); $("hint").hidden = complete();
   $("chips").replaceChildren(...SLOTS.map(s => {
     const b = btn("", "chip" + (S.mount[s] ? (open(s) ? " loose" : " done") : ""), () => { slot = s; refresh(); });
     b.append(el("i"), SLOT_NAME[s]); b.setAttribute("aria-pressed", s === slot); b.dataset.slot = s;
@@ -360,11 +361,13 @@ function menu() {
   locked = false;
   show(el("h2", "", "Flygverkstan"), el("p", "", `Sålda flygplan: ${S.sold}. Spelet sparas i den här webbläsaren.`),
     btn(S.sound ? "Stäng av ljudet" : "Slå på ljudet", "act plain", () => { S.sound = !S.sound; setSound(S.sound); save(); menu(); }),
+    btn("Flyg ett lånat plan", "act", () => hub({ ...D.LOANER, loan: true })),
     btn("Börja om från början", "act plain", () => show(el("h2", "", "Börja om?"), el("p", "", "Pengar, delar och ritningar försvinner. Det går inte att ångra."), btn("Ja, börja om", "act", () => { const snd = S.sound; S = { ...fresh(), sound: snd }; shown = S.money; slot = "body"; rebuild(); refresh(); overview(); intro(); }), btn("Avbryt", "act go", menu))),
     btn("Fortsätt bygga", "act go", hide));
 }
 const idle = f => () => { unlock(); if (fly || drag) return; if (B) endBolts(false); f(); };
 $("btnOrders").onclick = idle(orders); $("btnUpgrades").onclick = idle(upgrades); $("btnMenu").onclick = idle(menu); $("btnFly").onclick = () => { unlock(); startFlight(); };
+$("btnPilot").onclick = () => { unlock(); hub({ model: S.model, tiers: tiers(), quality: quality(), color: S.color }); };
 
 /* ── Provflygning ─────────────────────────────────────────────────── */
 let F = null;
@@ -418,6 +421,67 @@ function sell(total) {
 }
 $("btnSkip").onclick = () => { if (F && !F.done) landing(); };
 
+/* ── Fri flygning ─────────────────────────────────────────────────── */
+let P = null, trip = null, jobs = null; // P = flygmodulen, laddas först när den behövs
+const touch = matchMedia("(pointer: coarse)").matches;
+const conf = () => (S.set ||= { ctrl: touch ? "tilt" : "keys", assist: true, inv: false, sky: "day", cloudy: false });
+const NAMES = ["Stockholm", "Göteborg", "Malmö", "Visby", "Sundsvall", "Kiruna"];
+function seg(label, key, opts, done) {
+  const w = el("div"), s = el("div", "seg"); w.append(el("div", "lab", label), s);
+  for (const [v, t] of opts) { const b = btn(t, "", () => { conf()[key] = v; save(); for (const x of s.children) x.setAttribute("aria-pressed", x === b); done?.(); }); b.setAttribute("aria-pressed", conf()[key] === v); s.append(b); }
+  return w;
+}
+const ctrlSeg = done => seg("Styr med", "ctrl", touch ? [["tilt", "Telefonen som ratt"], ["stick", "Styrspak"]] : [["keys", "Tangentbord"], ["stick", "Styrspak"]], done);
+const helpSeg = () => seg("Hjälp att hålla planet rätt", "assist", [[true, "På"], [false, "Av (svårare)"]]);
+async function hub(craft) {
+  locked = false; show(el("h2", "", "Flyg själv"), el("p", "", "Hämtar kartan …")); 
+  let L; try { [P, L] = await Promise.all([import("./fly.js"), import("./land.js")]); } catch { return show(el("h2", "", "Kartan gick inte att hämta"), el("p", "", "Kontrollera nätet och försök igen."), btn("Stäng", "act", hide)); }
+  if (!modal.open) return;
+  const st = D.stats(craft.model, craft.tiers), key = [S.at, craft.model, craft.loan].join(); if (!jobs || jobs.key !== key) jobs = { key, list: craft.loan ? [] : D.makeJobs(S.at, craft.model, st, NAMES, L.distKm) };
+  const out = [el("h2", "", "Flyg från " + NAMES[S.at]), el("p", "", craft.loan ? "Ett snällt skolplan att öva med. Bygg ett eget för att få betalda uppdrag." : `${MODELS[craft.model].name}: ${kr(st.speed)} km/h, räckvidd ${kr(st.range)} km.`), ctrlSeg(() => hub(craft))];
+  if (conf().ctrl === "tilt") out.push(el("p", "", "Vrid telefonen som en ratt för att svänga. Luta den mot dig för att stiga och ifrån dig för att sjunka."));
+  for (const j of jobs.list) { const i = el("div", "item"); i.append(el("h3", "", `${NAMES[j.to]}, ${j.km} km`), el("p", "", `${j.text}. ${j.guests ? "Passagerarna vill ha en mjuk landning." : ""}`), btn(`Flyg för ${kr(j.pay)} kr`, "act go", () => takeoff(craft, j))); out.push(i); }
+  const fr = el("div", "item"); fr.append(el("h3", "", "Fri tur"), el("p", "", "Flyg vart du vill och landa på valfri flygplats."), btn("Flyg fritt", craft.loan ? "act go" : "act plain", () => takeoff(craft, null))); out.push(fr);
+  out.push(seg("Tid på dygnet", "sky", [["day", "Dag"], ["evening", "Kväll"], ["night", "Natt"]]), seg("Väder", "cloudy", [[false, "Klart"], [true, "Molnigt"]]), helpSeg(), btn("Till verkstan", "act", hide)); show(...out);
+}
+// Under flygningen: håll skärmen tänd, och lås rotationen där det går (Android) så att bilden inte vänder sig när man rattar.
+let awake = null;
+async function holdScreen() {
+  try { awake = await navigator.wakeLock?.request("screen"); } catch { /* strömsparläge */ }
+  if (conf().ctrl === "tilt" && screen.orientation?.lock) try { await document.documentElement.requestFullscreen(); await screen.orientation.lock(screen.orientation.type); } catch { /* stöds inte */ }
+}
+function freeScreen() { awake?.release().catch(() => {}); awake = null; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+async function takeoff(craft, job) {
+  unlock(); const c = conf(); let note = ""; if (c.ctrl === "tilt") { note = await P.askTilt(); if (note) c.ctrl = "stick"; } save(); holdScreen();
+  locked = true; const bar = el("div", "load"), fill = el("i"); bar.append(fill); show(el("h2", "", "Gör klart för start"), el("p", "", note || "Ritar upp städer, skogar och fjäll."), bar); await new Promise(r => setTimeout(r, note ? 1800 : 60));
+  mode = "pilot"; trip = { craft, job }; document.querySelector(".hud").hidden = true; $("wishes").hidden = true; $("sheet").classList.add("away"); layout();
+  await P.start({ renderer, camera, pmrem, ...craft, from: S.at, target: job ? job.to : undefined, set: c, calm, progress: v => { fill.style.width = v * 100 + "%"; }, on: { pause: pauseTrip, map: mapTrip, crash: crashTrip, land: landTrip } });
+  hide(); last = performance.now();
+}
+function leaveTrip() {
+  P.stop(); freeScreen(); trip = null; mode = "build"; camera.fov = 40; camera.near = .1; camera.far = 1500; camera.up.set(0, 1, 0); document.querySelector(".hud").hidden = false; $("wishes").hidden = false; $("sheet").classList.remove("away"); hide(); refresh(); overview();
+}
+const resume = () => { hide(); P.pause(false); last = performance.now(); };
+function pauseTrip() {
+  P.pause(true); locked = true; const c = conf();
+  show(el("h2", "", "Paus"), btn("Fortsätt flyga", "act go", resume), ctrlSeg(async () => { if (c.ctrl === "tilt") { const n = await P.askTilt(); if (n) { c.ctrl = "stick"; toast(n); } } P.reset(); pauseTrip(); }), helpSeg(), seg("Nosen", "inv", [[false, "Mot dig: upp"], [true, "Mot dig: ner"]]),
+    seg("Tid på dygnet", "sky", [["day", "Dag"], ["evening", "Kväll"], ["night", "Natt"]], () => P.setSky()), seg("Väder", "cloudy", [[false, "Klart"], [true, "Molnigt"]], () => P.setSky()), btn("Börja om på banan", "act plain", () => { hide(); P.retry(); }), btn("Avbryt flygningen", "act plain", leaveTrip));
+}
+function mapTrip() {
+  P.pause(true); locked = true; const c = el("canvas"); c.width = 640; show(el("h2", "", "Karta"), el("p", "", trip.job ? `Du är på väg till ${NAMES[trip.job.to]}.` : "Tryck på en stad för att få visning dit."), c, btn("Fortsätt flyga", "act go", resume)); P.drawMap(c);
+  c.onclick = e => { if (trip.job) return; const b = c.getBoundingClientRect(), i = P.nearest((e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height); P.setTarget(i); P.drawMap(c); };
+}
+function crashTrip(text) { locked = true; show(el("h2", "", "Det där gick inte"), el("p", "", text + " Alla mår bra och planet är helt igen."), btn("Försök igen", "act go", () => { hide(); P.retry(); last = performance.now(); }), btn("Till verkstan", "act plain", leaveTrip)); }
+function landTrip(at, best) {
+  const j = trip.job, soft = best.sink < 2 ? "Fjäderlätt" : best.sink < 4.5 ? "Fin" : "Hård", hit = j && at === j.to; S.at = at; jobs = null; locked = true; const out = [el("h2", "", "Välkommen till " + NAMES[at])];
+  if (hit) {
+    const k = best.sink < 2 ? .4 : best.sink < 4.5 ? .15 : j.guests ? -.25 : 0, extra = Math.round(j.pay * k / 10) * 10, tb = el("table", "bill");
+    for (const [a, b, c] of [["Uppdraget", kr(j.pay) + " kr"], [soft + " landning", (extra < 0 ? "−" : "+") + kr(Math.abs(extra)) + " kr"], ["Du får", kr(j.pay + extra) + " kr", "sum"]]) { const tr = el("tr", c || ""); tr.append(el("td", "", a), el("td", "", b)); tb.append(tr); }
+    out.push(tb); pay(j.pay + extra); sfx.cash();
+  } else out.push(el("p", "", j ? `${soft} landning, men lasten skulle till ${NAMES[j.to]}. Du får inget betalt den här gången.` : `${soft} landning!`));
+  save(); const craft = trip.craft; out.push(btn("Flyg vidare härifrån", "act go", () => { leaveTrip(); hub(craft); }), btn("Till verkstan", "act plain", leaveTrip)); show(...out);
+}
+
 /* ── Bildslinga: ritar bara när något händer (sparar batteri) ─────── */
 function draw() { renderer.render(mode === "flight" ? sky.scene : hangar, camera); }
 let last = performance.now(), slow = 0;
@@ -425,6 +489,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const raw = (now - last) / 1000, dt = Math.min(raw, .1); last = now;
   if (shown !== S.money) { const d = S.money - shown; shown = Math.abs(d) < 2 ? S.money : shown + d * Math.min(1, dt * 9); $("money").textContent = kr(shown); }
+  if (mode === "pilot") { if (trip && P.flying()) { P.frame(dt); pace(raw); } return; }
   if (mode !== "flight" && !B?.hold && !fly && !drag && now > busyUntil) return;
   if (F) flightStep(dt);
   else {
@@ -444,13 +509,14 @@ function frame(now) {
     const near = Math.max(.1, cam.dist - 8); if (near !== camera.near) { camera.near = near; camera.updateProjectionMatrix(); }
     if (B) { const p = toScreen(parts[B.slot].bolts[B.i < 0 ? 0 : B.i].getWorldPosition(v3)); $("gauge").style.transform = `translate(${p.x}px,${p.y}px)`; }
   }
-  draw();
-  // Sänk upplösningen om telefonen inte hinner med.
+  draw(); pace(raw);
+}
+function pace(raw) { // Sänk upplösningen om telefonen inte hinner med.
   slow = raw > .03 && raw < .3 ? slow + 1 : Math.max(0, slow - 2);
   if (slow > 45 && ratio > 1) { slow = 0; ratio = Math.max(1, ratio - .35); renderer.setPixelRatio(ratio); layout(); }
 }
-addEventListener("resize", () => { layout(); if (mode === "build") overview(); });
-document.addEventListener("visibilitychange", () => { if (document.hidden) { release(); save(); if (F && !F.done) stopEngine(); } else { last = performance.now(); wake(); } });
+addEventListener("resize", () => { layout(); if (mode === "pilot") P.resize(); if (mode === "build") overview(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { release(); save(); if (F && !F.done) stopEngine(); if (mode === "pilot" && !modal.open) pauseTrip(); } else { last = performance.now(); wake(); } });
 canvas.addEventListener("webglcontextrestored", () => wake());
 
 /* ── Start ────────────────────────────────────────────────────────── */

@@ -1,5 +1,5 @@
-const CACHE = "vibe-flygverkstan-v2";
-const SHELL = ["./", "./index.html", "./styles.css", "./data.js", "./models.js", "./world.js", "./sound.js", "./main.js",
+const CACHE = "vibe-flygverkstan-v3";
+const SHELL = ["./", "./index.html", "./styles.css", "./data.js", "./models.js", "./world.js", "./land.js", "./fly.js", "./sound.js", "./main.js",
   "./manifest.webmanifest", "./icon.svg", "./vendor/three.module.js", "./vendor/RoomEnvironment.js"];
 
 self.addEventListener("install", e => {

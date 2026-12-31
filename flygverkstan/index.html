@@ -40,7 +40,7 @@
     <div id="panelBuild">
       <dl id="stats" class="stats"></dl>
       <p id="hint" class="hint"></p>
-      <button id="btnFly" class="primary" hidden>Provflyg planet</button>
+      <div id="flyRow" class="flyrow" hidden><button id="btnPilot" class="primary">Flyg själv</button><button id="btnFly" class="primary alt">Provflyg och sälj</button></div>
       <div id="chips" class="chips"></div>
       <div id="cards" class="cards"></div>
     </div>
@@ -58,6 +58,30 @@
   <div id="flight" class="flight" hidden>
     <p id="flightMsg"></p>
     <button id="btnSkip" class="quiet">Hoppa över</button>
+  </div>
+
+  <div id="pilot" class="pilot" hidden>
+    <dl class="gauges">
+      <div><dt>km/h</dt><dd id="pSpeed">0</dd></div>
+      <div><dt>meter</dt><dd id="pAlt">0</dd></div>
+      <div><dt>kurs</dt><dd id="pDir">N</dd></div>
+      <div class="fuel"><dt>bränsle</dt><dd><i id="pFuel"></i></dd></div>
+    </dl>
+    <div class="horizon" aria-hidden="true"><i id="pHor"></i><b></b></div>
+    <button id="pPause" class="pbtn sq" aria-label="Pausa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+    <canvas id="pMap" class="minimap" width="120" height="120" role="button" tabindex="0" aria-label="Öppna kartan"></canvas>
+    <div id="pMark" class="mark"></div>
+    <p id="pMsg" class="pmsg" role="status"></p>
+    <div id="pStick" class="stick" hidden><i id="pKnob"></i></div>
+    <p id="pKeys" class="keys" hidden>W/S nos, A/D sväng, R/F gas, V klaff, C kamera, mellanslag broms</p>
+    <div class="pbtns">
+      <button id="pZero" class="pbtn">Nollställ</button>
+      <button id="pView" class="pbtn">Kamera</button>
+      <button id="pFlap" class="pbtn">Klaff</button>
+      <button id="pGear" class="pbtn">Hjul</button>
+      <button id="pBrake" class="pbtn brake">Broms</button>
+    </div>
+    <div id="pThr" class="thr" role="slider" tabindex="0" aria-label="Gas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-orientation="vertical"><i id="pThrFill"></i><span>Gas</span></div>
   </div>
 
   <dialog id="modal"><div id="modalBody"></div></dialog>
