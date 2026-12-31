@@ -50,8 +50,8 @@ button:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
 .card button.take { background: #d5d6c8; color: var(--ink); }
 .card .two { display: grid; grid-template-columns: 1fr auto; gap: 5px; }
 .card .two .back { background: #d5d6c8; color: var(--ink); padding: 0 9px; font-size: 13px; }
-.swatches { flex: 0 0 158px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; align-content: center; background: var(--green2); border-radius: 8px; padding: 8px; }
-.swatches button { aspect-ratio: 1; min-height: 42px; border-radius: 50%; border: 3px solid transparent; background-clip: padding-box; }
+.swatches { flex: 0 0 172px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; align-content: center; background: var(--green2); border-radius: 8px; padding: 8px; }
+.swatches button { aspect-ratio: 1; min-height: 44px; border-radius: 50%; border: 3px solid transparent; background-clip: padding-box; }
 .swatches button[aria-pressed="true"] { border-color: var(--paper); box-shadow: 0 0 0 2px var(--ink) inset; }
 
 .bolthead { display: flex; justify-content: space-between; align-items: center; font-size: 18px; min-height: 28px; }
@@ -101,7 +101,7 @@ dialog .act:disabled { background: #dcddce; color: #5a6a65; cursor: default; }
   #panelBuild { height: 100%; display: flex; flex-direction: column; }
   .chips { flex-wrap: wrap; flex: none; } .chip { padding: 0 9px; min-height: 40px; font-size: 14px; }
   .cards { flex-direction: column; overflow: hidden auto; flex: 1; min-height: 0; touch-action: pan-y; padding-bottom: 8px; }
-  .card { flex: none; touch-action: pan-y; } .swatches { flex: none; grid-template-columns: repeat(6, 1fr); }
+  .card { flex: none; touch-action: pan-y; } .swatches { flex: none; grid-template-columns: repeat(5, 1fr); }
   .swatches button { min-height: 0; }
   .toast { left: calc(50% - 165px); top: calc(76px + var(--t)); max-width: 50vw; }
 }

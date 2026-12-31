@@ -61,10 +61,6 @@ const bumps = [
   }),
   null
 ];
-const carbon = canvasTex(64, 64, (g) => {
-  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { g.fillStyle = (x + y) % 4 < 2 ? "#2a2f33" : "#3d444a"; g.fillRect(x * 8, y * 8, 8, 8); }
-}, true);
-carbon.wrapS = carbon.wrapT = THREE.RepeatWrapping; carbon.repeat.set(10, 12);
 
 const std = (color, roughness, metalness = 0, extra) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
 export const M = {
@@ -75,21 +71,35 @@ export const M = {
   pane: std("#132b36", .06, .3, { envMapIntensity: 1.6 }),
   blur: new THREE.MeshBasicMaterial({ color: "#d9dcd6", transparent: true, opacity: .16, side: THREE.DoubleSide, depthWrite: false })
 };
-const RAW = [{ color: "#d9c9a3", roughness: .85, metalness: 0 }, { color: "#c4c9cc", roughness: .34, metalness: .85 }, { color: "#ffffff", roughness: .35, metalness: .1 }];
+// Omålade delar har glada färger, en per nivå, så att planet är ett lapptäcke tills det lackas.
+const RAW = {
+  body: ["#ffc21f", "#3fbf4a", "#ff4796"], wing: ["#12aec6", "#2b6be0", "#8a45d1"], fin: ["#ff7415", "#ff4796", "#16b89a"],
+  cowl: ["#e62e2a", "#e62e2a", "#ff8a12"], plain: ["#ffd21f", "#ffd21f", "#ffd21f"], can: ["#ffc21f", "#ffc21f", "#ffc21f"]
+};
+const RAW_FINISH = [{ roughness: .75 }, { roughness: .34, metalness: .45 }, { roughness: .28, clearcoat: 1, clearcoatRoughness: .06 }];
 const skins = new Map();
 function skin(role, tier, paint) {
   const key = role + tier + (paint ? paint.color + paint.tier : "");
   if (skins.has(key)) return skins.get(key);
   const o = { envMapIntensity: .75, bumpMap: bumps[tier], bumpScale: tier === 0 ? 1.2 : .6 };
-  if (!paint) Object.assign(o, RAW[tier], tier === 2 ? { map: carbon } : {});
+  if (!paint) Object.assign(o, RAW_FINISH[tier], { color: RAW[role][tier] });
   else {
-    const hex = COLORS.find(c => c.id === paint.color).hex, trim = paint.color === "white" ? "#1d3f66" : "#f1ecdb";
-    Object.assign(o, [{ roughness: .72 }, { roughness: .32, clearcoat: 1, clearcoatRoughness: .06 }, { roughness: .34, metalness: .65, clearcoat: 1, clearcoatRoughness: .05 }][paint.tier]);
-    if (role === "plain") o.color = hex;
+    const { hex, a, b, trim } = COLORS.find(c => c.id === paint.color);
+    Object.assign(o, [{ roughness: .72 }, { roughness: .32, clearcoat: 1, clearcoatRoughness: .06 }, { roughness: .34, metalness: .55, clearcoat: 1, clearcoatRoughness: .05 }][paint.tier]);
+    if (role === "can") o.color = hex;
+    else if (role === "cowl") o.color = a;
+    else if (role === "plain") o.color = b;
     else o.map = canvasTex(256, 256, (g, w, h) => {
-      g.fillStyle = hex; g.fillRect(0, 0, w, h); g.fillStyle = trim;
-      if (role === "body") for (const u of [0, .5, 1]) { g.fillRect((u - .035) * w, 0, .05 * w, h); g.fillRect((u + .03) * w, 0, .012 * w, h); }
-      else { g.fillRect(0, h * .1, w, h * .1); g.fillRect(0, h * .225, w, h * .02); }
+      const band = (c, y, d) => { g.fillStyle = c; g.fillRect(0, h * y, w, h * d + 1); }; // y räknas från vingspets eller nos
+      band(hex, 0, 1);
+      if (role === "body") {
+        band(trim, .79, .02); band(a, .81, .06); band(trim, .87, .02); band(b, .89, .11);
+        for (const u of [0, .5, 1]) {
+          g.fillStyle = trim; g.fillRect((u - .05) * w, 0, .1 * w, h * .8);
+          g.fillStyle = a; g.fillRect((u - .035) * w, 0, .035 * w, h * .8); g.fillStyle = b; g.fillRect(u * w, 0, .035 * w, h * .8);
+        }
+      } else if (role === "wing") { band(a, 0, .17); band(trim, .17, .03); band(b, .2, .09); band(trim, .29, .03); }
+      else { band(a, 0, .34); band(trim, .34, .06); band(b, .4, .16); band(trim, .56, .06); }
     }, true);
   }
   const m = new THREE.MeshPhysicalMaterial(o);
@@ -183,10 +193,10 @@ const BUILD = {
   },
   tail(m, t) {
     const g = new THREE.Group(), a = GEO[m].tail, y = upAt(m, a.x), high = t === 2 || m === 2;
-    const f = skinMesh(loft({ root: a.root * 1.15, tip: a.tip, half: a.fin, sweep: [.25, .5, .6][t], thick: .09, round: [.45, .1, .05][t] }), "wing", t);
+    const f = skinMesh(loft({ root: a.root * 1.15, tip: a.tip, half: a.fin, sweep: [.25, .5, .6][t], thick: .09, round: [.45, .1, .05][t] }), "fin", t);
     f.rotation.x = -Math.PI / 2; f.position.set(a.x, y + radiusAt(m, a.x) * .5, 0); g.add(f);
     for (const side of [1, -1]) {
-      const h = skinMesh(loft({ root: a.root * (high ? .75 : 1), tip: a.tip * .85, half: a.half, sweep: [.15, .3, .35][t], thick: .09, round: [.4, .1, .05][t], side }), "wing", t);
+      const h = skinMesh(loft({ root: a.root * (high ? .75 : 1), tip: a.tip * .85, half: a.half, sweep: [.15, .3, .35][t], thick: .09, round: [.4, .1, .05][t], side }), "fin", t);
       h.position.set(a.x - (high ? .32 + t * .1 : 0), high ? y + radiusAt(m, a.x) * .5 + a.fin * .93 : y + .02, 0); g.add(h);
     }
     return g;
@@ -203,23 +213,23 @@ const BUILD = {
           for (let j = 0; j < 5; j++) c.add(mesh(cyl(.105, .105, .014, 16), M.steel, 0, .21 + j * .045));
           c.add(mesh(cyl(.012, .012, .3, 6), M.brass, .1, .27)); e.add(c);
         }
-        e.add(skinMesh(lathe([[-.02, .44], [.1, .5], [.3, .52], [.44, .5], [.47, .47], [.44, .455], [.1, .45]]), "plain", 1));
+        e.add(skinMesh(lathe([[-.02, .44], [.1, .5], [.3, .52], [.44, .5], [.47, .47], [.44, .455], [.1, .45]]), "cowl", 1));
       } else if (t === 1) {
-        e.add(skinMesh(lathe([[-.02, .47], [.3, .46], [.62, .34], [.72, .22], [.72, .001]]), "plain", 1));
+        e.add(skinMesh(lathe([[-.02, .47], [.3, .46], [.62, .34], [.72, .22], [.72, .001]]), "cowl", 1));
         for (const s of [1, -1]) for (let i = 0; i < 6; i++) { const p = mesh(cyl(.03, .036, .2, 10), M.hot, .08 + i * .085, .2 - i * .012, s * (.45 - i * .02)); p.rotation.set(s * 1.1, 0, .5); e.add(p); }
         e.add(mesh(new THREE.BoxGeometry(.34, .12, .2), M.dark, .25, -.46));
       } else if (t === 2) {
-        e.add(skinMesh(lathe([[-.02, .47], [.2, .43], [.5, .3], [.72, .2], [.72, .001]]), "plain", 2));
+        e.add(skinMesh(lathe([[-.02, .47], [.2, .43], [.5, .3], [.72, .2], [.72, .001]]), "cowl", 2));
         for (const s of [1, -1]) { const p = mesh(cyl(.075, .085, .34, 18), M.hot, .2, .08, s * .45); p.rotation.set(s * .5, 0, 1.2); e.add(p); }
         const i = mesh(alongX(cyl(.13, .16, .4, 24)), M.steel, .42, -.3), h = mesh(alongX(cyl(.1, .1, .02, 24)), M.black, .63, -.3); e.add(i, h);
       } else {
-        e.add(skinMesh(lathe([[-.02, .47], [.25, .5], [.6, .47]]), "plain", 2));
+        e.add(skinMesh(lathe([[-.02, .47], [.25, .5], [.6, .47]]), "cowl", 2));
         e.add(mesh(lathe([[.6, .47], [.7, .44], [.73, .41], [.7, .385], [.58, .375]]), M.steel), mesh(lathe([[.6, .378], [.2, .37], [.18, .001]].reverse()), M.dark));
       }
       if (!GEO[m].open) { // gondol bakom motorn
-        e.add(skinMesh(lathe(t === 3 ? [[-1.05, .3], [-.6, .43], [-.02, .47]] : [[-1.25, .02], [-1, .2], [-.5, .42], [-.02, .47]]), "plain", 1));
+        e.add(skinMesh(lathe(t === 3 ? [[-1.05, .3], [-.6, .43], [-.02, .47]] : [[-1.25, .02], [-1, .2], [-.5, .42], [-.02, .47]]), "cowl", 1));
         if (t === 3) e.add(mesh(lathe([[-1.35, .01], [-1.05, .17], [-.9, .17]]), M.hot), mesh(lathe([[-1.05, .295], [-.8, .28], [-.79, .01]].reverse()), M.black));
-        if (m === 2) { const p = skinMesh(new THREE.BoxGeometry(.9, .09, .9), "plain", 1); p.position.set(-.45, -.02, -Math.sign(z) * .62); e.add(p); }
+        if (m === 2) { const p = skinMesh(new THREE.BoxGeometry(.9, .09, .9), "cowl", 1); p.position.set(-.45, -.02, -Math.sign(z) * .62); e.add(p); }
       }
       g.add(e);
     }
@@ -294,7 +304,7 @@ const BUILD = {
 export function buildPart(slot, m, t) {
   if (slot === "paint") {
     const g = new THREE.Group(), c = mesh(cyl(.4, .4, .9, 40), M.steel);
-    const l = skinMesh(cyl(.41, .41, .55, 40), "plain", 1); g.add(c, l, mesh(new THREE.TorusGeometry(.39, .03, 10, 40).rotateX(Math.PI / 2), M.steel, 0, .45));
+    const l = skinMesh(cyl(.41, .41, .55, 40), "can", 1); g.add(c, l, mesh(new THREE.TorusGeometry(.39, .03, 10, 40).rotateX(Math.PI / 2), M.steel, 0, .45));
     return merge(g);
   }
   const g = BUILD[slot](m, t);

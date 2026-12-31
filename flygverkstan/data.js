@@ -51,13 +51,17 @@ export const PARTS = {
   ]
 };
 
+// hex = grundfärg, a och b = kontrastfärger, trim = tunna linjer
 export const COLORS = [
-  { id: "red", name: "Röd", adj: "rött", hex: "#c4281f" },
-  { id: "yellow", name: "Gul", adj: "gult", hex: "#f0b010" },
-  { id: "blue", name: "Blå", adj: "blått", hex: "#1f5fae" },
-  { id: "green", name: "Grön", adj: "grönt", hex: "#2c7a4b" },
-  { id: "white", name: "Vit", adj: "vitt", hex: "#eceee8" },
-  { id: "orange", name: "Orange", adj: "orange", hex: "#e8641b" }
+  { id: "red", name: "Röd", adj: "rött", hex: "#e3211c", a: "#ffc414", b: "#1487d4", trim: "#fff8e6" },
+  { id: "yellow", name: "Gul", adj: "gult", hex: "#ffc60a", a: "#e3211c", b: "#0f9e8f", trim: "#fff8e6" },
+  { id: "blue", name: "Blå", adj: "blått", hex: "#1268d8", a: "#ff7a12", b: "#ffd21f", trim: "#fff8e6" },
+  { id: "green", name: "Grön", adj: "grönt", hex: "#16a34a", a: "#ff4f8b", b: "#ffd21f", trim: "#fff8e6" },
+  { id: "white", name: "Vit", adj: "vitt", hex: "#f7f5ee", a: "#e3211c", b: "#12aec6", trim: "#1b3f8f" },
+  { id: "orange", name: "Orange", adj: "orange", hex: "#ff6d0d", a: "#12a7c9", b: "#7a35c9", trim: "#fff8e6" },
+  { id: "pink", name: "Rosa", adj: "rosa", hex: "#ff4796", a: "#ffd21f", b: "#12b5bd", trim: "#fff8e6" },
+  { id: "teal", name: "Turkos", adj: "turkost", hex: "#0fb5b5", a: "#ff5a36", b: "#ffd21f", trim: "#fff8e6" },
+  { id: "purple", name: "Lila", adj: "lila", hex: "#7d38d1", a: "#ff8a12", b: "#38d06b", trim: "#fff8e6" }
 ];
 
 export const MODELS = [

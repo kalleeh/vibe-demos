@@ -29,6 +29,18 @@ const result = () => ({ ...D.stats(S.model, tiers()), quality: quality(), color:
 const worth = () => S.money + D.buildCost(S.model, tiers()) + Object.entries(S.inv).reduce((n, [k, c]) => { const [m, s, t] = k.split(":"); return n + c * D.price(+m, s, +t); }, 0);
 
 /* ── Rendering ────────────────────────────────────────────────────── */
+// ACES bleker starka färger. Khronos PBR Neutral behåller dem och rundar bara av högdagrarna.
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace("vec3 CustomToneMapping( vec3 color ) { return color; }", `
+vec3 CustomToneMapping( vec3 color ) {
+  color *= toneMappingExposure;
+  float x = min( color.r, min( color.g, color.b ) );
+  color -= x < 0.08 ? x - 6.25 * x * x : 0.04;
+  float peak = max( color.r, max( color.g, color.b ) );
+  if ( peak < 0.76 ) return color;
+  float d = 0.24, p = 1.0 - d * d / ( peak + d - 0.76 );
+  color *= p / peak;
+  return mix( color, vec3( p ), 1.0 - 1.0 / ( 0.15 * ( peak - p ) + 1.0 ) );
+}`);
 const canvas = $("view");
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" }); }
@@ -36,7 +48,7 @@ catch (e) { $("boot").innerHTML = "<p>Spelet behöver 3D-grafik (WebGL),<br>som 
 let ratio = Math.min(devicePixelRatio, 2);
 renderer.setPixelRatio(ratio);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMapping = THREE.CustomToneMapping;
 renderer.toneMappingExposure = .72;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
