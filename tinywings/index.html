@@ -877,7 +877,8 @@
           This bird can't keep itself up by flapping — it's a touch too heavy.
           So it does the next best thing: it <em>surfs the hills</em>. Dive down a
           slope to gather speed, let go on the rise, and it soars on what it
-          borrowed from gravity.
+          borrowed from gravity. Ink drops along the way fill your boost; just
+          stay ahead of the night.
         </p>
         <div class="intro-actions">
           <button id="beginBtn" type="button">teach me to glide →</button>
@@ -1128,6 +1129,7 @@
       <div class="lines">
         you flew <span class="num" id="endDist">0</span> m<br>
         with <span class="num" id="endPerfect">0</span> perfect launches<br>
+        and <span class="num" id="endInk">0</span> ink drops<br>
         <span id="endNewBest" style="display:none">— a new best —</span>
       </div>
       <div class="lb-submit" id="lbSubmit" hidden>
@@ -1192,7 +1194,8 @@
        Pencil-bird glider over procedurally-generated rolling hills.
 
        Physics:
-       - Hills are a sum of sines, deterministic per "day" via a seed.
+       - Hills are built one by one (valley, peak, valley …) in stretches with
+         their own character, and get bigger with distance. See buildTerrain().
        - The bird is a point mass with gravity; tap-and-hold pitches
          it nose down to gain speed on a downslope (+gravity bias).
        - Releasing on the upslope converts speed into airborne lift.
@@ -1312,42 +1315,111 @@
     }
 
     // ── Terrain ───────────────────────────────────────────────────
-    // y(x) = baseY + Σ Aᵢ sin(ωᵢ x + φᵢ). Deterministic per-day.
-    // We sample on demand: terrain is infinite, only the visible window
-    // is drawn. Cache per-x is unnecessary at this scale (≤2k samples
-    // visible at a time, function is ~10 multiply-adds).
+    // A chain of valleys and peaks joined by half cosine waves, so every hill
+    // is smooth, has one clear downslope to dive and one clear rise to leave
+    // from, and no slope is steeper than the shape allows (π/2 · height/width).
+    // World-y is positive down: valleys are positive, peaks negative.
+    //
+    // The course is cut into stretches with a character of their own. Each
+    // stretch ends with a two-hill breather. Hills grow with distance until
+    // GROWN. Everything comes from the seed, generated on demand as x grows.
+    const M = 14;                 // px per metre on the HUD
+    const GROWN = 3500 * M;       // distance at which hills reach full size
+    const STRETCHES = {
+      //          depth of the drop   width of the drop   width of the rise    rise ÷ drop
+      meadow:   { name: "the meadow",  drop: [ 95, 125], down: [430, 540], up: [430, 540], rise: [0.90, 1.10], hills: [3, 4] },
+      swoops:   { name: "long swoops", drop: [165, 200], down: [640, 800], up: [660, 800], rise: [0.92, 1.08], hills: [3, 4] },
+      ripples:  { name: "ripples",     drop: [ 52,  70], down: [230, 290], up: [240, 300], rise: [0.90, 1.10], hills: [6, 8] },
+      jumps:    { name: "big jumps",   drop: [180, 215], down: [560, 660], up: [380, 440], rise: [0.58, 0.68], hills: [3, 4] },
+      steps:    { name: "the climb",   drop: [ 80, 105], down: [300, 360], up: [480, 580], rise: [1.20, 1.35], hills: [3, 4] },
+      breather: { name: "",            drop: [ 80, 100], down: [480, 560], up: [480, 560], rise: [0.95, 1.05], hills: [2, 2] },
+    };
+    const VALLEY_MAX = 62, PEAK_MIN = -238; // deepest valley still fits a phone held sideways
     function buildTerrain(seed) {
       const rng = mulberry32(seed);
-      // 3 stacked sines tuned for skill-based dive timing:
-      //  Layer 1 — main rhythm. Wavelength ~1250-1570 px so a hill takes
-      //   ~3-5 s to cross at typical speed (was 6-12 s).
-      //  Layer 2 — crests on top of crests; wavelength ~550-700 px so the
-      //   player has to time dives roughly every 2 s.
-      //  Layer 3 — tiny texture only; small enough that it can't form a
-      //   stuck-crevice on its own.
-      //  Removed: previous high-freq layer (ω≈0.032) which made narrow
-      //   200-px crevices the bird wedged into.
-      // Smaller absolute amplitudes so peaks aren't so tall there's flat
-      // dead-air between them.
-      const layers = [
-        { A: 65 + rng() * 25, omega: 0.0044 + rng() * 0.0012, phi: rng() * Math.PI * 2 },
-        { A: 32 + rng() * 14, omega: 0.0080 + rng() * 0.0025, phi: rng() * Math.PI * 2 },
-        { A:  8 + rng() *  6, omega: 0.0200 + rng() * 0.0060, phi: rng() * Math.PI * 2 },
-      ];
+      const span = ([a, b]) => a + rng() * (b - a);
+      // knots: alternating peak / valley. signs: where each stretch begins.
+      // drops: ink drops to collect, sorted by x.
+      const kx = [], ky = [], signs = [], drops = [];
+      const knot = (x, y) => { kx.push(x); ky.push(y); };
+      // Behind the start: a few quiet hills, only ever seen, never flown.
+      for (let x = -4740; x < 0; x += 960) { knot(x, -118); knot(x + 480, -28); }
+      // The opening is the same shape every day: a long soft slope and an
+      // easy first rise, so no day starts badly.
+      knot(60, -93);
+      knot(820, 17);
+      knot(1340, -83);
+
+      let stretch = STRETCHES.meadow, left = 2, order = [], last = "meadow", deck = 0;
+      signs.push({ x: 420, name: stretch.name });
+      function nextStretch() {
+        if (stretch !== STRETCHES.breather) { stretch = STRETCHES.breather; left = 2; return; }
+        if (!order.length) {
+          order = ["swoops", "ripples", "jumps", "steps"];
+          for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+          if (deck++) order.splice(1 + Math.floor(rng() * 3), 0, "meadow");
+          if (order[0] === last) order.push(order.shift());
+        }
+        last = order.shift();
+        stretch = STRETCHES[last];
+        left = Math.round(span(stretch.hills));
+        signs.push({ x: kx[kx.length - 1] + 90, name: stretch.name });
+      }
+      function addHill() {
+        if (left-- <= 0) { nextStretch(); left--; }
+        const n = kx.length, px = kx[n - 1], py = ky[n - 1];
+        const grown = Math.min(1, Math.max(0, px) / GROWN);
+        const size = 1 + 0.25 * grown;
+        // Deeper hills are also wider, so they get bigger faster than steeper.
+        const wide = 1 + 0.12 * grown;
+        const vy = Math.min(VALLEY_MAX, py + span(stretch.drop) * size);
+        const drop = vy - py;
+        const vx = px + span(stretch.down) * wide;
+        let peak = vy - drop * span(stretch.rise);
+        // Drift back toward the middle so the next hill always has room.
+        if (stretch !== STRETCHES.jumps && stretch !== STRETCHES.steps) peak += (-133 - peak) * 0.35;
+        peak = Math.max(PEAK_MIN, Math.min(-63, peak));
+        // Never a wall: the rise is at least wide enough for a 0.60 slope.
+        const up = Math.max(span(stretch.up) * wide, (vy - peak) * Math.PI / 2 / 0.60);
+        knot(vx, vy);
+        knot(vx + up, peak);
+        placeDrops(px, py, vx, vy, vx + up, peak);
+      }
+      const half = (a, b, u) => a + (b - a) * (1 - Math.cos(Math.PI * u)) / 2;
+      // Ink drops mark a good line: down the slope (hold), or through the air
+      // where a bird that let go at the steepest part of the rise will fly.
+      function placeDrops(px, py, vx, vy, qx, qy) {
+        const roll = rng();
+        if (roll < 0.34) {
+          for (let i = 0; i < 4; i++) { const u = 0.28 + i * 0.16; drops.push({ x: px + (vx - px) * u, y: half(py, vy, u) - 16, line: vx }); }
+        } else if (roll < 0.72 && vy - qy > 60) {
+          const u = 0.55, w = qx - vx, slope = (qy - vy) * Math.PI / 2 * Math.sin(Math.PI * u) / w;
+          const speed = Math.min(780, 450 + (vy - py) * 1.25), len = Math.hypot(1, slope);
+          const ux = speed / len, uy = speed * slope / len - 25;
+          const sink = PHYS_DEFAULTS.MIN_SINK, x0 = vx + w * u, y0 = half(vy, qy, u);
+          for (let i = 1; i <= 5; i++) { const t = 0.16 + i * 0.17; drops.push({ x: x0 + ux * t, y: y0 + uy * t + sink * t * t / 2 - 8, line: qx }); }
+        }
+      }
+      let k = 0; // last segment looked up; lookups nearly always move a little
+      function seg(x) {
+        while (kx[kx.length - 1] < x + 400) addHill();
+        if (x <= kx[0]) return 0;
+        if (k > kx.length - 2) k = kx.length - 2;
+        while (kx[k] > x) k--;
+        while (kx[k + 1] <= x) k++;
+        return k;
+      }
       return {
-        layers,
-        // Returns world-y of the hill at world-x (positive y = down).
-        // Caller decides how to compose with screen baseline.
+        signs, drops, kx, ky,
+        // World-y of the hill at world-x. Caller composes with the baseline.
         h(x) {
-          let y = 0;
-          for (const L of layers) y += L.A * Math.sin(L.omega * x + L.phi);
-          return y;
+          const i = seg(x), u = Math.max(0, (x - kx[i]) / (kx[i + 1] - kx[i]));
+          return half(ky[i], ky[i + 1], u);
         },
         // Slope dy/dx
         slope(x) {
-          let dy = 0;
-          for (const L of layers) dy += L.A * L.omega * Math.cos(L.omega * x + L.phi);
-          return dy;
+          const i = seg(x), w = kx[i + 1] - kx[i], u = Math.max(0, (x - kx[i]) / w);
+          return (ky[i + 1] - ky[i]) * Math.PI / 2 * Math.sin(Math.PI * u) / w;
         }
       };
     }
@@ -1406,6 +1478,10 @@
       muted: false,
       bestAtStart: 0,          // best distance when this run began (ties are not a new best)
       streak: 0,               // consecutive perfect launches
+      inkCount: 0,             // ink drops collected this run
+      inkLine: 0, inkRun: 0,   // the line of drops being collected, and how many in a row
+      slowFor: 0,              // seconds the bird has been sitting nearly still on a slope
+      bestMarkX: 0,            // world-x of the flag at the best distance (0 = none yet)
       airSince: 0,             // step time the current flight began (feedback only)
 
       // Pause — see pauseGame/resumeGame. Physics and every wall-clock stamp
@@ -1477,75 +1553,19 @@
     }
 
     // ── Setup new day ────────────────────────────────────────────
-    // Try many candidate seeds and pick one that gives a clean opening
-    // glide AND stays clear of walls in the first km. We score by:
-    //  (a) downhill slope at spawn (heavy weight)
-    //  (b) penalty for any uphill slope steeper than 0.55 in [200..2400]
-    // The wall penalty is what was missing before — picker used to be
-    // happy with seeds that buried a 60° wall right after the spawn.
     // Which course to fly: whole days since 1970 in UTC, the same clock the
-    // weekly leaderboard uses. Return 1 here for the original fixed course.
+    // weekly leaderboard uses. Return a constant here for a fixed course.
     function courseSeedDay() {
       return Math.floor(Date.now() / 86_400_000);
     }
     let _course = null; // { day, seed, terrain }, picked once per calendar day
     function dailyCourse() {
       const day = courseSeedDay();
-      if (!_course || _course.day !== day) _course = Object.assign({ day }, chooseFriendlySeed(day));
+      if (!_course || _course.day !== day) {
+        const seed = (0xA1B2C3 ^ Math.imul(day, 2654435761)) | 0;
+        _course = { day, seed, terrain: buildTerrain(seed) };
+      }
       return _course;
-    }
-    // How far (px) a bird that never dives rolls from the start before it
-    // stops. Same slope forces as surfing in physicsStep, at default tuning.
-    function coastDistance(t) {
-      const dt = 1 / 60;
-      let x = 260, v = 380;
-      while (v > 20 && x < 3200) {
-        const sl = t.slope(x), len = Math.sqrt(1 + sl * sl);
-        v += (Math.max(-280, Math.min(560, 1100 * sl / len)) - 0.18 * v) * dt;
-        x += v / len * dt;
-      }
-      return x - 200;
-    }
-    // Too short = dead start that no skill can save; too long = free ride.
-    // The original fixed course coasts about 1000 px.
-    const COAST_MIN = 800, COAST_MAX = 1500;
-    function chooseFriendlySeed(dayN) {
-      const candidates = 160;
-      let best = null, bestScore = -Infinity;
-      // Target a *mild* downhill at spawn (~0.15), not the steepest one
-      // available. The old picker scored "as positive as possible" which
-      // handed the player a free 500m glide before they touched the
-      // screen. We want enough slope to give the bird forward motion,
-      // but not so much that the opening rewards passivity.
-      const TARGET_SLOPE = 0.15;
-      for (let i = 0; i < candidates; i++) {
-        const s = (0xA1B2C3 ^ ((dayN * 2654435761) ^ (i * 0x9E3779B1))) | 0;
-        const t = buildTerrain(s);
-        // (a) spawn-window slope: minimize squared distance from target.
-        const spawnSamples = [
-          { x: 200, w: 3.0 },
-          { x: 320, w: 2.0 },
-          { x: 480, w: 1.0 },
-          { x: 700, w: 0.6 },
-        ];
-        let score = 0;
-        for (const sp of spawnSamples) {
-          const d = t.slope(sp.x) - TARGET_SLOPE;
-          score -= sp.w * d * d;
-        }
-        // (b) wall penalty across the whole opening km. Anything steeper
-        // than ~30° uphill is a stall risk; quadratic penalty above that.
-        let walls = 0;
-        for (let x = 200; x <= 2400; x += 40) {
-          const sl = -t.slope(x); // positive when terrain rises (uphill in canvas coords)
-          if (sl > 0.55) walls += (sl - 0.55) * (sl - 0.55);
-        }
-        score -= walls * 4;
-        const coast = coastDistance(t);
-        score -= Math.max(0, COAST_MIN - coast, coast - COAST_MAX) / 100;
-        if (score > bestScore) { bestScore = score; best = { seed: s, terrain: t }; }
-      }
-      return best;
     }
     // Stars (night) or clouds (any other palette), seeded off the day seed so
     // they're stable per run. `originX` lets a mid-flight day rollover spawn
@@ -1592,6 +1612,9 @@
       G.perfectCount = 0;
       G.bestAtStart = G.bestDist;
       G.streak = 0;
+      G.inkCount = G.inkLine = G.inkRun = 0;
+      G.slowFor = 0;
+      G.bestMarkX = G.bestDist >= 50 ? 200 + G.bestDist * M : 0;
       G.airSince = performance.now();
       G.maxDistM = 0;
       G.flightStartX = 200;
@@ -1623,6 +1646,8 @@
       if (typeof trail !== "undefined") trail.length = 0;
       if (typeof dust !== "undefined") { dust.length = 0; flourish = null; }
       newDay(1);
+      inkNext = 0;
+      for (const d of G.terrain.drops) d.got = 0;
       G.nightBlots = [];
       { const r = mulberry32((G.seed ^ 0x51ed) >>> 0);
         for (let i = 0; i < 7; i++) {
@@ -2015,6 +2040,7 @@
       G.airSince += ms;
       for (const p of trail) p.t += ms;
       for (const d of dust) d.t += ms;
+      for (const d of G.terrain.drops) if (d.got) d.got += ms;
       if (flourish) flourish.t += ms;
     }
     const pauseCardEl = document.getElementById("pauseCard");
@@ -2110,8 +2136,18 @@
       NEAR_M:      30,   // gap (m) under which the proximity cue intensifies
       // Stop detector (replaces stuckMs/noProgressMs/backslideMs):
       PROGRESS_MIN: 12,  // px of forward high-water gain that counts as progress
-      STOP_MS:    1300,  // no progress for this long (while armed) = instant loss
+      STOP_MS:    6000,  // no progress for this long (while armed) = loss. The
+                         // flap below normally frees the bird long before this.
+      // The chase tightens with distance: the front speeds up, and never
+      // falls further behind than the lead, so a long run stays exciting.
+      PACE(km) { // × NIGHT_PACE: gentle start, steady climb to 5 km, slower after
+        return 1.1 + 0.8 * Math.min(km, 1) + 0.27 * Math.max(0, Math.min(km, 5) - 1) + 0.14 * Math.max(0, km - 5);
+      },
+      LEAD_NEAR:   230,  // largest lead (m) at the start …
+      LEAD_FAR:    110,  // … and once the hills are fully grown
     };
+
+    const FLAP = { SPEED: 70, WAIT_S: 0.30, VX: 185, VY: -290 };
 
     // ── Physics tuner panel ─────────────────────────────────────────
     // Each entry is a slider for one PHYS knob: [min, max, step, hint].
@@ -2226,12 +2262,38 @@
       }
     });
 
-    // Advance the night front at a steady world pace. Frozen during the
+    // Advance the night front. Frozen during the
     // tutorial and during the nightfall animation. Catch detection lives in
     // the loss-check block below; here the front only MOVES.
     function updateNight(dt) {
       if (G.tutorial || G.nightfall.active) return;
-      G.nightX += PHYS.NIGHT_PACE * dt;
+      const far = Math.min(1, Math.max(0, G.maxBx) / GROWN);
+      G.nightX += PHYS.NIGHT_PACE * NIGHT.PACE(Math.max(0, G.maxBx - 200) / M / 1000) * dt;
+      const lead = (NIGHT.LEAD_NEAR + (NIGHT.LEAD_FAR - NIGHT.LEAD_NEAR) * far) * M;
+      G.nightX = Math.max(G.nightX, G.bx - lead);
+    }
+
+    // Ink drops: each fills a little boost; a whole line in a row fills more.
+    const INK_REACH = 40, INK_BOOST = 0.05, INK_LINE_BOOST = 0.12;
+    let inkNext = 0; // first drop that is not far behind the bird
+    function collectInk() {
+      const drops = G.terrain.drops;
+      while (inkNext < drops.length && drops[inkNext].x < G.bx - 1200) inkNext++;
+      for (let i = inkNext; i < drops.length; i++) {
+        const d = drops[i];
+        if (d.x > G.bx + 1200) break;
+        if (d.got || Math.abs(d.x - G.bx) > INK_REACH || Math.abs(d.y - (G.by - 10)) > INK_REACH) continue;
+        d.got = stepT;
+        G.inkCount++;
+        G.inkRun = d.line === G.inkLine ? G.inkRun + 1 : 1;
+        G.inkLine = d.line;
+        G.boost = Math.min(1, G.boost + INK_BOOST);
+        blip(660 * Math.pow(2, [0, 2, 4, 7, 9][Math.min(4, G.inkRun - 1)] / 12), 0.10, "sine", 0.09);
+        if (G.inkRun === drops.filter(o => o.line === d.line).length) {
+          G.boost = Math.min(1, G.boost + INK_LINE_BOOST);
+          blip(1320, 0.22, "sine", 0.08);
+        }
+      }
     }
 
     // Single progress detector — replaces stuckMs / noProgressMs / backslideMs.
@@ -2417,6 +2479,16 @@
           let newProj = Math.max(0, projMag + gAlong * dt + pitchAdd + roll);
           G.vx = newProj * tx;
           G.vy = newProj * ty;
+          // Out of speed: the bird flaps itself forward in small hops. Much
+          // slower than gliding, so the night closes in, but never trapped.
+          G.slowFor = newProj < FLAP.SPEED && !G.pitchDown ? G.slowFor + dt : 0;
+          if (G.slowFor > FLAP.WAIT_S) {
+            G.slowFor = 0;
+            G.airborne = true;
+            G.vx = FLAP.VX; G.vy = FLAP.VY;
+            G.by -= 3;
+            blip(300, 0.07, "sine", 0.06);
+          }
         }
 
         // Natural launch: only on MEANINGFUL uphills, not the micro-noise
@@ -2499,6 +2571,7 @@
       G.by += G.vy * dt;
 
       if (!wasAirborne && G.airborne) G.airSince = stepT;
+      collectInk();
 
       // Landing reward: the closer the flight path was to the slope, the more
       // boost. A rough landing earns nothing, but is not punished further:
@@ -2537,7 +2610,7 @@
       // window. Two clean paths, both ending the run via the nightfall
       // sequence so every death reads as "the night caught you":
       //   Path 1 — STOPPED: one progress detector (replaces the old three
-      //            stuck/no-progress/backslide counters) → instant loss, the
+      //            stuck/no-progress/backslide counters) → a loss, the
       //            front SURGES in to meet the stalled bird.
       //   Path 2 — NIGHT: the steady front catches a too-slow bird (bx<=nightX).
       const now = stepT;
@@ -2581,7 +2654,7 @@
 
       // Distance and best — use the bird's max-x reached this run, not
       // current-x, so a backsliding hill never steals progress on the HUD.
-      const reachedM = Math.max(0, Math.floor((G.bx - 200) / 14));
+      const reachedM = Math.max(0, Math.floor((G.bx - 200) / M));
       if (reachedM > G.maxDistM) G.maxDistM = reachedM;
       if (G.maxDistM > G.bestDist) {
         G.bestDist = G.maxDistM;
@@ -2658,6 +2731,7 @@
       // spans to clobber.
       const endDist = $("endDist"); if (endDist) endDist.textContent = String(distM);
       const endPerfect = $("endPerfect"); if (endPerfect) endPerfect.textContent = String(G.perfectCount);
+      const endInk = $("endInk"); if (endInk) endInk.textContent = String(G.inkCount);
       const endReason = $("endReason");
       if (endReason) endReason.textContent = reason ? `${reason.toUpperCase()} · DAY ${G.day}` : `DAY ${G.day} COMPLETE`;
       const endNewBest = $("endNewBest"); if (endNewBest) endNewBest.style.display = newBest ? "" : "none";
@@ -3224,10 +3298,9 @@
       miniCtx.fillRect(0, 0, w, h);
 
       // Sample terrain at uniform world-x and convert to mini-px
-      // h(x) is signed; visible range ≈ ±sum(A) ≈ ±170. Map to half
-      // the strip height with a 0.7 padding so peaks don't clip.
-      const cy = h * 0.55;
-      const yScale = (h * 0.5) / 180;
+      // h(x) runs from PEAK_MIN to VALLEY_MAX; fit that into the strip.
+      const yScale = (h * 0.74) / (VALLEY_MAX - PEAK_MIN);
+      const cy = h * 0.90 - VALLEY_MAX * yScale;
       const ridge = new Path2D();
       for (let i = 0; i <= w; i += 2) {
         ridge.lineTo(i, cy + G.terrain.h(x0 + (i / w) * span) * yScale);
@@ -3459,6 +3532,71 @@
       }
     }
 
+    // Things standing in the world: the name of each stretch written into the
+    // hill, ink drops, and a flag at the best distance.
+    function drawCourse(camX, now) {
+      const z = cam.z, p = pal(), night = p.name === "night";
+      const from = camX - (padX + 60) / z, to = camX + (viewW + padX + 60) / z;
+      const sx = (x) => (x - camX) * z, sy = (y) => baseY + y * z;
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.fillStyle = p.ink;
+      const size = Math.max(17, 27 * z);
+      ctx.font = `600 ${size}px 'Caveat', cursive`;
+      for (const s of G.terrain.signs) {
+        if (s.x < from - 200 || s.x > to + 200) continue;
+        ctx.save();
+        ctx.translate(sx(s.x), sy(G.terrain.h(s.x)) + 16 + size);
+        ctx.rotate(Math.atan(G.terrain.slope(s.x)));
+        ctx.globalAlpha = night ? 0.85 : 0.6;
+        ctx.fillText(s.name, 0, 0);
+        ctx.restore();
+      }
+      if (G.bestMarkX > from && G.bestMarkX < to) {
+        const x = sx(G.bestMarkX), y = sy(G.terrain.h(G.bestMarkX)), passed = G.bx >= G.bestMarkX;
+        const wave = reduceMotion ? 0 : Math.sin(now / 260) * 3;
+        ctx.strokeStyle = p.ink;
+        ctx.lineWidth = 1.8;
+        ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 54); ctx.stroke();
+        ctx.fillStyle = passed ? "rgba(107, 138, 118, 0.9)" : "rgba(201, 126, 96, 0.9)";
+        ctx.beginPath();
+        ctx.moveTo(x, y - 54);
+        ctx.quadraticCurveTo(x + 15, y - 58 + wave, x + 30, y - 46 + wave);
+        ctx.quadraticCurveTo(x + 15, y - 42 - wave, x, y - 36);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = p.ink;
+        ctx.font = "600 19px 'Caveat', cursive";
+        ctx.fillText(passed ? "further than ever!" : "your best", x + 4, y - 66);
+      }
+      const drops = G.terrain.drops, rad = Math.max(5, 8 * z);
+      for (let i = inkNext; i < drops.length; i++) {
+        const d = drops[i];
+        if (d.x > to) break;
+        if (d.x < from) continue;
+        const age = d.got ? (now - d.got) / 320 : 0;
+        if (age >= 1) continue;
+        const bob = reduceMotion || d.got ? 0 : Math.sin(now / 420 + d.x * 0.01) * 2.5;
+        const x = sx(d.x), y = sy(d.y) + bob - age * 22, q = rad * (1 + age * 0.7);
+        ctx.globalAlpha = 1 - Math.max(0, age);
+        ctx.beginPath(); // a teardrop
+        ctx.moveTo(x, y - q * 1.5);
+        ctx.bezierCurveTo(x + q * 0.35, y - q * 0.7, x + q, y - q * 0.2, x + q, y + q * 0.25);
+        ctx.arc(x, y + q * 0.25, q, 0, Math.PI);
+        ctx.bezierCurveTo(x - q, y - q * 0.2, x - q * 0.35, y - q * 0.7, x, y - q * 1.5);
+        ctx.fillStyle = night ? "rgb(176, 205, 240)" : "rgb(64, 92, 138)";
+        ctx.fill();
+        ctx.strokeStyle = p.ink;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.beginPath(); // glint
+        ctx.arc(x - q * 0.35, y + q * 0.2, q * 0.22, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.75)";
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
     // Day-transition wash: white-ish flash then color settle
     function drawTransitionOverlay() {
       if (!G.transitioning) return;
@@ -3615,6 +3753,7 @@
       stageEl.classList.toggle("engulfed", (view.nightX - camX) * cam.z > viewW * 0.6);
       drawClouds(camX);
       drawTerrain(camX);
+      drawCourse(camX, now);
 
       // Bird in screen-space
       const sx = (view.x - camX) * cam.z;
