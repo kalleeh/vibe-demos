@@ -64,7 +64,7 @@
          data-layout-allow-overflow
          style="position:absolute;left:50%;top:50%;width:1400px;height:1400px;
                 transform:translate(-50%,-50%) scale(0);transform-origin:50% 50%;
-                opacity:0;pointer-events:none;"></svg>
+                opacity:0;pointer-events:none;filter:blur(16px);mix-blend-mode:screen;-webkit-mask-image:radial-gradient(closest-side,#000 0,transparent 92%);mask-image:radial-gradient(closest-side,#000 0,transparent 92%);"></svg>
 
     <!-- 8-spoke white-hot twin burst -->
     <svg id="title-burst2" class="clip" data-start="0" data-duration="2" data-track-index="5"
@@ -72,7 +72,7 @@
          data-layout-allow-overflow
          style="position:absolute;left:50%;top:50%;width:1400px;height:1400px;
                 transform:translate(-50%,-50%) rotate(22.5deg) scale(0);transform-origin:50% 50%;
-                opacity:0;pointer-events:none;mix-blend-mode:screen;"></svg>
+                opacity:0;pointer-events:none;mix-blend-mode:screen;filter:blur(13px);-webkit-mask-image:radial-gradient(closest-side,#000 0,transparent 88%);mask-image:radial-gradient(closest-side,#000 0,transparent 88%);"></svg>
 
     <!-- Anamorphic horizontal flare -->
     <div id="title-anamorphic" class="clip" data-start="0.4" data-duration="0.85" data-track-index="6"
@@ -89,12 +89,14 @@
 
       <!-- Logo glow pulse layer (duplicate of headline for added presence) -->
       <div id="title-glow-pulse" data-layout-allow-overflow
-           style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+           style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
                   text-align:center;font-family:'Star Jedi','Times New Roman',serif;
                   color:#FFE81F;opacity:0;transform-origin:50% 50%;pointer-events:none;
                   mix-blend-mode:screen;">
-        <div style="font-size:140px;letter-spacing:0.06em;line-height:1;text-transform:lowercase;
+        <div style="visibility:hidden;font-size:42px;margin-bottom:0.7em;">EPISODE IV</div>
+        <div id="title-glow-text" style="font-size:140px;letter-spacing:0.06em;line-height:1;text-transform:lowercase;
                     filter: drop-shadow(0 0 36px #FFE81F) drop-shadow(0 0 12px #FFD27A);">A NEW HOPE</div>
+        <div style="visibility:hidden;font-family:'Helvetica Neue','Arial',sans-serif;font-size:22px;margin-top:1.4em;">A vibe-demos homage</div>
       </div>
 
       <!-- Main title block -->
@@ -104,10 +106,10 @@
                   font-family:'Star Jedi','Times New Roman',serif;color:#FFE81F;
                   opacity:0;transform-origin:50% 50%;">
         <div style="font-size:42px;letter-spacing:0.32em;margin-bottom:0.7em;text-transform:lowercase;
-                    filter: drop-shadow(0 0 12px #FFE81F) drop-shadow(0 0 4px #FFE81F);">EPISODE IV</div>
+                    filter: drop-shadow(0 0 12px rgba(255,200,30,.6));">EPISODE IV</div>
         <div id="title-headline"
              style="font-size:140px;letter-spacing:0.06em;line-height:1;text-transform:lowercase;
-                    filter: drop-shadow(0 0 24px #FFE81F) drop-shadow(0 0 8px #FFE81F);">A NEW HOPE</div>
+                    filter: drop-shadow(0 0 26px rgba(255,190,30,.55)) drop-shadow(0 0 5px rgba(255,232,31,.5));">A NEW HOPE</div>
         <div id="title-subtitle"
              style="font-family:'Helvetica Neue','Arial',sans-serif;color:#9FE9FF;
                     font-size:22px;letter-spacing:0.4em;margin-top:1.4em;text-transform:uppercase;
@@ -283,7 +285,7 @@
 
         // ---- Cosmic clouds: gentle fade-in + very slow rotation ----
         tl.fromTo("#title-clouds", { opacity: 0 }, { opacity: 0.40, duration: 0.8, ease: "power2.out" }, 0);
-        tl.fromTo("#title-clouds", { rotation: 0 }, { rotation: 360, duration: 2, ease: "none", transformOrigin: "50% 50%" }, 0);
+        tl.fromTo("#title-clouds", { rotation: 0 }, { rotation: 14, duration: 2, ease: "none", transformOrigin: "50% 50%" }, 0);
 
         // ---- Stars fade in + parallax drift ----
         tl.fromTo("#title-stars", { opacity: 0 }, { opacity: 1, duration: 0.6, ease: "power2.out" }, 0);
@@ -324,11 +326,11 @@
 
         // ---- Title rises from below, fades in (camera owns scale) ----
         tl.fromTo("#title-block",
-          { opacity: 0, y: 40 },
+          { opacity: 0, y: 0 },
           { opacity: 1, y: 0, duration: 0.9, ease: "power3.out" }, 0.1);
 
         // ---- Headline subtle scale-in feels regal ----
-        tl.fromTo("#title-headline",
+        tl.fromTo("#title-headline, #title-glow-text",
           { letterSpacing: "0.18em", scale: 0.96, transformOrigin: "50% 50%" },
           { letterSpacing: "0.06em", scale: 1.0, duration: 1.0, ease: "power2.out" }, 0.1);
 
@@ -359,7 +361,7 @@
         // ---- Logo glow pulse (duplicate, scales 1.0 -> 1.04 -> 1.0, opacity yoyo) ----
         tl.fromTo("#title-glow-pulse",
           { opacity: 0, scale: 1.0 },
-          { opacity: 0.55, scale: 1.04, duration: 0.4, ease: "power2.out" }, 0.3);
+          { opacity: 0.45, scale: 1.0, duration: 0.4, ease: "power2.out" }, 0.3);
         tl.to("#title-glow-pulse",
           { opacity: 0.25, scale: 1.0, duration: 0.4, ease: "power2.inOut" }, 0.7);
 

@@ -33,15 +33,13 @@
              posterize the gradient into cel-paint bands matching the project's
              sketchbook visual vocabulary. Zero blue anywhere. -->
         <linearGradient id="sky-band" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%"   stop-color="#3A1B5A"/>
-          <stop offset="24%"  stop-color="#3A1B5A"/>
-          <stop offset="25%"  stop-color="#4D2466"/>
-          <stop offset="44%"  stop-color="#7A3F8C"/>
-          <stop offset="45%"  stop-color="#9A4A88"/>
-          <stop offset="62%"  stop-color="#E55C8A"/>
-          <stop offset="63%"  stop-color="#F07A78"/>
-          <stop offset="80%"  stop-color="#FF9560"/>
-          <stop offset="81%"  stop-color="#FFB347"/>
+          <stop offset="0%"   stop-color="#1E1038"/>
+          <stop offset="16%"  stop-color="#35194F"/>
+          <stop offset="32%"  stop-color="#5E2C6E"/>
+          <stop offset="46%"  stop-color="#9A4580"/>
+          <stop offset="57%"  stop-color="#D55F7C"/>
+          <stop offset="65%"  stop-color="#F58A62"/>
+          <stop offset="71%"  stop-color="#FFB765"/>
           <stop offset="100%" stop-color="#FFC470"/>
         </linearGradient>
         <!-- Faint film-grain banding overlay (warm-only) -->
@@ -104,6 +102,13 @@
                fill="url(#cloud-vermilion)" data-layout-allow-overflow/>
     </svg>
 
+    <!-- High cloud texture, lit from below by the suns -->
+    <svg id="sunset-cirrus" viewBox="0 0 1920 1080" preserveAspectRatio="none"
+         style="position:absolute;inset:0;width:100%;height:100%;z-index:1;mix-blend-mode:screen;opacity:.8;-webkit-mask-image:linear-gradient(#000 0,#000 45%,transparent 66%);mask-image:linear-gradient(#000 0,#000 45%,transparent 66%);">
+      <defs><filter id="cir" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.0016 0.0085" numOctaves="6" seed="12" result="n"/><feColorMatrix in="n" values="0 0 0 0 1  0 0 0 0 0.56  0 0 0 0 0.44  2.3 1.1 0 0 -1.55"/></filter></defs>
+      <rect id="cirrus-rect" x="-60" width="2040" height="760" filter="url(#cir)" opacity="0.6"/>
+    </svg>
+
     <!-- =========================================================
          WIND DUST: 5 thin streaks drifting across the dune line
          ========================================================= -->
@@ -125,7 +130,7 @@
     <svg id="sunset-glows" class="clip" data-start="0" data-duration="8" data-track-index="4"
          viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice"
          data-layout-allow-overflow
-         style="position:absolute;inset:0;width:100%;height:100%;filter:blur(40px);mix-blend-mode:screen;">
+         style="position:absolute;inset:0;width:100%;height:100%;filter:blur(46px);mix-blend-mode:screen;">
       <defs>
         <radialGradient id="halo-a" cx="50%" cy="50%" r="50%">
           <stop offset="0%"  stop-color="#FFE8A8" stop-opacity="0.85"/>
@@ -159,7 +164,7 @@
       </defs>
       <!-- Group anchored at primary sun (cx=900, cy=640). Six spokes
            radiate outward; rotation transform is animated on this group. -->
-      <g id="sunset-corona-spokes" transform="translate(900 640) rotate(0)" filter="blur(8px)">
+      <g id="sunset-corona-at" transform="translate(900 640)"><g id="sunset-corona-spokes" style="filter:blur(14px)" opacity="0.6">
         <!-- Each spoke: tall thin rect drawn from -540..+540 vertically,
              rotated in 60deg increments so they form a 6-spoke star. -->
         <rect x="-22" y="-540" width="44" height="1080" fill="url(#corona-spoke)" transform="rotate(0)"/>
@@ -168,7 +173,7 @@
         <rect x="-22" y="-540" width="44" height="1080" fill="url(#corona-spoke)" transform="rotate(30)"/>
         <rect x="-22" y="-540" width="44" height="1080" fill="url(#corona-spoke)" transform="rotate(90)"/>
         <rect x="-22" y="-540" width="44" height="1080" fill="url(#corona-spoke)" transform="rotate(150)"/>
-      </g>
+      </g></g>
     </svg>
 
     <!-- =========================================================
@@ -181,18 +186,20 @@
       <defs>
         <!-- Primary: cream-yellow cel disc with hard core/halo edge. -->
         <radialGradient id="sun-a" cx="50%" cy="50%" r="50%">
-          <stop offset="0%"   stop-color="#FFE8A8"/>
-          <stop offset="60%"  stop-color="#FFE8A8"/>
-          <stop offset="61%"  stop-color="#FFB347"/>
-          <stop offset="90%"  stop-color="#FFB347" stop-opacity="0.55"/>
+          <stop offset="0%"   stop-color="#FFFBE8"/>
+          <stop offset="54%"  stop-color="#FFEFC0"/>
+          <stop offset="62%"  stop-color="#FFDF98"/>
+          <stop offset="65%"  stop-color="#FFC266" stop-opacity="0.55"/>
+          <stop offset="80%"  stop-color="#FFB347" stop-opacity="0.18"/>
           <stop offset="100%" stop-color="#FFB347" stop-opacity="0"/>
         </radialGradient>
         <!-- Secondary: red-orange cel disc, visibly hotter than primary. -->
         <radialGradient id="sun-b" cx="50%" cy="50%" r="50%">
-          <stop offset="0%"   stop-color="#FF8A4C"/>
-          <stop offset="62%"  stop-color="#FF8A4C"/>
-          <stop offset="63%"  stop-color="#E55C3A"/>
-          <stop offset="90%"  stop-color="#E55C3A" stop-opacity="0.55"/>
+          <stop offset="0%"   stop-color="#FFB070"/>
+          <stop offset="56%"  stop-color="#FF8F52"/>
+          <stop offset="63%"  stop-color="#F8743E"/>
+          <stop offset="66%"  stop-color="#E55C3A" stop-opacity="0.5"/>
+          <stop offset="82%"  stop-color="#E55C3A" stop-opacity="0.15"/>
           <stop offset="100%" stop-color="#E55C3A" stop-opacity="0"/>
         </radialGradient>
       </defs>
@@ -238,6 +245,12 @@
          style="position:absolute;inset:0;width:100%;height:100%;">
       <defs>
         <!-- Atmospheric haze between the back ridge and mid-back ridge. -->
+        <linearGradient id="d1" gradientUnits="userSpaceOnUse" x1="0" y1="735" x2="0" y2="830"><stop offset="0" stop-color="#E9A36C"/><stop offset="1" stop-color="#A9694F"/></linearGradient>
+        <linearGradient id="d2" gradientUnits="userSpaceOnUse" x1="0" y1="765" x2="0" y2="870"><stop offset="0" stop-color="#C97C50"/><stop offset="1" stop-color="#743F35"/></linearGradient>
+        <linearGradient id="d3" gradientUnits="userSpaceOnUse" x1="0" y1="815" x2="0" y2="910"><stop offset="0" stop-color="#984E33"/><stop offset="1" stop-color="#4A2326"/></linearGradient>
+        <linearGradient id="d4" gradientUnits="userSpaceOnUse" x1="0" y1="850" x2="0" y2="950"><stop offset="0" stop-color="#5E2C22"/><stop offset="1" stop-color="#2A1218"/></linearGradient>
+        <linearGradient id="d5" gradientUnits="userSpaceOnUse" x1="0" y1="885" x2="0" y2="1080"><stop offset="0" stop-color="#3A1A18"/><stop offset=".45" stop-color="#1F0D12"/><stop offset="1" stop-color="#0E060A"/></linearGradient>
+        <radialGradient id="sunpath" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(900 742) scale(620 210)"><stop offset="0" stop-color="#FFD488" stop-opacity=".75"/><stop offset=".4" stop-color="#FF9A50" stop-opacity=".28"/><stop offset="1" stop-color="#FF9A50" stop-opacity="0"/></radialGradient>
         <linearGradient id="dune-haze" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%"   stop-color="#FFD27A" stop-opacity="0"/>
           <stop offset="50%"  stop-color="#FFE6C0" stop-opacity="0.28"/>
@@ -247,10 +260,10 @@
 
       <!-- BACK-FAR dune body (warm beige, most distant) -->
       <path d="M0,752 C220,738 380,768 580,762 C780,756 940,732 1180,740 C1420,748 1620,762 1920,756 L1920,1080 L0,1080 Z"
-            fill="#b48464"/>
+            fill="url(#d1)"/>
       <!-- BACK-FAR warm rim -->
       <path d="M0,752 C220,738 380,768 580,762 C780,756 940,732 1180,740 C1420,748 1620,762 1920,756"
-            fill="none" stroke="#FFE6C0" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
+            fill="none" stroke="#FFE6C0" stroke-width="1.2" stroke-linecap="round" opacity="0.51"/>
 
       <!-- ATMOSPHERIC HAZE band between back-far and back -->
       <rect x="0" y="745" width="1920" height="62" fill="url(#dune-haze)" opacity="0.85"
@@ -258,31 +271,33 @@
 
       <!-- BACK dune body (tan) -->
       <path d="M0,790 C220,770 380,810 580,800 C780,790 940,762 1180,772 C1420,782 1620,800 1920,792 L1920,1080 L0,1080 Z"
-            fill="#8a5a44"/>
+            fill="url(#d2)"/>
       <!-- BACK dune warm rim -->
       <path d="M0,790 C220,770 380,810 580,800 C780,790 940,762 1180,772 C1420,782 1620,800 1920,792"
-            fill="none" stroke="#FFB347" stroke-width="2.5" stroke-linecap="round" opacity="0.85"/>
+            fill="none" stroke="#FFB347" stroke-width="1.4" stroke-linecap="round" opacity="0.51"/>
 
       <!-- MID dune body (russet) -->
       <path d="M0,840 C200,818 420,866 660,852 C880,840 1120,810 1360,832 C1580,852 1760,838 1920,842 L1920,1080 L0,1080 Z"
-            fill="#6e3a2a"/>
+            fill="url(#d3)"/>
       <!-- MID dune warm rim -->
       <path d="M0,840 C200,818 420,866 660,852 C880,840 1120,810 1360,832 C1580,852 1760,838 1920,842"
-            fill="none" stroke="#FFB347" stroke-width="2.5" stroke-linecap="round" opacity="0.78"/>
+            fill="none" stroke="#FFB347" stroke-width="1.4" stroke-linecap="round" opacity="0.47"/>
 
       <!-- MID-NEAR dune body (dark sienna) -->
       <path d="M0,872 C220,852 460,898 700,886 C940,876 1140,852 1380,870 C1620,888 1800,876 1920,876 L1920,1080 L0,1080 Z"
-            fill="#3a1a18"/>
+            fill="url(#d4)"/>
       <!-- MID-NEAR warm rim -->
       <path d="M0,872 C220,852 460,898 700,886 C940,876 1140,852 1380,870 C1620,888 1800,876 1920,876"
-            fill="none" stroke="#FFB347" stroke-width="2.5" stroke-linecap="round" opacity="0.70"/>
+            fill="none" stroke="#FFB347" stroke-width="1.4" stroke-linecap="round" opacity="0.42"/>
 
+      <!-- low light raking across the sand under the larger sun -->
+      <rect x="0" y="735" width="1920" height="260" fill="url(#sunpath)" style="mix-blend-mode:screen"/>
       <!-- NEAR dune body (near-black) -->
       <path d="M0,902 C260,872 460,932 720,920 C980,910 1180,880 1420,900 C1660,922 1820,910 1920,910 L1920,1080 L0,1080 Z"
-            fill="#1f0d10"/>
+            fill="url(#d5)"/>
       <!-- NEAR dune warm rim -->
       <path d="M0,902 C260,872 460,932 720,920 C980,910 1180,880 1420,900 C1660,922 1820,910 1920,910"
-            fill="none" stroke="#FFB347" stroke-width="3" stroke-linecap="round" opacity="0.65"/>
+            fill="none" stroke="#FFB347" stroke-width="1.6" stroke-linecap="round" opacity="0.39"/>
       <!-- NEAR dune contour ink (Clone Wars bold silhouette stroke) -->
       <path d="M0,902 C260,872 460,932 720,920 C980,910 1180,880 1420,900 C1660,922 1820,910 1920,910"
             fill="none" stroke="#000000" stroke-width="1.5" stroke-linecap="round" opacity="0.55"/>
@@ -418,11 +433,16 @@
         tl.fromTo("#sunset-dunes",   { opacity: 0 }, { opacity: 1, duration: 0.7, ease: "power2.out" }, 0.4);
         tl.fromTo("#sunset-figure",  { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.9, ease: "power2.out" }, 0.6);
 
+        tl.fromTo("#sunset-cirrus", { autoAlpha: 0 }, { autoAlpha: 0.8, duration: 1, ease: "power2.out" }, 0.1);
+        tl.fromTo("#sunset-cirrus", { scale: 1.05, x: -22 }, { scale: 1.05, x: 22, duration: 8, ease: "none" }, 0);
+        tl.set("#sunset-cirrus", { autoAlpha: 0 }, 7.98);
+
         // ----- Twin sun descent over the full 8s (slow, contemplative).
         // Primary drops from 640 -> 700, secondary 700 -> 740. Suns stay
         // separated and above the horizon (~752) for the duration. -----
         tl.to("#sun-a-disc", { attr: { cy: 700 }, duration: 8, ease: "power1.in" }, 0);
         tl.to("#sun-b-disc", { attr: { cy: 740 }, duration: 8, ease: "power1.in" }, 0);
+        tl.to("#sunset-corona-at", { attr: { transform: "translate(900 700)" }, duration: 8, ease: "power1.in" }, 0);
         tl.to("#sun-glow-a", { attr: { cy: 700 }, duration: 8, ease: "power1.in" }, 0);
         tl.to("#sun-glow-b", { attr: { cy: 740 }, duration: 8, ease: "power1.in" }, 0);
 
@@ -483,8 +503,8 @@
 
         // ----- Sun corona slow rotation over 8s (rotation: 360, ease none) -----
         tl.fromTo("#sunset-corona-spokes",
-          { rotation: 0,   transformOrigin: "900px 640px" },
-          { rotation: 360, transformOrigin: "900px 640px",
+          { rotation: 0, svgOrigin: "0 0" },
+          { rotation: 24, svgOrigin: "0 0",
             duration: 8, ease: "none", overwrite: "auto" }, 0);
 
         // ----- Camera slow push-in (1.0 -> 1.03 over 8s) -----

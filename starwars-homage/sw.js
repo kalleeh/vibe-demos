@@ -1,4 +1,4 @@
-const CACHE = "vibe-starwars-homage-v11";
+const CACHE = "vibe-starwars-homage-v12";
 const SHELL = [
   "./",
   "./index.html",

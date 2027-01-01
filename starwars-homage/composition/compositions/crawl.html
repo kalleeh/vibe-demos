@@ -64,6 +64,16 @@
       </g>
     </svg>
 
+    <!-- Dust clouds: fractal noise, brightest along a diagonal band -->
+    <svg id="crawl-dust"
+         viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice"
+         style="position:absolute;inset:0;width:100%;height:100%;z-index:0;mix-blend-mode:screen;opacity:0.4;
+                -webkit-mask-image:linear-gradient(152deg,transparent 12%,#000 42%,#000 56%,transparent 88%);mask-image:linear-gradient(152deg,transparent 12%,#000 42%,#000 56%,transparent 88%);">
+      <defs><filter id="cd1" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.0026 0.0052" numOctaves="6" seed="7" result="n"/><feColorMatrix in="n" values="0 0 0 0 0.32  0 0 0 0 0.42  0 0 0 0 0.85  2.2 1.2 0 0 -1.62"/></filter><filter id="cd2" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.004 0.009" numOctaves="6" seed="21" result="n"/><feColorMatrix in="n" values="0 0 0 0 0.72  0 0 0 0 0.34  0 0 0 0 0.62  0 2.4 1.2 0 -1.78"/></filter></defs>
+      <rect width="1920" height="1080" filter="url(#cd1)" opacity="0.5"/>
+      <rect width="1920" height="1080" filter="url(#cd2)" opacity="0.38"/>
+    </svg>
+
     <!-- FAR star layer (200 tiny dim stars, slow drift) -->
     <svg id="crawl-stars-far" class="clip" data-start="0" data-duration="14" data-track-index="1"
          data-layout-allow-overflow
@@ -191,7 +201,7 @@
             return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
           };
         }
-        const rnd = mulberry32(0xa11ce);
+        const rnd = mulberry32(0xa11ce), fine = mulberry32(0xd057);
         const ns = "http://www.w3.org/2000/svg";
 
         // ---- FAR layer: 200 tiny dim stars ----
@@ -203,6 +213,17 @@
           c.setAttribute("r", (0.4 + rnd() * 0.6).toFixed(2));
           c.setAttribute("fill", "#B8C4D8");
           c.setAttribute("opacity", (0.20 + rnd() * 0.25).toFixed(2));
+          far.appendChild(c);
+        }
+
+        // Star dust: many faint pinpricks gathered along the same band as the clouds
+        for (let i = 0; i < 1500; i++) {
+          const x = fine() * 2200, spread = (fine() + fine() + fine() - 1.5) * 520;
+          const c = document.createElementNS(ns, "circle");
+          c.setAttribute("cx", x.toFixed(1)); c.setAttribute("cy", (800 - x * 0.27 + spread).toFixed(1));
+          c.setAttribute("r", (0.35 + fine() * 0.5).toFixed(2));
+          c.setAttribute("fill", ["#CFDCFF", "#FFE9D0", "#FFFFFF"][Math.floor(fine() * 3)]);
+          c.setAttribute("opacity", (0.25 + fine() * 0.6).toFixed(2));
           far.appendChild(c);
         }
 
@@ -270,6 +291,9 @@
 
         window.__timelines = window.__timelines || {};
         const tl = gsap.timeline({ paused: true });
+        tl.fromTo("#crawl-dust", { autoAlpha: 0 }, { autoAlpha: 0.4, duration: 1.5, ease: "power1.out" }, 0);
+        tl.fromTo("#crawl-dust", { scale: 1.06, x: 24 }, { scale: 1.06, x: -24, duration: 14, ease: "none" }, 0);
+        tl.set("#crawl-dust", { autoAlpha: 0 }, 13.98);
 
         // ---- 3-layer parallax drift (entrance-only tweens, full 14s) ----
         tl.fromTo("#crawl-stars-far",  { x: 0 }, { x: -30,  duration: 14, ease: "none" }, 0);

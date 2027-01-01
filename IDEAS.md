@@ -205,11 +205,8 @@ Long-form editorial essay on a Swedish concept (lagom, fika, allemansrätten…)
 Items the review/fix pass surfaced but deliberately left for a later session (each needs content, a design call, or a re-render rather than a code fix).
 
 - **kids-bookshelf** — the 0–2 catalog is thin (42 titles, 23 of them 동물, one 공룡). Add real 보드북 titles to `scripts/kids-bookshelf/sources/*.json`; the scorer now prefers exact-age books but can't invent them.
-- **contraption-lab** — `official-11`, `demo-saw-01`, `demo-circuit-01` win with zero parts placed (ball reaches the goal unaided); `demo-mouse-01` wins at 27.3 s of the 30 s limit. Redesign those four; see `contraption-lab/DESIGN.md`.
-- **starwars-homage** — the cue is now audible but is the repo's own synthesized pad. Real music needs a HyperFrames re-render (`npm i` in `composition/`, `npm run render`) with a licensed/original score.
 - **changwon-homes** — basemap tiles are cross-origin and not SW-cached ("offline" = shell + data + markers).
 - **korean-words** — Räkneord icon is 🧮 (Siffror already uses 🔢); confirm with the kids.
-- **kids-bookshelf** — the share hash includes the free-text note (`n=`) so links reproduce exactly; drop it if that feels like a privacy leak.
 - **clinic-admin** — `.demo-strip` "샘플로 시연" CTAs are `display:none !important` under `body.shell-v2` (`styles.css`), so samples only run via the welcome seed or palette; decide whether to restore or remove them. Tab 8 `.ics` SUMMARY still carries staff names (record export, like the XLSX); pseudonymise if wanted. OCR against real Tesseract is untested headless. Dead `.tab-btn` CSS rules remain in `styles.css`.
 - **clinic-admin (after the 2026-09-06 journey rearchitecture)** — `guaranteeDeadlines()` uses a 7-day "expiring" window (KPI copy matches); consent → 자보 hand-off passes Tariff codes only (qty resets to 1, no name mapping onto fee-list items); appeal-draft print window not asserted in e2e; no ESLint config is committed (integrators ran eslint:recommended from the npx cache); the 자보 appeal window uses the 90-day 건보 placeholder at low confidence.
 - **clinic-admin (real-use path, out of PoC scope)** — self-hosted pinned build, LLM 위탁계약 or on-prem model, server-side 접속기록 retention, PocketBase Tier-3 auth for the intake board. Listed honestly in the app's 개인정보 처리 현황 modal.

@@ -17,7 +17,7 @@
       <div id="trench-vp"
            style="position:absolute;left:50%;top:50%;width:240px;height:240px;
                   transform:translate(-50%,-50%);
-                  background:radial-gradient(circle at 50% 50%,
+                  background:radial-gradient(circle closest-side at 50% 50%,
                     #FFFFFF 0%,
                     #FFE9C8 28%,
                     rgba(255,233,200,0) 72%);
@@ -28,9 +28,13 @@
            between scene-root and stage can't break the 3D chain. -->
       <div id="trench-stage"
            data-layout-allow-overflow
-           style="position:absolute;inset:0;perspective:900px;perspective-origin:50% 50%;transform-style:preserve-3d;">
-        <!-- Built dynamically below. -->
+           style="position:absolute;inset:0;perspective:900px;perspective-origin:50% 50%;transform-style:flat;overflow:hidden;">
+        <!-- The moving part: perspective only acts on what is INSIDE the stage. Built below. -->
+        <div id="trench-fly" style="position:absolute;inset:0;transform-style:preserve-3d;"></div>
       </div>
+
+      <!-- Distance haze: the far end of the trench sinks into a dim warm glow -->
+      <div style="position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 620px 400px at 50% 50%,rgba(70,52,40,.95) 0%,rgba(38,32,32,.78) 26%,rgba(16,17,22,.35) 60%,rgba(8,10,14,0) 100%);"></div>
 
       <!-- TIE Fighter pursuit silhouettes — viewer-perspective chase. -->
       <svg id="trench-ties"
@@ -70,11 +74,11 @@
 
         <!-- Primary TIE: center, growing from far -->
         <g id="tie-1" transform="translate(960 540) scale(0.15)" opacity="0">
-          <use href="#tie-shape"/>
+          <use href="#tie-shape" x="-200" y="-120" width="400" height="240"/>
         </g>
         <!-- Secondary TIE: upper-right, smaller -->
         <g id="tie-2" transform="translate(1320 360) scale(0.3)" opacity="0">
-          <use href="#tie-shape"/>
+          <use href="#tie-shape" x="-200" y="-120" width="400" height="240"/>
         </g>
       </svg>
 
@@ -130,8 +134,8 @@
       <svg id="trench-lockflash"
            viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice"
            style="position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:screen;pointer-events:none;">
-        <rect id="trench-lockflash-rect" x="916" y="496" width="88" height="88"
-              fill="#FFFFFF" opacity="0"/>
+        <rect id="trench-lockflash-rect" x="916" y="496" width="88" height="88" rx="44"
+              fill="#FFFFFF" opacity="0" style="filter:blur(10px)"/>
       </svg>
 
       <!-- Laser bolts SVG (4 streaks pulsing toward viewer). Each is layered: cyan halo + red bolt + white core. -->
@@ -165,15 +169,52 @@
           <rect x="-260" y="-4" width="260" height="8"  fill="url(#laser-bolt)" rx="4"/>
           <rect x="-240" y="-1.5" width="240" height="3" fill="url(#laser-core)" rx="1.5"/>
         </g>
-        <g id="laser-3" transform="translate(960 540)">
+        <g id="laser-3" opacity="0" transform="translate(960 540)">
           <rect x="-280" y="-9" width="280" height="18" fill="url(#laser-halo)" rx="9"/>
           <rect x="-260" y="-4" width="260" height="8"  fill="url(#laser-bolt)" rx="4"/>
           <rect x="-240" y="-1.5" width="240" height="3" fill="url(#laser-core)" rx="1.5"/>
         </g>
-        <g id="laser-4" transform="translate(960 540)">
+        <g id="laser-4" opacity="0" transform="translate(960 540)">
           <rect x="-280" y="-9" width="280" height="18" fill="url(#laser-halo)" rx="9"/>
           <rect x="-260" y="-4" width="260" height="8"  fill="url(#laser-bolt)" rx="4"/>
           <rect x="-240" y="-1.5" width="240" height="3" fill="url(#laser-core)" rx="1.5"/>
+        </g>
+      </svg>
+
+      <!-- Cockpit foreground frame (chromatic-shake duplicate behind for hit punctuation) -->
+      <svg id="trench-cockpit-shadow"
+           viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice"
+           style="overflow:visible;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;mix-blend-mode:screen;">
+        <path d="M-40,-40 L1960,-40 L1960,180 L1920,180 L1620,260 L1380,300 L1080,310 L840,300 L540,260 L300,225 L0,180 L-40,180 Z"
+              fill="#FF3030" opacity="0.55"/>
+        <path d="M-40,1120 L-40,920 L0,920 L240,860 L520,830 L820,820 L1100,820 L1380,830 L1660,860 L1960,920 L1960,1120 Z"
+              fill="#FF3030" opacity="0.55"/>
+        <path d="M-40,170 L0,180 L120,235 L120,880 L0,920 L-40,930 Z" fill="#FF3030" opacity="0.55"/>
+        <path d="M1960,170 L1920,180 L1800,235 L1800,880 L1920,920 L1960,930 Z" fill="#FF3030" opacity="0.55"/>
+      </svg>
+
+      <svg id="trench-cockpit"
+           viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice"
+           style="overflow:visible;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;">
+        <defs><linearGradient id="frame-metal" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1080">
+          <stop offset="0" stop-color="#050607"/><stop offset=".2" stop-color="#0d0f12"/><stop offset=".29" stop-color="#23272d"/><stop offset=".3" stop-color="#15181c"/>
+          <stop offset=".74" stop-color="#14171b"/><stop offset=".765" stop-color="#2b2f35"/><stop offset=".8" stop-color="#121417"/><stop offset="1" stop-color="#050607"/></linearGradient></defs>
+        <!-- Top frame — thicker yoke (~180px) for ANH-1977 canopy proportion -->
+        <path d="M-40,-40 L1960,-40 L1960,180 L1920,180 L1620,260 L1380,300 L1080,310 L840,300 L540,260 L300,225 L0,180 L-40,180 Z"
+              fill="url(#frame-metal)"/>
+        <!-- Bottom frame with thrust ring -->
+        <path d="M-40,1120 L-40,920 L0,920 L240,860 L520,830 L820,820 L1100,820 L1380,830 L1660,860 L1960,920 L1960,1120 Z"
+              fill="url(#frame-metal)"/>
+        <!-- Side struts -->
+        <path d="M-40,170 L0,180 L120,235 L120,880 L0,920 L-40,930 Z" fill="url(#frame-metal)"/>
+        <path d="M1960,170 L1920,180 L1800,235 L1800,880 L1920,920 L1960,930 Z" fill="url(#frame-metal)"/>
+
+        <!-- Instrument panel LED dots along the bottom edge (cyan + amber) -->
+        <g>
+          <circle id="led-1" cx="540"  cy="900" r="8" fill="#9FE9FF" opacity="0.9"/>
+          <circle id="led-2" cx="680"  cy="893" r="8" fill="#FFB347" opacity="0.9"/>
+          <circle id="led-3" cx="1240" cy="893" r="8" fill="#9FE9FF" opacity="0.9"/>
+          <circle id="led-4" cx="1380" cy="900" r="8" fill="#FFB347" opacity="0.9"/>
         </g>
       </svg>
 
@@ -184,8 +225,8 @@
         <!-- Soft amber pad behind the central reticle -->
         <defs>
           <radialGradient id="hud-pad-grad" cx="50%" cy="50%" r="50%">
-            <stop offset="0%"  stop-color="#FFFFFF" stop-opacity="0.55"/>
-            <stop offset="40%" stop-color="#FFB347" stop-opacity="0.32"/>
+            <stop offset="0%"  stop-color="#FFE9C8" stop-opacity="0.34"/>
+            <stop offset="34%" stop-color="#FFB347" stop-opacity="0.12"/>
             <stop offset="100%" stop-color="#FFB347" stop-opacity="0"/>
           </radialGradient>
         </defs>
@@ -262,11 +303,11 @@
 
         <!-- Target lock alert: blinks red near the reticle -->
         <g id="hud-lock" opacity="0">
-          <text x="960" y="290" text-anchor="middle"
+          <text x="960" y="246" text-anchor="middle"
                 fill="#FF3030" font-family="monospace" font-size="22"
                 letter-spacing="3" font-weight="bold">TARGET LOCK ACQUIRED</text>
-          <line x1="780" y1="298" x2="900" y2="298" stroke="#FF3030" stroke-width="1.4"/>
-          <line x1="1020" y1="298" x2="1140" y2="298" stroke="#FF3030" stroke-width="1.4"/>
+          <line x1="780" y1="262" x2="900" y2="262" stroke="#FF3030" stroke-width="1.4"/>
+          <line x1="1020" y1="262" x2="1140" y2="262" stroke="#FF3030" stroke-width="1.4"/>
         </g>
 
         <!-- Distance readout: 8 stacked text spans crossfading. Final two = FIRING + 0.0KM red. -->
@@ -282,47 +323,13 @@
         </g>
       </svg>
 
-      <!-- Cockpit foreground frame (chromatic-shake duplicate behind for hit punctuation) -->
-      <svg id="trench-cockpit-shadow"
-           viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice"
-           style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;mix-blend-mode:screen;">
-        <path d="M0,0 L1920,0 L1920,180 L1620,260 L1380,300 L1080,310 L840,300 L540,260 L300,225 L0,180 Z"
-              fill="#FF3030" opacity="0.55"/>
-        <path d="M0,1080 L0,920 L240,860 L520,830 L820,820 L1100,820 L1380,830 L1660,860 L1920,920 L1920,1080 Z"
-              fill="#FF3030" opacity="0.55"/>
-        <path d="M0,180 L120,235 L120,880 L0,920 Z" fill="#FF3030" opacity="0.55"/>
-        <path d="M1920,180 L1800,235 L1800,880 L1920,920 Z" fill="#FF3030" opacity="0.55"/>
-      </svg>
-
-      <svg id="trench-cockpit"
-           viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice"
-           style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;">
-        <!-- Top frame — thicker yoke (~180px) for ANH-1977 canopy proportion -->
-        <path d="M0,0 L1920,0 L1920,180 L1620,260 L1380,300 L1080,310 L840,300 L540,260 L300,225 L0,180 Z"
-              fill="#0a0a0a" opacity="0.95"/>
-        <!-- Bottom frame with thrust ring -->
-        <path d="M0,1080 L0,920 L240,860 L520,830 L820,820 L1100,820 L1380,830 L1660,860 L1920,920 L1920,1080 Z"
-              fill="#0a0a0a" opacity="0.95"/>
-        <!-- Side struts -->
-        <path d="M0,180 L120,235 L120,880 L0,920 Z" fill="#0a0a0a" opacity="0.95"/>
-        <path d="M1920,180 L1800,235 L1800,880 L1920,920 Z" fill="#0a0a0a" opacity="0.95"/>
-
-        <!-- Instrument panel LED dots along the bottom edge (cyan + amber) -->
-        <g>
-          <circle id="led-1" cx="540"  cy="900" r="8" fill="#9FE9FF" opacity="0.9"/>
-          <circle id="led-2" cx="780"  cy="888" r="8" fill="#FFB347" opacity="0.9"/>
-          <circle id="led-3" cx="1140" cy="888" r="8" fill="#9FE9FF" opacity="0.9"/>
-          <circle id="led-4" cx="1380" cy="900" r="8" fill="#FFB347" opacity="0.9"/>
-        </g>
-      </svg>
-
       <!-- Explosion: two-axis anamorphic cross flare per trench/explosion.jpg.
            Hot-white core + vertical spike + horizontal spike + orange-red plume below. -->
 
       <!-- Hot-white core (centered via GSAP xPercent/yPercent in tween) -->
       <div id="trench-bloom-core"
            style="position:absolute;left:50%;top:50%;width:380px;height:380px;
-                  background:radial-gradient(circle at 50% 50%,
+                  background:radial-gradient(circle closest-side at 50% 50%,
                     #FFFFFF 0%,
                     #FFFFFF 18%,
                     #FFE9C8 40%,
@@ -357,7 +364,7 @@
       <!-- Orange-red plume — offset 80px below core via top:calc(...) -->
       <div id="trench-bloom"
            style="position:absolute;left:50%;top:calc(50% + 80px);width:340px;height:340px;
-                  background:radial-gradient(circle at 50% 45%,
+                  background:radial-gradient(circle closest-side at 50% 50%,
                     #FFB347 0%,
                     #FF8A4C 28%,
                     #E55C3A 55%,
@@ -371,18 +378,18 @@
          Two-line cross-fade subtitle, ghosted off-white serif italic against any background.
          Positioned at ~80% from top, above cockpit chrome but below center reticle. -->
     <div id="trench-subtitle" class="clip" data-start="6.0" data-duration="2.5" data-track-index="5"
-         style="position:absolute;left:0;right:0;top:80%;text-align:center;
+         style="position:absolute;left:0;right:0;top:78.2%;height:50px;text-align:center;
                 font-family:'Times New Roman','Georgia',serif;font-style:italic;
                 font-size:38px;color:#E8E4D8;letter-spacing:0.06em;line-height:1.3;
                 text-shadow:0 0 8px rgba(0,0,0,0.85), 0 0 18px rgba(0,0,0,0.65);
                 opacity:0;pointer-events:none;">
-      <div id="trench-subtitle-line1" style="opacity:0;">Use the Force, Luke.</div>
-      <div id="trench-subtitle-line2" style="opacity:0;">Trust your feelings.</div>
+      <div id="trench-subtitle-line1" style="position:absolute;inset:0;opacity:0;">Use the Force, Luke.</div>
+      <div id="trench-subtitle-line2" style="position:absolute;inset:0;opacity:0;">Trust your feelings.</div>
     </div>
 
     <!-- Screen flash overlay (just before transition out) — outside camera so shake doesn't pull it. -->
     <div id="trench-flash" class="clip" data-start="10.6" data-duration="1.4" data-track-index="6"
-         style="position:absolute;inset:0;background:#FFFFFF;opacity:0;mix-blend-mode:screen;pointer-events:none;"></div>
+         style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,#FFFFFF 0%,#FFF0D2 30%,#FFC078 62%,#F0783C 100%);opacity:0;mix-blend-mode:screen;pointer-events:none;"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
     <script>
@@ -401,12 +408,12 @@
         const rndStreak = mulberry32(0xC0FFEE);
 
         // Build trench: stack 26 segments along Z. Each segment has floor+walls+greebles.
-        const stage = document.getElementById("trench-stage");
+        const fly = document.getElementById("trench-fly");
         const SEG_LEN = 220;       // virtual depth per segment
-        const SEG_COUNT = 26;
+        const SEG_COUNT = 72;
 
         // Towers placed at specific segment indices — boxy structures rising from floor.
-        const towerSegs = new Set([4, 9, 14, 19]);
+        const towerSegs = new Set([4, 9, 14, 19, 27, 34, 41, 48, 55, 62, 67]);
 
         for (let i = 0; i < SEG_COUNT; i++) {
           const z = -i * SEG_LEN;
@@ -441,17 +448,17 @@
           lw.style.cssText =
             "position:absolute;left:50%;top:50%;width:" + SEG_LEN + "px;height:1080px;" +
             "transform:translate(-700px,-50%) rotateY(90deg);" +
-            "background:#3B434C;" +
+            "background:linear-gradient(#4A5560,#343C45 45%,#20262D);" +
             "border-right:2px solid #0A0D11;border-left:2px solid #0A0D11;";
 
           const lwTop = document.createElement("div");
           lwTop.style.cssText =
             "position:absolute;left:0;top:0;width:100%;height:36%;" +
-            "background:#4A5560;border-bottom:2px solid #0A0D11;";
+            "background:linear-gradient(#77838F,#4A5560);border-bottom:2px solid #0A0D11;";
           const lwBot = document.createElement("div");
           lwBot.style.cssText =
             "position:absolute;left:0;bottom:0;width:100%;height:32%;" +
-            "background:#11151A;border-top:2px solid #0A0D11;";
+            "background:linear-gradient(#1B2128,#080A0D);border-top:2px solid #0A0D11;";
           lw.appendChild(lwTop);
           lw.appendChild(lwBot);
 
@@ -460,16 +467,16 @@
           rw.style.cssText =
             "position:absolute;left:50%;top:50%;width:" + SEG_LEN + "px;height:1080px;" +
             "transform:translate(700px,-50%) rotateY(-90deg);" +
-            "background:#3B434C;" +
+            "background:linear-gradient(#4A5560,#343C45 45%,#20262D);" +
             "border-right:2px solid #0A0D11;border-left:2px solid #0A0D11;";
           const rwTop = document.createElement("div");
           rwTop.style.cssText =
             "position:absolute;left:0;top:0;width:100%;height:36%;" +
-            "background:#4A5560;border-bottom:2px solid #0A0D11;";
+            "background:linear-gradient(#77838F,#4A5560);border-bottom:2px solid #0A0D11;";
           const rwBot = document.createElement("div");
           rwBot.style.cssText =
             "position:absolute;left:0;bottom:0;width:100%;height:32%;" +
-            "background:#11151A;border-top:2px solid #0A0D11;";
+            "background:linear-gradient(#1B2128,#080A0D);border-top:2px solid #0A0D11;";
           rw.appendChild(rwTop);
           rw.appendChild(rwBot);
 
@@ -614,7 +621,7 @@
           seg.appendChild(floor);
           seg.appendChild(lw);
           seg.appendChild(rw);
-          stage.appendChild(seg);
+          fly.appendChild(seg);
         }
 
         window.__timelines = window.__timelines || {};
@@ -637,10 +644,14 @@
         // segments crossing z>=0 explode to viewport-filling artifacts that read as ghost trails
         // / "trench fills the screen but doesn't clean up." Range -2200 → -100 = 2100px of travel
         // over 11s, plenty of perceived motion at this perspective depth.
-        const totalZ = SEG_LEN * (SEG_COUNT - 6);
-        tl.fromTo("#trench-stage",
-          { z: -totalZ * 0.5 },
-          { z: -100, duration: 11.0, ease: "none" }, 0);
+        // Fly past the segments; each one is switched off just before it crosses the lens.
+        const FLY_FROM = -300, FLY_TO = 10400, FLY_TIME = 11;
+        tl.fromTo("#trench-fly", { z: FLY_FROM }, { z: FLY_TO, duration: FLY_TIME, ease: "none" }, 0);
+        document.querySelectorAll(".trench-seg").forEach(function (seg, i) {
+          const gone = (i * SEG_LEN + 560 - FLY_FROM) / (FLY_TO - FLY_FROM) * FLY_TIME;
+          tl.set(seg, { autoAlpha: 1 }, 0);
+          if (gone < 12) tl.set(seg, { autoAlpha: 0 }, gone);
+        });
 
         // Vanishing-point glow grows brighter as we close — small radius, late peak,
         // capped opacity so trench walls stay readable beneath it.
@@ -669,19 +680,19 @@
 
         // Spinning HUD widgets — full 360 over a longer duration; fewer rev/sec so it doesn't whir.
         tl.fromTo("#hud-widget-tl",
-          { rotation: 0, transformOrigin: "220px 220px" },
-          { rotation: 360, transformOrigin: "220px 220px", duration: 12, ease: "none" }, 0);
+          { rotation: 0, svgOrigin: "220 220" },
+          { rotation: 360, svgOrigin: "220 220", duration: 12, ease: "none" }, 0);
         tl.fromTo("#hud-widget-tr",
-          { rotation: 0, transformOrigin: "1700px 220px" },
-          { rotation: -360, transformOrigin: "1700px 220px", duration: 12, ease: "none" }, 0);
+          { rotation: 0, svgOrigin: "1700 220" },
+          { rotation: -360, svgOrigin: "1700 220", duration: 12, ease: "none" }, 0);
         tl.fromTo("#hud-widget-br",
-          { rotation: 0, transformOrigin: "1700px 860px" },
-          { rotation: 360, transformOrigin: "1700px 860px", duration: 12, ease: "none" }, 0);
+          { rotation: 0, svgOrigin: "1700 860" },
+          { rotation: 360, svgOrigin: "1700 860", duration: 12, ease: "none" }, 0);
 
         // Horizon indicator — gentle sway
         tl.fromTo("#hud-horizon-tilt",
-          { rotation: -6, transformOrigin: "0px 0px" },
-          { rotation: 6, transformOrigin: "0px 0px",
+          { rotation: -6, svgOrigin: "0 0" },
+          { rotation: 6, svgOrigin: "0 0",
             duration: 1.6, ease: "sine.inOut", yoyo: true, repeat: 6 }, 0.4);
 
         // Distance readout — crossfade across the 12s scene, ending FIRING then 0.0KM.
@@ -695,7 +706,7 @@
         // Final 0.0KM — red flash pulse during explosion peak
         tl.fromTo("#dist-8",
           { opacity: 0.4 },
-          { opacity: 1.0, duration: 0.2, ease: "sine.inOut", yoyo: true, repeat: 5 }, 10.5);
+          { opacity: 1.0, duration: 0.2, ease: "sine.inOut", yoyo: true, repeat: 5, immediateRender: false }, 10.5);
 
         // Cockpit foreground subtly bobs
         tl.fromTo("#trench-cockpit",
@@ -714,14 +725,14 @@
         const streakGroup = document.getElementById("trench-streaks-group");
         const SVG_NS = "http://www.w3.org/2000/svg";
         const VPX = 960, VPY = 540;
-        const STREAK_COUNT = 8;
+        const STREAK_COUNT = 22;
         for (let s = 0; s < STREAK_COUNT; s++) {
           // Random angle around 360°, biased away from the cockpit-frame-eaten zones.
           const ang = rndStreak() * Math.PI * 2;
           // Final outward distance from VP — clip to 175-330px so individual lines stay short.
-          const farR = 175 + rndStreak() * 155;
+          const farR = 260 + rndStreak() * 420;
           // Inner start radius — small (near VP) so line "scales" outward visually.
-          const nearR = 30 + rndStreak() * 30;
+          const nearR = farR * (0.55 + rndStreak() * 0.2);
           const x1 = VPX + Math.cos(ang) * nearR;
           const y1 = VPY + Math.sin(ang) * nearR;
           const x2 = VPX + Math.cos(ang) * farR;
@@ -906,7 +917,7 @@
           { opacity: 1, duration: 0.25, ease: "power2.out" }, 9.0);
         tl.fromTo("#hud-lock",
           { opacity: 1 },
-          { opacity: 0.25, duration: 0.18, ease: "sine.inOut", yoyo: true, repeat: 9 }, 9.3);
+          { opacity: 0.25, duration: 0.18, ease: "sine.inOut", yoyo: true, repeat: 9, immediateRender: false }, 9.3);
 
         // ============================================================
         // TORPEDO FIRE (Delta E, t=9.5–10.0) — two small white-hot bolts launch from cockpit
@@ -1018,6 +1029,9 @@
           { opacity: 0.55, duration: 0.4, ease: "sine.inOut", overwrite: "auto" }, 11.55);
         tl.to("#trench-flash",
           { opacity: 0, duration: 0.3, ease: "power2.in", overwrite: "auto" }, 11.7);
+
+        // The blast swallows the trench and the readouts.
+        tl.to(["#trench-stage", "#trench-exhaust", "#trench-hud", "#trench-streaks"], { autoAlpha: 0, duration: 0.14, ease: "none", overwrite: "auto" }, 10.9);
 
         window.__timelines["scene-trench"] = tl;
       })();
