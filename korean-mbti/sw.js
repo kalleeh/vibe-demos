@@ -1,6 +1,6 @@
-const CACHE = "vibe-korean-mbti-v21";
+const CACHE = "vibe-korean-mbti-v22";
 const SHELL = [
-  "./", "./index.html", "./manifest.webmanifest", "./icon.svg",
+  "./", "./index.html", "./readings.js", "./manifest.webmanifest", "./icon.svg",
   // Portraits (women set, the default) so the first results render instantly
   // offline. Other types + the men set are picked up by the runtime cache on
   // first view.

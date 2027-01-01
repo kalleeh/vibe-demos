@@ -493,6 +493,7 @@ header.top {
 .type-portrait {
   display: block;
   width: 100%;
+  height: auto;
   aspect-ratio: 16 / 10;
   object-fit: cover;
   object-position: center 32%;
@@ -537,8 +538,6 @@ header.top {
   padding: 30px 30px 32px;
   position: relative;
 }
-/* 도감 detail hero has no .type-hero-text wrapper — give it its own small padding */
-.type-hero.gallery-hero { padding: 22px 26px 20px; }
 .type-hero .code {
   font-family: "Cormorant Garamond", "Georgia", serif;
   font-weight: 300;
@@ -636,18 +635,6 @@ header.top {
   font-family: "JetBrains Mono", monospace;
   font-size: 11px;
   color: rgba(31, 38, 32, 0.5);
-}
-.axis-borderline {
-  font-family: "JetBrains Mono", monospace;
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--accent);
-  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
-  border-radius: 2px;
-  padding: 2px 6px;
-  margin-right: 8px;
-  vertical-align: middle;
 }
 .axis-track {
   height: 4px;
@@ -752,15 +739,13 @@ header.top {
   line-height: 1.75;
   color: rgba(31, 38, 32, 0.88);
 }
-.reading .vibes {
+.vibes {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
 }
-.reading .vibe {
+.vibe {
   font-family: "JetBrains Mono", monospace;
   font-size: 11px;
   letter-spacing: 0.08em;
@@ -769,27 +754,42 @@ header.top {
   color: var(--celadon-d);
   border-radius: 2px;
 }
-.reading .secondary {
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
-  font-size: 13.5px;
-  color: rgba(31, 38, 32, 0.65);
-  line-height: 1.6;
-}
-.reading .secondary strong {
-  color: var(--ink);
-  font-family: "JetBrains Mono", monospace;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  margin-right: 4px;
-}
+.reading dl { display: grid; gap: 20px; }
+.reading dt { font-family: "Noto Serif KR", serif; font-weight: 600; font-size: 15px; color: var(--accent-2); margin-bottom: 4px; }
+.reading dd { font-size: 15.5px; line-height: 1.75; color: rgba(31, 38, 32, 0.88); word-break: keep-all; overflow-wrap: anywhere; }
+.reading p.reading-note { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); font-family: inherit; font-size: 13px; color: rgba(31, 38, 32, 0.65); }
+@media (min-width: 760px) { .reading dl { grid-template-columns: 1fr 1fr; gap: 24px 32px; } }
+.near { display: flex; align-items: center; justify-content: space-between; gap: 14px 20px; flex-wrap: wrap; padding: 16px 20px; margin-bottom: 18px; border: 1px dashed var(--line-strong); border-radius: 4px; }
+.near > span { flex: 1 1 240px; }
+.near-h { display: block; font-family: "Noto Serif KR", serif; font-size: 16px; }
+.near-h strong { color: var(--accent-2); }
+.near-why { display: block; margin-top: 2px; font-size: 13.5px; color: rgba(31, 38, 32, 0.68); }
+.near .btn { padding: 10px 16px; font-size: 13px; }
+.axis-clarity { margin-right: 8px; color: var(--accent-2); }
+.axis-clarity.close { color: var(--accent); }
+.extra-note { margin-bottom: 14px; padding: 10px 14px; background: rgba(107, 148, 130, 0.12); border-radius: 4px; font-size: 14px; color: var(--celadon-d); }
+.about-test { margin-top: 20px; font-size: 13.5px; }
+.about-test summary, .invite summary { cursor: pointer; color: var(--celadon-d); padding: 6px 0; }
+.about-test p { margin: 8px 0 0; font-size: 13px; }
+.invite { position: relative; margin-bottom: 16px; padding: 18px 48px 14px 20px; border: 1px solid var(--accent-2); border-radius: 4px; background: rgba(107, 148, 130, 0.1); }
+.invite[hidden] { display: none; }
+.invite-h { font-family: "Noto Serif KR", serif; font-size: 18px; }
+.invite-h em { font-style: normal; font-weight: 600; color: var(--accent); }
+.invite p { font-size: 14px; margin: 4px 0 6px; color: rgba(31, 38, 32, 0.72); }
+.invite-x { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; background: none; border: none; font-size: 20px; color: rgba(31, 38, 32, 0.6); cursor: pointer; }
+.invite-types { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; margin: 6px -28px 6px 0; }
+.invite-types button { min-height: 44px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--paper); color: var(--ink); font: 500 13px "JetBrains Mono", monospace; cursor: pointer; }
 
 .result-actions {
   display: flex;
   gap: 12px;
   flex-wrap: wrap;
-  margin-top: 22px;
+  margin: 0 0 22px;
+}
+@media (min-width: 760px) {
+  .type-hero { display: grid; grid-template-columns: 1fr 44%; }
+  .type-hero-text { align-self: center; }
+  .type-hero .type-portrait { height: 100%; min-height: 340px; aspect-ratio: 1; border-bottom: none; }
 }
 
 /* ---------- social proof (live type distribution) ---------- */
@@ -1148,13 +1148,6 @@ header.top {
   margin-bottom: 14px;
 }
 .gallery-back:hover { color: var(--accent); }
-.gallery-oneliner {
-  font-family: "Noto Serif KR", serif;
-  font-size: 15px;
-  line-height: 1.6;
-  color: var(--ink);
-  margin: 4px 0 12px;
-}
 .gallery-note {
   font-family: "Noto Serif KR", serif;
   font-style: italic;
@@ -1249,7 +1242,7 @@ header.top {
 }
 
 /* ---------- 궁합 / compatibility ---------- */
-.compat-wrap { margin-top: 18px; }
+.compat-wrap { margin-bottom: 22px; }
 .compat-wrap[hidden] { display: none; }
 .compat-picker, .compat-card {
   background: rgba(31, 38, 32, 0.04);
@@ -1434,45 +1427,6 @@ header.top {
   .compat-chip { transition: none; }
 }
 
-/* ---------- one-time mobile first-run hint ---------- */
-.first-hint {
-  display: none;
-  align-items: flex-start;
-  gap: 12px;
-  margin-bottom: 14px;
-  padding: 12px 12px 12px 14px;
-  border: 1px solid color-mix(in srgb, var(--accent-2) 40%, var(--line));
-  border-left: 3px solid var(--accent-2);
-  border-radius: 4px;
-  background: rgba(107, 148, 130, 0.08);
-  animation: fadeUp 0.36s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.first-hint-text {
-  flex: 1;
-  font-family: "Noto Serif KR", serif;
-  font-size: 14px;
-  line-height: 1.55;
-  color: var(--ink);
-}
-.first-hint-text em { font-style: normal; color: var(--accent-2); font-weight: 600; }
-.first-hint-x {
-  background: none;
-  border: none;
-  color: rgba(31, 38, 32, 0.55);
-  font-size: 20px;
-  line-height: 1;
-  padding: 0 4px;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-.first-hint-x:hover { color: var(--ink); }
-@media (max-width: 600px) {
-  .first-hint:not([hidden]) { display: flex; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .first-hint { animation: none; }
-}
-
 /* footer */
 footer.bottom {
   margin-top: 60px;
@@ -1491,7 +1445,26 @@ footer.bottom {
 
 @media (max-width: 580px) {
   .shell { padding: 22px 18px 0; }
-  header.top { flex-direction: column; gap: 14px; }
+  header.top { flex-wrap: wrap; align-items: center; gap: 10px 14px; padding-bottom: 12px; margin-bottom: 8px; }
+  .brand { flex: 1 1 100%; }
+  .brand .eyebrow, .brand .sub { display: none; }
+  .tabs { margin-bottom: 18px; }
+  .tab { padding: 10px 8px; }
+  .intro-card { padding: 22px 18px; }
+  .length-card { display: grid; grid-template-columns: 62px 1fr auto; align-items: center; gap: 0 12px; padding: 16px; }
+  .length-card .length-num { grid-row: 1 / 3; font-size: 46px; margin: 0; }
+  .length-card .length-label { grid-column: 2; }
+  .length-card .length-meta { grid-column: 3; grid-row: 1; }
+  .length-card .length-desc { grid-column: 2 / 4; margin-top: 2px; }
+  .length-card .length-cta { display: none; }
+  .type-hero-text { padding: 20px 20px 18px 24px; }
+  .type-hero .code { font-size: 64px; }
+  .type-hero .nickname { margin-top: 8px; font-size: 20px; }
+  .type-hero .one-liner { margin-top: 6px; }
+  .type-hero .type-portrait { border-bottom: none; aspect-ratio: 1; }
+  .type-hero .nickname, .type-hero .one-liner, .invite-h, .near-why, .intro-card p, .length-desc, .qprompt, .qchoice { word-break: keep-all; overflow-wrap: anywhere; }
+  .result-actions .card-btn { flex: 1 1 100%; }
+  .result-actions .btn { flex: 1 1 auto; }
   .qchoice { padding: 18px 16px; font-size: 15px; }
   .axes, .reading { padding: 20px 20px; }
 }
@@ -1522,8 +1495,8 @@ footer.bottom {
 
 <div class="tabs" role="tablist">
   <button class="tab active" data-mode="test" role="tab" id="tab-test" aria-selected="true" aria-controls="panel-test">
-    <span data-i18n="tabTest">빠른 테스트</span>
-    <span class="meta" data-i18n="tabTestMeta">28 · 93문항 · 두 가지 길이</span>
+    <span data-i18n="tabTest">테스트</span>
+    <span class="meta" data-i18n="tabTestMeta">28 · 93문항</span>
   </button>
   <button class="tab" data-mode="gallery" role="tab" id="tab-gallery" aria-selected="false" aria-controls="panel-gallery">
     <span data-i18n="tabGallery">16유형 도감</span>
@@ -1535,32 +1508,23 @@ footer.bottom {
 <section class="panel active" id="panel-test" role="tabpanel" aria-labelledby="tab-test">
 
   <div id="test-intro">
-    <div class="first-hint" id="first-hint" hidden>
-      <span class="first-hint-text" data-i18n-html="hintFirstHTML">28문항이면 <em>3분</em>이면 충분해요</span>
-      <button type="button" class="first-hint-x" data-action="hint-dismiss" aria-label="닫기" data-i18n-attr="aria-label:hintDismiss">×</button>
-    </div>
+    <div class="invite" id="invite" hidden></div>
     <div class="intro-card">
-      <h2 data-i18n="introH">두 가지 길이로 풀 수 있어요</h2>
-      <p data-i18n-html="introP1">각 축(외향·내향, 감각·직관, 사고·감정, 판단·인식)을 강제선택으로 측정합니다.
-      한국 MBTI 문화의 별명도 결과에 함께 나옵니다 — 잔망 루피, 곰돌이 푸, 인싸 끝판왕 같은 톤.</p>
-      <p data-i18n-html="introP2">본 검사는 어세스타 정식 검사(Form M·Form Q)가 <em>아닙니다</em>.
-      실제 검사의 문항 분포와 20개 하위 결(facet) 구조를 참고해 만든 자체 한국어판 간이 검사입니다.
-      진짜 정식 진단은 어세스타에서 받으세요.</p>
-      <p class="intro-foot" data-i18n-html="introFoot">하위 결(facet) 명칭은 어세스타 Step II <em>20개 facet</em> 관행을 따랐지만
-      판본·시기에 따라 명칭이 다르게 표기될 수 있습니다.</p>
+      <h2 data-i18n="introH">나는 어떤 결의 사람일까</h2>
+      <p data-i18n="introP1">둘 중 더 나다운 쪽을 고르세요. 결과에는 유형 별명과 자세한 읽을거리가 함께 나와요.</p>
       <div class="length-picker">
         <button class="length-card" data-length="quick">
           <div class="length-num">28</div>
-          <div class="length-label" data-i18n="lenQuickLabel">빠른 인상</div>
-          <div class="length-meta" data-i18n="lenQuickMeta">~3분 · 7문항/축</div>
-          <div class="length-desc" data-i18n="lenQuickDesc">각 축의 5가지 결을 한 번씩 짚는 빠른 검사. 친구와 비교하기 좋아요.</div>
+          <div class="length-label" data-i18n="lenQuickLabel">빠른 테스트</div>
+          <div class="length-meta" data-i18n="lenQuickMeta">약 3분</div>
+          <div class="length-desc" data-i18n="lenQuickDesc">비슷하게 나온 부분만 몇 문항 더 물어봐요.</div>
           <div class="length-cta" data-i18n="lenQuickCta">시작 →</div>
         </button>
         <button class="length-card" data-length="full">
           <div class="length-num">93</div>
-          <div class="length-label" data-i18n="lenFullLabel">정밀 · Form M 길이</div>
-          <div class="length-meta" data-i18n="lenFullMeta">~15분 · 21·26·24·22 분포</div>
-          <div class="length-desc" data-i18n="lenFullDesc">실제 Form M에 가까운 문항 수와 분포. 결과는 20개 하위 결까지.</div>
+          <div class="length-label" data-i18n="lenFullLabel">자세한 테스트</div>
+          <div class="length-meta" data-i18n="lenFullMeta">약 15분</div>
+          <div class="length-desc" data-i18n="lenFullDesc">20가지 세부 성향까지 보여 드려요.</div>
           <div class="length-cta" data-i18n="lenFullCta">시작 →</div>
         </button>
       </div>
@@ -1571,13 +1535,18 @@ footer.bottom {
           <button class="btn secondary" type="button" data-action="discard" data-i18n="resumeDiscard">지우기</button>
         </span>
       </div>
+      <details class="about-test">
+        <summary data-i18n="aboutH">이 테스트에 대해</summary>
+        <p data-i18n-html="introP2"></p>
+        <p data-i18n-html="introFoot"></p>
+      </details>
     </div>
   </div>
 
   <div id="test-running" style="display:none">
     <div class="progress-row">
       <span id="q-counter" aria-live="polite">01 / 28</span>
-      <span id="q-axis">E · I</span>
+      <span id="q-axis"></span>
     </div>
     <div class="progress-bar">
       <div class="progress-fill" id="q-fill"></div>
@@ -1605,6 +1574,7 @@ footer.bottom {
 <!-- ============================================================
      DATA: questions, types
      ============================================================ -->
+<script src="readings.js"></script>
 <script>
 "use strict";
 
@@ -1630,34 +1600,38 @@ const STR = {
     titleHTML: "MBTI · 성격의 <em>결</em>",
     sub: "짧은 검사로 16유형을 읽고, 내 결을 들여다보는 시간.",
     backLink: "← 인덱스",
-    tabTest: "빠른 테스트", tabTestMeta: "28 · 93문항 · 두 가지 길이",
+    tabTest: "테스트", tabTestMeta: "28 · 93문항",
     tabGallery: "16유형 도감", tabGalleryMeta: "16유형 · 초상 도감",
-    introH: "두 가지 길이로 풀 수 있어요",
-    introP1: "각 축(외향·내향, 감각·직관, 사고·감정, 판단·인식)을 강제선택으로 측정합니다. 한국 MBTI 문화의 별명도 결과에 함께 나옵니다 — 잔망 루피, 곰돌이 푸, 인싸 끝판왕 같은 톤.",
+    introH: "나는 어떤 결의 사람일까",
+    introP1: "둘 중 더 나다운 쪽을 고르세요. 결과에는 유형 별명과 자세한 읽을거리가 함께 나와요.",
     introP2: "본 검사는 어세스타 정식 검사(Form M·Form Q)가 <em>아닙니다</em>. 실제 검사의 문항 분포와 20개 하위 결(facet) 구조를 참고해 만든 자체 한국어판 간이 검사입니다. 진짜 정식 진단은 어세스타에서 받으세요.",
     introFoot: "하위 결(facet) 명칭은 어세스타 Step II <em>20개 facet</em> 관행을 따랐지만 판본·시기에 따라 명칭이 다르게 표기될 수 있습니다.",
-    lenQuickDesc: "각 축의 5가지 결을 한 번씩 짚는 빠른 검사. 친구와 비교하기 좋아요.",
-    lenFullDesc: "실제 Form M에 가까운 문항 수와 분포. 결과는 20개 하위 결까지.",
+    lenQuickDesc: "비슷하게 나온 부분만 몇 문항 더 물어봐요.",
+    lenFullDesc: "20가지 세부 성향까지 보여 드려요.",
     // 궁합
     compatBtn: "궁합 보기", compatHeading: "우리 궁합", compatClose: "닫기", compatChange: "다른 유형 고르기",
     compatPickSubHTML: "내 결은 <em>{ME}</em> — 상대의 유형을 고르면 두 결이 어디서 맞고 어디서 부딪히는지 읽어드려요.",
     compatScoreLabel: "결 맞음", compatClicks: "잘 맞는 결", compatGrinds: "부딪히는 결", compatTipLabel: "함께 할 때 팁",
     compatShare: "우리 궁합 카드", compatLink: "링크 복사", compatLinkDone: "복사됨 ✓",
     compatNote: "궁합은 두 유형의 인지 기능 스택이 어떻게 맞물리는지 읽은 결이에요 — 운명이 아니라 서로를 이해하는 실마리.",
-    // 첫 방문 힌트 (모바일)
-    hintFirstHTML: "28문항이면 <em>3분</em>이면 충분해요", hintDismiss: "닫기",
+    aboutH: "이 테스트에 대해",
+    extraLabel: "한 번 더 확인", extraNote: "거의 반반으로 나온 부분이 있어요. 몇 문항만 더 볼게요.",
+    clClear: "뚜렷함", clMild: "조금 기움", clClose: "거의 반반",
+    nearHTML: "<strong>{T}</strong>에도 아주 가까워요", nearWhy: "{L} 쪽과 거의 반반이라, 이 유형의 설명도 나와 맞을 수 있어요.", nearBtn: "{T} 읽어 보기 →",
+    rdS: "강점", rdB: "놓치기 쉬운 것", rdW: "일할 때", rdR: "우정과 연애", rdX: "지쳤을 때", rdG: "이 유형과 잘 지내려면",
+    inviteBtn: "친구와 비교하기", inviteCopied: "링크 복사됨 ✓", inviteText: "나는 {T}야. 너도 테스트하고 우리 궁합을 확인해 봐!",
+    inviteHTML: "<em>{T}</em>인 친구가 궁합을 보고 싶어 해요", inviteSub: "테스트를 마치면 우리 궁합이 바로 나와요.", inviteKnow: "내 유형을 이미 알아요", inviteClose: "닫기",
     resumeText: "진행 중인 검사가 있어요", resumeBtn: "이어서 하기 →", resumeDiscard: "지우기",
-    borderline: "경계",
-    lengthNoteFull: "{N}문항 정밀 검사 — 4축과 20개 하위 결을 함께 봅니다.",
-    lengthNoteQuick: "{N}문항 빠른 검사 — 인상 위주의 결과입니다. 더 정밀한 결은 93문항 검사에서.",
+    lengthNoteFull: "{N}문항 기준 결과예요. 아래 축마다 세부 성향도 볼 수 있어요.",
+    lengthNoteQuick: "{N}문항 기준 결과예요. 더 자세히 알고 싶다면 93문항 테스트를 풀어 보세요.",
     docTitle: "MBTI · 성격의 결 — Korean MBTI Read",
-    lenQuickLabel: "빠른 인상", lenQuickMeta: "~3분 · 7문항/축", lenQuickCta: "시작 →",
-    lenFullLabel: "정밀 · Form M 길이", lenFullMeta: "~15분 · 21·26·24·22 분포", lenFullCta: "시작 →",
+    lenQuickLabel: "빠른 테스트", lenQuickMeta: "약 3분", lenQuickCta: "시작 →",
+    lenFullLabel: "자세한 테스트", lenFullMeta: "약 15분", lenFullCta: "시작 →",
     footerTag: "MBTI는 가벼운 자기 이해 도구. 진단 아님.",
     galleryIntro: "열여섯 결을 한눈에. 카드를 누르면 그 유형의 결이 펼쳐집니다.",
     galleryBack: "← 도감",
     galleryNoteHTML: "4축 막대는 '내' 검사 결과에서만 나타나요 — 여기선 유형 고유의 결만 봅니다. ",
-    galleryNoteLink: "내 축이 궁금하다면 → 빠른 테스트",
+    galleryNoteLink: "내 축이 궁금하다면 → 테스트",
     axesHeading: "4 축 분석",
     axesSubHTML: "유형을 이루는 <em>네 글자</em> — 각 축에서 어느 쪽에 섰는지와 그 확신도.",
     readingHeading: "읽어드린 결",
@@ -1675,39 +1649,44 @@ const STR = {
     saveCardBtn: "결과 카드 저장", cardSaving: "그리는 중…", cardSaved: "저장됨 ✓", cardShared: "공유됨 ✓", cardFailed: "저장 실패",
     navBack: "← 이전", navNext: "다음 →", navSeeResult: "결과 보기 →",
     restartTest: "다시 풀기",
-    secondaryLabel: "2순위",
-    pillFull: "93-Q FORM-M LENGTH", pillQuick: "28-Q QUICK"
+    secondaryLabel: "가까운 유형",
+    pillFull: "자세한 테스트 · {N}문항", pillQuick: "빠른 테스트 · {N}문항"
   },
   en: {
     titleHTML: "MBTI · the <em>grain</em> of you",
     sub: "A short test reads your 16-type grain — a moment to look inward.",
     backLink: "← Index",
-    tabTest: "Quick Test", tabTestMeta: "28 · 93 items · two lengths",
+    tabTest: "Test", tabTestMeta: "28 · 93 items",
     tabGallery: "16 Types", tabGalleryMeta: "16 types · portrait index",
-    introH: "Two lengths to choose from",
-    introP1: "Each axis (Extraversion/Introversion, Sensing/Intuition, Thinking/Feeling, Judging/Perceiving) is measured by forced choice. Your result comes with a Korean MBTI-culture nickname too - in the spirit of Loopy, Pooh Bear, life-of-the-party.",
+    introH: "What is the grain of you?",
+    introP1: "Pick whichever sounds more like you. Your result comes with a nickname and a proper reading.",
     introP2: "This is <em>not</em> the official Assesta test (Form M / Form Q). It's a homemade Korean-style short test built by referencing the real test's item distribution and 20-facet structure. For a real diagnosis, see Assesta.",
     introFoot: "Facet names follow the Assesta Step II <em>20-facet</em> convention, but naming may vary by edition and era.",
-    lenQuickDesc: "A quick test that touches each axis's five facets once. Great for comparing with friends.",
-    lenFullDesc: "Item count and distribution close to the real Form M. Results go all the way to the 20 facets.",
+    lenQuickDesc: "Asks a few more only where you come out nearly even.",
+    lenFullDesc: "Goes down to 20 finer traits.",
     compatBtn: "Compatibility", compatHeading: "Our pairing", compatClose: "Close", compatChange: "Pick another type",
     compatPickSubHTML: "Your grain is <em>{ME}</em> — pick the other type and we'll read where the two click and where they grind.",
     compatScoreLabel: "grain match", compatClicks: "Where it clicks", compatGrinds: "Where it grinds", compatTipLabel: "Tip for the two of you",
     compatShare: "Save pair card", compatLink: "Copy link", compatLinkDone: "Copied ✓",
     compatNote: "This pairing is read from how the two cognitive-function stacks interlock — not destiny, just a thread for understanding each other.",
-    hintFirstHTML: "28 questions take just <em>3 minutes</em>", hintDismiss: "Close",
+    aboutH: "About this test",
+    extraLabel: "Double-checking", extraNote: "Part of your result is nearly even. Just a few more questions.",
+    clClear: "clear", clMild: "leaning", clClose: "nearly even",
+    nearHTML: "Very close to <strong>{T}</strong> too", nearWhy: "You are nearly even with the {L} side, so this type's description may fit you as well.", nearBtn: "Read {T} →",
+    rdS: "Strengths", rdB: "Easy to miss", rdW: "At work", rdR: "Friendship and love", rdX: "When worn out", rdG: "Getting along with this type",
+    inviteBtn: "Compare with a friend", inviteCopied: "Link copied ✓", inviteText: "I'm {T}. Take the test and see how we match!",
+    inviteHTML: "Your friend, <em>{T}</em>, wants to see how you match", inviteSub: "Finish the test and your pairing appears right away.", inviteKnow: "I already know my type", inviteClose: "Close",
     resumeText: "You have a test in progress", resumeBtn: "Continue →", resumeDiscard: "Discard",
-    borderline: "Borderline",
-    lengthNoteFull: "{N}-item precise test — 4 axes plus all 20 facets.",
-    lengthNoteQuick: "{N}-item quick test — an impression-level result. For finer grain, try the 93-item test.",
+    lengthNoteFull: "Based on {N} questions. Each scale below also shows its finer traits.",
+    lengthNoteQuick: "Based on {N} questions. For more detail, try the 93-question test.",
     docTitle: "MBTI · the grain of you — Korean MBTI Read",
-    lenQuickLabel: "Quick impression", lenQuickMeta: "~3 min · 7 items/axis", lenQuickCta: "Start →",
-    lenFullLabel: "Precise · Form M length", lenFullMeta: "~15 min · 21·26·24·22 split", lenFullCta: "Start →",
+    lenQuickLabel: "Quick test", lenQuickMeta: "About 3 min", lenQuickCta: "Start →",
+    lenFullLabel: "Detailed test", lenFullMeta: "About 15 min", lenFullCta: "Start →",
     footerTag: "MBTI is a light self-understanding tool. Not a diagnosis.",
     galleryIntro: "All sixteen at a glance. Tap a card to open that type's grain.",
     galleryBack: "← Types",
     galleryNoteHTML: "The 4-axis bars only appear for 'your' test result — here you see the type's own grain. ",
-    galleryNoteLink: "Curious about your axes? → Quick Test",
+    galleryNoteLink: "Curious about your axes? → Take the test",
     axesHeading: "4-Axis Analysis",
     axesSubHTML: "The <em>four letters</em> that form your type — which side of each axis, and how sure.",
     readingHeading: "Your reading",
@@ -1725,8 +1704,8 @@ const STR = {
     saveCardBtn: "Save result card", cardSaving: "Drawing…", cardSaved: "Saved ✓", cardShared: "Shared ✓", cardFailed: "Save failed",
     navBack: "← Back", navNext: "Next →", navSeeResult: "See result →",
     restartTest: "Retake",
-    secondaryLabel: "Runner-up",
-    pillFull: "93-Q FORM-M LENGTH", pillQuick: "28-Q QUICK"
+    secondaryLabel: "Close neighbour",
+    pillFull: "Detailed · {N} questions", pillQuick: "Quick · {N} questions"
   }
 };
 
@@ -2075,7 +2054,50 @@ const QUESTIONS_FULL = [
 
 const QUESTIONS_QUICK = QUESTIONS_FULL.filter(q => q.quick);
 // Active question list — set by the length picker on test start.
-let QUESTIONS = QUESTIONS_QUICK;
+let QUESTIONS = [];
+// A run is a list of { id, flip, extra }: id = index in QUESTIONS_FULL, flip = show the b answer on top, extra = a
+// tie-break question. Answers stay logical ("a" = the E/S/T/J side) whatever the screen order.
+QUESTIONS_FULL.forEach((q, i) => { q.id = i; });
+const AXES = ["EI", "SN", "TF", "JP"];
+const shuffled = (arr) => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function arrange(pool, extra) {
+  // Half of each scale's questions are flipped, so always tapping the top answer says nothing about you.
+  const left = {};
+  for (const ax of AXES) {
+    const qs = shuffled(pool.filter(q => q.axis === ax)), odd = Math.random() < 0.5 ? 1 : 0;
+    left[ax] = shuffled(qs.map((q, i) => ({ ...q, flip: (i + odd) % 2 === 1, extra: !!extra })));
+  }
+  const out = [];
+  let last = "";
+  for (let n = pool.length; n > 0; n--) { // never the same scale twice in a row while another one is left
+    const open = shuffled(AXES.filter(ax => left[ax].length && ax !== last)).sort((a, b) => left[b].length - left[a].length);
+    last = open[0] || last;
+    out.push(left[last].pop());
+  }
+  return out;
+}
+const packRun = () => QUESTIONS.map(q => [q.id, q.flip ? 1 : 0, q.extra ? 1 : 0]);
+const unpackRun = (order) => order.map(([id, flip, extra]) => ({ ...QUESTIONS_FULL[id], flip: !!flip, extra: !!extra }));
+// Quick test only: a scale that ends 4–3 gets two more questions from the long test. Returns how many were added.
+function addTieBreakers() {
+  if (state.testLength !== "quick") return 0;
+  const used = new Set(QUESTIONS.map(q => q.id)), add = [];
+  for (const ax of AXES) {
+    const idx = QUESTIONS.map((q, i) => i).filter(i => QUESTIONS[i].axis === ax);
+    if (idx.some(i => QUESTIONS[i].extra)) continue;
+    const a = idx.filter(i => state.answers[i] === "a").length;
+    if (Math.abs(a - (idx.length - a)) === 1) add.push(...shuffled(QUESTIONS_FULL.filter(q => q.axis === ax && !used.has(q.id))).slice(0, 2));
+  }
+  if (!add.length) return 0;
+  QUESTIONS = [...QUESTIONS, ...arrange(add, true)];
+  state.answers.push(...add.map(() => null));
+  return add.length;
+}
+function finishTest() {
+  const firstExtra = QUESTIONS.length;
+  if (addTieBreakers()) goToQuestion(firstExtra);
+  else showResult();
+}
 
 const AXIS_LABELS = {
   EI: { left: "E · 외향", right: "I · 내향" },
@@ -2095,97 +2117,97 @@ const TYPES = {
   INTJ: { nickname: "전략가 · 마스터플랜의 사람",
           one_liner: "머릿속에 5년 뒤까지 그려놓고 살아간다. 침착·치밀·독립적.",
           vibes: ["계획충", "혼자가 편한", "장기 사고"],
-          nickname_en: "INTJ · The Architect",
+          nickname_en: "The Architect",
           one_liner_en: "Already mapping five years ahead in their mind. Calm, meticulous, independent.",
           vibes_en: ["master planner", "happy solo", "long-game thinker"] },
   INTP: { nickname: "논리술사 · 호기심 많은 공돌이형",
           one_liner: "왜? 라는 질문이 멈추질 않는다. 분석은 즐거움, 잡담은 피로.",
           vibes: ["호기심", "분석러", "사색가"],
-          nickname_en: "INTP · The Logician",
+          nickname_en: "The Logician",
           one_liner_en: "The 'why?' never stops. Analysis is joy, small talk is fatigue.",
           vibes_en: ["endlessly curious", "analytical mind", "deep thinker"] },
   ENTJ: { nickname: "통솔자 · 추진력의 끝판왕",
           one_liner: "목표가 보이면 바로 움직인다. 비효율을 견디지 못하는 행동파.",
           vibes: ["추진력", "리더십", "효율 우선"],
-          nickname_en: "ENTJ · The Commander",
+          nickname_en: "The Commander",
           one_liner_en: "Spots the goal and moves instantly. Can't tolerate inefficiency.",
           vibes_en: ["unstoppable drive", "natural leader", "efficiency first"] },
   ENTP: { nickname: "변론가 · 토론광·아이디어 뱅크",
           one_liner: "반대 의견부터 던지고 본다. 멈출 수 없는 아이디어 회로.",
           vibes: ["토론", "기발함", "지루함 못 참는"],
-          nickname_en: "ENTP · The Debater",
+          nickname_en: "The Debater",
           one_liner_en: "Throws out the counterargument first. Ideas that never stop flowing.",
           vibes_en: ["debate lover", "wildly creative", "boredom allergic"] },
   INFJ: { nickname: "선의의 옹호자 · 조용한 통찰가",
           one_liner: "말 적게 하지만 사람·맥락을 깊이 읽는다. 이상주의·신중함.",
           vibes: ["통찰", "조용한 강단", "의미 추구"],
-          nickname_en: "INFJ · The Advocate",
+          nickname_en: "The Advocate",
           one_liner_en: "Speaks little but reads people and context deeply. Idealistic, careful.",
           vibes_en: ["quiet insight", "gentle strength", "meaning seeker"] },
   INFP: { nickname: "잔망 루피 · 따뜻하고 몽글몽글한 사색가",
           one_liner: "감정의 결이 풍부하다. 가치관 위배는 절대 못 참는 부드러운 고집.",
           vibes: ["몽글몽글", "가치 중심", "혼자 생각 많은"],
-          nickname_en: "INFP · The Mediator",
+          nickname_en: "The Mediator",
           one_liner_en: "Rich emotional texture. Gentle stubbornness when values are crossed.",
           vibes_en: ["soft dreamer", "values first", "deep inner world"] },
   ENFJ: { nickname: "선도자 · 따뜻한 리더형",
           one_liner: "사람을 모으고 세운다. 진심으로 챙기지만 자기 돌봄은 종종 뒷전.",
           vibes: ["따뜻한 리더", "공감", "분위기 메이커"],
-          nickname_en: "ENFJ · The Protagonist",
+          nickname_en: "The Protagonist",
           one_liner_en: "Gathers and uplifts people. Genuinely caring, but self-care often last.",
           vibes_en: ["warm leader", "deeply empathetic", "mood lifter"] },
   ENFP: { nickname: "스파크 · 인싸 끝판왕",
           one_liner: "가능성을 발견하면 눈이 반짝인다. 에너지 넘치는 자유 영혼.",
           vibes: ["에너지 폭발", "가능성 사냥꾼", "사람 좋아하는"],
-          nickname_en: "ENFP · The Campaigner",
+          nickname_en: "The Campaigner",
           one_liner_en: "Eyes light up at possibilities. Boundless energy, free spirit.",
           vibes_en: ["energy explosion", "possibility hunter", "people magnet"] },
   ISTJ: { nickname: "청렴결백한 공무원형 · 신뢰의 아이콘",
           one_liner: "약속·규칙·디테일이 곧 인격. 묵묵히, 그러나 어김없이.",
           vibes: ["신뢰", "디테일", "꾸준함"],
-          nickname_en: "ISTJ · The Logistician",
+          nickname_en: "The Logistician",
           one_liner_en: "Promises, rules, details are identity. Quiet, but unfailing.",
           vibes_en: ["utterly reliable", "detail master", "steady rock"] },
   ISFJ: { nickname: "곰돌이 푸 · 다정한 수호자",
           one_liner: "조용히 챙기는 사람. 본인은 표 안 내지만 다 기억하고 있다.",
           vibes: ["다정함", "조용한 헌신", "관찰러"],
-          nickname_en: "ISFJ · The Defender",
+          nickname_en: "The Defender",
           one_liner_en: "Quietly takes care of everyone. Doesn't show it, but remembers everything.",
           vibes_en: ["gentle care", "quiet devotion", "keen observer"] },
   ESTJ: { nickname: "엄격한 관리자 · 현실 운영자",
           one_liner: "규칙·체계·결과를 바탕으로 일을 굴린다. 맺고 끊는 게 분명.",
           vibes: ["체계", "단호함", "책임감"],
-          nickname_en: "ESTJ · The Executive",
+          nickname_en: "The Executive",
           one_liner_en: "Runs things by rules, systems, results. Decisive and clear-cut.",
           vibes_en: ["organized power", "firm decisions", "responsibility core"] },
   ESFJ: { nickname: "친목왕 · 사교형 외교관",
           one_liner: "사람들의 분위기를 읽고 챙기는 게 본능. 따뜻한 사회적 동물.",
           vibes: ["사교성", "공감", "디테일한 챙김"],
-          nickname_en: "ESFJ · The Consul",
+          nickname_en: "The Consul",
           one_liner_en: "Reads the room and cares for everyone instinctively. Warm social soul.",
           vibes_en: ["social butterfly", "heartfelt care", "detail nurturer"] },
   ISTP: { nickname: "맥가이버 · 만능 재주꾼",
           one_liner: "직접 손으로 풀어낸다. 말은 적게, 결과는 분명하게.",
           vibes: ["손재주", "쿨한 거리", "현장형"],
-          nickname_en: "ISTP · The Virtuoso",
+          nickname_en: "The Virtuoso",
           one_liner_en: "Solves it with their hands. Few words, clear results.",
           vibes_en: ["hands-on genius", "cool distance", "pragmatic doer"] },
   ISFP: { nickname: "호기심 많은 예술가 · 잔잔한 감성러",
           one_liner: "미적·감각적 결이 섬세하다. 강요 받는 순간 조용히 사라진다.",
           vibes: ["감성", "심미", "자유로운"],
-          nickname_en: "ISFP · The Adventurer",
+          nickname_en: "The Adventurer",
           one_liner_en: "Finely tuned aesthetic sense. Quietly vanishes when pushed.",
           vibes_en: ["sensory soul", "aesthetic eye", "freedom first"] },
   ESTP: { nickname: "모험을 즐기는 사업가 · 현장형 행동파",
           one_liner: "일단 해보고 다음을 결정한다. 위험·기회 둘 다에 민감.",
           vibes: ["즉각적", "스릴러브", "현실 감각"],
-          nickname_en: "ESTP · The Entrepreneur",
+          nickname_en: "The Entrepreneur",
           one_liner_en: "Try it first, decide next. Sharp to both risk and opportunity.",
           vibes_en: ["instant action", "thrill seeker", "street smart"] },
   ESFP: { nickname: "분위기 메이커 · 자유로운 영혼",
           one_liner: "그 자리를 환하게 만드는 사람. 지금 이 순간이 가장 중요하다.",
           vibes: ["에너지", "재미", "현재 중심"],
-          nickname_en: "ESFP · The Entertainer",
+          nickname_en: "The Entertainer",
           one_liner_en: "Lights up the room. This moment is what matters most.",
           vibes_en: ["pure energy", "fun central", "present-focused"] }
 };
@@ -2598,13 +2620,18 @@ function mountResult(container, result, cardPayload, opts) {
     });
   });
   // A fresh result (not a language re-render) starts with the 궁합 block closed.
-  if (opts.submit || opts.fresh) delete compatSel[el.id];
+  if (opts.submit || opts.fresh) {
+    delete compatSel[el.id];
+    if (state.invite) compatSel[el.id] = { me: result.type, with: state.invite }; // came through a friend's link
+  }
   el.querySelector("[data-action=restart]")?.addEventListener("click", () => {
     delete compatSel[el.id];
     $("#test-result").style.display = "none";
     $("#test-intro").style.display = "block";
     updateResumeRow();
   });
+  el.querySelector("[data-near]")?.addEventListener("click", (e) => { $("#tab-gallery").click(); showGalleryDetail(e.currentTarget.dataset.near); });
+  wireInvite(el, result.type);
   wireSaveCard(el, cardPayload);
   wireGenderToggle(el);
   wireCompat(el, result.type);
@@ -2629,10 +2656,11 @@ function rerenderActivePanel() {
     const rEl = $("#test-result");
     if (rEl && rEl.innerHTML.trim() && rEl.style.display !== "none" && state && state.lastResult) {
       mountResult(rEl, state.lastResult, testCardPayload(state.lastResult), { submit: false });
-    } else if (state && state.qIndex != null && typeof QUESTIONS !== "undefined" && QUESTIONS[state.qIndex]) {
+    } else if ($("#test-running").style.display !== "none" && QUESTIONS[state.qIndex]) {
       renderQuestion();
     }
     updateResumeRow();
+    renderInvite();
   } else if (active === "panel-gallery") {
     if ($("#gallery-grid")?.style.display !== "none") {
       showGalleryGrid();
@@ -2691,7 +2719,7 @@ const SS_PROGRESS = "vibe.korean-mbti.progress";
 function saveProgress() {
   try {
     sessionStorage.setItem(SS_PROGRESS, JSON.stringify({
-      testLength: state.testLength, qIndex: state.qIndex, answers: state.answers
+      testLength: state.testLength, qIndex: state.qIndex, answers: state.answers, order: packRun()
     }));
   } catch (e) {}
 }
@@ -2702,8 +2730,8 @@ function readProgress() {
   let p = null;
   try { p = JSON.parse(sessionStorage.getItem(SS_PROGRESS) || "null"); } catch (e) { p = null; }
   if (!p || !Array.isArray(p.answers)) return null;
-  const list = p.testLength === "full" ? QUESTIONS_FULL : QUESTIONS_QUICK;
-  if (p.answers.length !== list.length) return null;
+  const list = p.order;
+  if (!Array.isArray(list) || p.answers.length !== list.length || !list.every(o => Array.isArray(o) && QUESTIONS_FULL[o[0]])) return null;
   const answered = p.answers.filter(a => a === "a" || a === "b").length;
   if (!answered || answered >= list.length) return null; // nothing to resume / already done
   return { ...p, answered, total: list.length };
@@ -2716,7 +2744,7 @@ function updateResumeRow() {
   if (p) $("#resume-progress").textContent = `${p.answered} / ${p.total}`;
 }
 function startTest(length, resume) {
-  QUESTIONS = length === "full" ? QUESTIONS_FULL : QUESTIONS_QUICK;
+  QUESTIONS = resume ? unpackRun(resume.order) : arrange(length === "full" ? QUESTIONS_FULL : QUESTIONS_QUICK);
   state.testLength = length;
   if (resume) {
     state.answers = resume.answers.map(a => (a === "a" || a === "b") ? a : null);
@@ -2730,6 +2758,7 @@ function startTest(length, resume) {
   $("#test-intro").style.display = "none";
   $("#test-running").style.display = "block";
   $("#test-result").style.display = "none";
+  window.scrollTo(0, 0);
   // Own history entry per question so the browser Back button steps back one
   // question instead of leaving the page (the intro stays as the base entry).
   history.pushState({ mbtiQ: state.qIndex }, "");
@@ -2789,21 +2818,19 @@ function renderQuestion(opts) {
   if (opts.push) history.pushState({ mbtiQ: state.qIndex }, "");
   saveProgress();
   $("#q-counter").textContent = String(idx).padStart(2, "0") + " / " + String(total).padStart(2, "0");
-  $("#q-axis").textContent = axisLabel(q.axis, "left").split(" · ")[0] + " · " + axisLabel(q.axis, "right").split(" · ")[0];
+  $("#q-axis").textContent = q.extra ? t("extraLabel") : "";
   $("#q-fill").style.width = (idx / total * 100) + "%";
 
   const isLast = state.qIndex === total - 1;
+  const choice = (key, marker) => `
+      <button class="qchoice${prev === key ? " selected" : ""}" data-choice="${key}">
+        <span class="marker">${marker}</span>
+        <span>${L(q[key], "text")}</span>
+      </button>`;
   $("#qcard").innerHTML = `
+    ${q.extra && !QUESTIONS[state.qIndex - 1]?.extra ? `<p class="extra-note">${t("extraNote")}</p>` : ""}
     <div class="qprompt" tabindex="-1">${L(q, "prompt")}</div>
-    <div class="qchoices">
-      <button class="qchoice${prev === "a" ? " selected" : ""}" data-choice="a">
-        <span class="marker">A</span>
-        <span>${L(q.a, "text")}</span>
-      </button>
-      <button class="qchoice${prev === "b" ? " selected" : ""}" data-choice="b">
-        <span class="marker">B</span>
-        <span>${L(q.b, "text")}</span>
-      </button>
+    <div class="qchoices">${q.flip ? choice("b", "A") + choice("a", "B") : choice("a", "A") + choice("b", "B")}
     </div>
     <div class="qnav">
       <button data-nav="back" ${state.qIndex === 0 ? "disabled" : ""}>${t("navBack")}</button>
@@ -2813,10 +2840,13 @@ function renderQuestion(opts) {
   // Keep keyboard / screen-reader focus on the new prompt instead of letting it
   // fall to <body> when the previous card's button is torn down.
   $("#qcard .qprompt")?.focus({ preventScroll: opts.push === false && state.qIndex === 0 });
+  let advancing = false;
   $$("#qcard .qchoice").forEach(btn => {
     btn.addEventListener("click", () => {
       const choice = btn.dataset.choice;
+      if (advancing) return; // a second tap while the next question is on its way
       const wasUnanswered = state.answers[state.qIndex] == null;
+      advancing = wasUnanswered;
       state.answers[state.qIndex] = choice;
       saveProgress();
       $$("#qcard .qchoice").forEach(b => b.classList.toggle("selected", b === btn));
@@ -2828,7 +2858,7 @@ function renderQuestion(opts) {
         if (state.qIndex < QUESTIONS.length - 1) {
           setTimeout(() => goToQuestion(state.qIndex + 1), 140);
         } else {
-          setTimeout(showResult, 140);
+          setTimeout(finishTest, 140);
         }
       }
     });
@@ -2839,7 +2869,7 @@ function renderQuestion(opts) {
   $("#qcard [data-nav=forward]")?.addEventListener("click", () => {
     if (state.answers[state.qIndex] == null) return;
     if (state.qIndex < QUESTIONS.length - 1) goToQuestion(state.qIndex + 1);
-    else showResult();
+    else finishTest();
   });
 }
 
@@ -2877,16 +2907,17 @@ function computeType() {
     borderline[a + b] = true;
     return a;
   };
+  const close = (a, b) => Math.abs(s[a] - s[b]) <= (state.testLength === "full" ? 2 : 1);
   const conf = (a, b) => {
     const total = s[a] + s[b];
     if (!total) return 0.5;
     return Math.max(s[a], s[b]) / total;
   };
   state.axisConf = {
-    EI: { lean: pick("E", "I"), conf: conf("E", "I"), borderline: !!borderline.EI },
-    SN: { lean: pick("S", "N"), conf: conf("S", "N"), borderline: !!borderline.SN },
-    TF: { lean: pick("T", "F"), conf: conf("T", "F"), borderline: !!borderline.TF },
-    JP: { lean: pick("J", "P"), conf: conf("J", "P"), borderline: !!borderline.JP }
+    EI: { lean: pick("E", "I"), conf: conf("E", "I"), borderline: !!borderline.EI || close("E", "I") },
+    SN: { lean: pick("S", "N"), conf: conf("S", "N"), borderline: !!borderline.SN || close("S", "N") },
+    TF: { lean: pick("T", "F"), conf: conf("T", "F"), borderline: !!borderline.TF || close("T", "F") },
+    JP: { lean: pick("J", "P"), conf: conf("J", "P"), borderline: !!borderline.JP || close("J", "P") }
   };
   const type = state.axisConf.EI.lean + state.axisConf.SN.lean + state.axisConf.TF.lean + state.axisConf.JP.lean;
   // Per-facet lean + confidence. For facets with no items answered (e.g. quick
@@ -2933,7 +2964,14 @@ function showResult() {
       });
     }
   }
+  // Nearly even on a scale → name the type on the other side of the closest one.
+  const near = AXES.filter(k => state.axisConf[k].borderline).sort((a, b) => state.axisConf[a].conf - state.axisConf[b].conf)[0];
+  const flipTo = near && (near[0] === state.axisConf[near].lean ? near[1] : near[0]);
   const total = QUESTIONS.length;
+  const note = (k) => {
+    const a = state.axisConf[k];
+    return a.borderline ? [AXIS_NOTES[k].close_ko, AXIS_NOTES[k].close_en] : a.conf >= 0.8 ? [AXIS_NOTES[a.lean].clear_ko, AXIS_NOTES[a.lean].clear_en] : [AXIS_NOTES[a.lean].mild_ko, AXIS_NOTES[a.lean].mild_en];
+  };
   // Both languages are baked in so a language toggle on the result screen can
   // re-render through L() without recomputing anything.
   const noteKey = state.testLength === "full" ? "lengthNoteFull" : "lengthNoteQuick";
@@ -2951,21 +2989,24 @@ function showResult() {
         lean: a.lean,
         confidence: Math.round(a.conf * 100),
         borderline: !!a.borderline,
-        evidence_ko: "",
+        evidence_ko: note(k)[0],
+        evidence_en: note(k)[1],
         facets: showFacets ? facetsByAxis[k] : null
       };
     }),
-    reading_ko: meta.one_liner + " — " + lengthNote("ko"),
-    reading_en: meta.one_liner_en + " — " + lengthNote("en"),
+    note_ko: lengthNote("ko"),
+    note_en: lengthNote("en"),
     vibes_ko: meta.vibes,
     vibes_en: meta.vibes_en,
-    secondary_type: null,
+    near: near ? { type: type.replace(state.axisConf[near].lean, flipTo), axis: near, side: flipTo === near[0] ? "left" : "right" } : null,
+    total,
     fromTest: true,
     testLength: state.testLength
   };
   clearProgress();
   updateResumeRow();
   history.pushState({ mbtiResult: true }, "");
+  window.scrollTo(0, 0);
   // Fresh real result → submit one row to the live type distribution.
   mountResult($("#test-result"), state.lastResult, testCardPayload(state.lastResult), { submit: true });
 }
@@ -3043,7 +3084,7 @@ function renderResultHTML(r) {
             <span style="opacity:0.4">  ↔  </span>
             <span ${isRight ? 'class="selected"' : ''}>${right}</span>
           </span>
-          <span class="axis-conf">${a.borderline ? `<span class="axis-borderline">${t("borderline")}</span>` : ""}${a.confidence}%</span>
+          <span class="axis-conf"><span class="axis-clarity${a.borderline ? " close" : ""}">${t(a.borderline ? "clClose" : a.confidence >= 80 ? "clClear" : "clMild")}</span>${a.confidence}%</span>
         </div>
         <div class="axis-track">
           <div class="axis-fill ${dir}" data-target="${a.confidence}" style="width:0%"></div>
@@ -3054,15 +3095,11 @@ function renderResultHTML(r) {
     `;
   }).join("");
 
-  const vibes = L(r, "vibes") || [];
-  const vibesHTML = vibes.map(v => `<span class="vibe">${escapeHTML(v)}</span>`).join("");
-
-  const secondaryHTML = r.secondary_type
-    ? `<div class="secondary"><strong>${t("secondaryLabel")} ${escapeHTML(r.secondary_type.type)}</strong> — ${escapeHTML(L(r.secondary_type, "reasoning"))}</div>`
-    : "";
-
-  const testLengthLabel = r.testLength === "full" ? t("pillFull") : t("pillQuick");
-  const modeMeta = `<span class="pill">${testLengthLabel}</span>`;
+  const nearHTML = r.near ? `
+      <div class="near">
+        <span><span class="near-h">${t("nearHTML").replace("{T}", r.near.type)}</span><span class="near-why">${t("nearWhy").replace("{L}", axisLabel(r.near.axis, r.near.side))}</span></span>
+        <button type="button" class="btn secondary" data-near="${r.near.type}">${t("nearBtn").replace("{T}", r.near.type)}</button>
+      </div>` : "";
 
   const socialHTML = `
       <div class="social is-loading" data-type="${escapeHTML(r.type)}">
@@ -3075,42 +3112,55 @@ function renderResultHTML(r) {
         <div class="dist">${renderDistSkeleton(r.type)}</div>
       </div>`;
 
-  const portraitHTML = renderPortrait(r.type, L(r, "nickname"));
-
-  const fnHTML = renderFnStack(r.type);
-
+  const pill = t(r.testLength === "full" ? "pillFull" : "pillQuick").replace("{N}", String(r.total));
   return `
     <div class="result">
-      <div class="type-hero">
-        ${portraitHTML}
-        <div class="type-hero-text">
-          <div class="meta">${modeMeta}</div>
-          <div class="code">${escapeHTML(r.type)}</div>
-          <div class="nickname">${escapeHTML(L(r, "nickname"))}</div>
-          <div class="one-liner">${escapeHTML(L(r, "one_liner"))}</div>
-        </div>
+      ${renderHero(r.type, pill)}
+      ${nearHTML}
+      <div class="result-actions">
+        <button class="btn card-btn" data-action="save-card">${t("saveCardBtn")}</button>
+        <button class="btn secondary" data-action="invite">${t("inviteBtn")}</button>
+        <button class="btn secondary" data-action="compat" aria-expanded="false">${t("compatBtn")}</button>
       </div>
+      <div class="compat-wrap" hidden></div>
+      ${renderReading(r.type, L(r, "note"))}
       <div class="axes">
         <h3>${t("axesHeading")}</h3>
         <div class="axes-sub">${t("axesSubHTML")}</div>
         ${axisHTML}
       </div>
-      ${fnHTML}
-      <div class="reading">
-        <h3>${t("readingHeading")}</h3>
-        <p>${escapeHTML(L(r, "reading"))}</p>
-        ${secondaryHTML}
-        ${vibesHTML ? `<div class="vibes">${vibesHTML}</div>` : ""}
-      </div>
+      ${renderFnStack(r.type)}
       ${socialHTML}
       <div class="result-actions">
-        <button class="btn card-btn" data-action="save-card">${t("saveCardBtn")}</button>
-        <button class="btn secondary" data-action="compat" aria-expanded="false">${t("compatBtn")}</button>
         <button class="btn secondary" data-action="restart">${t("restartTest")}</button>
       </div>
-      <div class="compat-wrap" hidden></div>
     </div>
   `;
+}
+
+// Type, nickname and one-liner next to the portrait — shared by the result and the 도감 detail.
+function renderHero(type, pill) {
+  const meta = TYPES[type] || {};
+  return `
+      <div class="type-hero">
+        <div class="type-hero-text">
+          ${pill ? `<div class="meta"><span class="pill">${escapeHTML(pill)}</span></div>` : ""}
+          <div class="code">${escapeHTML(type)}</div>
+          <div class="nickname">${escapeHTML(L(meta, "nickname"))}</div>
+          <div class="one-liner">${escapeHTML(L(meta, "one_liner"))}</div>
+          <div class="vibes">${(L(meta, "vibes") || []).map(v => `<span class="vibe">${escapeHTML(v)}</span>`).join("")}</div>
+        </div>
+        ${renderPortrait(type, L(meta, "nickname"))}
+      </div>`;
+}
+function renderReading(type, note) {
+  const x = READINGS[type][LANG];
+  return `
+      <div class="reading">
+        <h3>${t("readingHeading")}</h3>
+        <dl>${[["rdS", x.s], ["rdB", x.b], ["rdW", x.w], ["rdR", x.r], ["rdX", x.x], ["rdG", x.g]].map(([k, v]) => `<div><dt>${t(k)}</dt><dd>${escapeHTML(v)}</dd></div>`).join("")}</dl>
+        ${note ? `<p class="reading-note">${escapeHTML(note)}</p>` : ""}
+      </div>`;
 }
 
 // ============================================================
@@ -3216,27 +3266,17 @@ function renderGallery() {
 // 16유형 도감 — DETAIL (result-style, minus 4축 bars)
 // ============================================================
 function renderGalleryDetail(type) {
-  const meta = TYPES[type] || {};
-  const portraitHTML = renderPortrait(type, (L(meta, "nickname") || "").split(" · ")[0]);
-  const vibes = L(meta, "vibes") || [];
-  const vibesHTML = vibes.map(v => `<span class="vibe">${escapeHTML(v)}</span>`).join("");
-  const fnHTML = renderFnStack(type);
   return `
     <button class="gallery-back" data-action="gallery-back">${t("galleryBack")}</button>
     <div class="result">
-      ${portraitHTML}
-      <div class="type-hero gallery-hero">
-        <div class="code">${escapeHTML(type)}</div>
-        <div class="nickname">${escapeHTML(L(meta, "nickname") || "")}</div>
-      </div>
-      <p class="gallery-oneliner">${escapeHTML(L(meta, "one_liner") || "")}</p>
-      ${vibesHTML ? `<div class="vibes">${vibesHTML}</div>` : ""}
-      <p class="gallery-note">${t("galleryNoteHTML")}<a href="#" data-action="goto-test">${t("galleryNoteLink")}</a></p>
-      ${fnHTML}
+      ${renderHero(type)}
       <div class="result-actions">
         <button class="btn secondary" data-action="compat" aria-expanded="false">${t("compatBtn")}</button>
       </div>
       <div class="compat-wrap" hidden></div>
+      ${renderReading(type)}
+      ${renderFnStack(type)}
+      <p class="gallery-note">${t("galleryNoteHTML")}<a href="#" data-action="goto-test">${t("galleryNoteLink")}</a></p>
     </div>`;
 }
 
@@ -3292,6 +3332,46 @@ function compatDeepLink(me, other) {
   u.hash = "";
   return u.toString();
 }
+
+// ?vs=INFP → the visitor's friend is INFP: their test ends with the two types compared.
+function inviteLink(type) {
+  const u = new URL(location.href);
+  u.search = "?vs=" + encodeURIComponent(type);
+  u.hash = "";
+  return u.toString();
+}
+function wireInvite(rootEl, type) {
+  const btn = rootEl.querySelector("[data-action=invite]");
+  if (!btn) return;
+  btn.addEventListener("click", async () => {
+    const url = inviteLink(type), text = t("inviteText").replace("{T}", type);
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+      try { await navigator.share({ title: t("docTitle"), text, url }); return; }
+      catch (e) { if (e && e.name === "AbortError") return; }
+    }
+    try { await navigator.clipboard.writeText(text + "\n" + url); btn.textContent = t("inviteCopied"); }
+    catch (e) { btn.textContent = t("cardFailed"); }
+    setTimeout(() => { btn.textContent = t("inviteBtn"); }, 1800);
+  });
+}
+function renderInvite() {
+  const el = $("#invite");
+  el.hidden = !state.invite;
+  if (!state.invite) { el.innerHTML = ""; return; }
+  el.innerHTML = `
+    <button type="button" class="invite-x" data-invite-close aria-label="${t("inviteClose")}">×</button>
+    <div class="invite-h">${t("inviteHTML").replace("{T}", state.invite)}</div>
+    <p>${t("inviteSub")}</p>
+    <details><summary>${t("inviteKnow")}</summary><div class="invite-types">${MBTI_ORDER.map(tp => `<button type="button" data-know="${tp}">${tp}</button>`).join("")}</div></details>`;
+}
+$("#invite").addEventListener("click", (e) => {
+  if (e.target.closest("[data-invite-close]")) { state.invite = null; history.replaceState(history.state, "", location.pathname); renderInvite(); return; }
+  const know = e.target.closest("[data-know]")?.dataset.know;
+  if (!know) return;
+  compatSel["gallery-detail"] = { me: know, with: state.invite };
+  $("#tab-gallery").click();
+  showGalleryDetail(know);
+});
 
 // Phones: hand a PNG (+ deep link) to the OS share sheet. Desktop / unsupported:
 // plain download. Returns "shared" | "saved" | "dismissed".
@@ -3662,7 +3742,7 @@ async function renderResultCard(payload) {
   ctx.fillStyle = "#14110d";
   ctx.font = "italic 600 38px 'Noto Serif KR', serif";
   const nick = payload.nickname_ko || "";
-  wrapText(ctx, nick, 80, 540, W - 160, 48, 2);
+  wrapText(ctx, nick, 80, 566, portraitImg ? PX - 8 - 80 - 24 : W - 160, 50, 3);
 
   // ----- pull-quote (serif italic, indented, with rust quote mark) -----
   const quoteY = 740;
@@ -3686,7 +3766,7 @@ async function renderResultCard(payload) {
   // footer text
   ctx.fillStyle = "rgba(20,17,13,0.55)";
   ctx.font = "500 16px 'JetBrains Mono', monospace";
-  const cardLabel = payload.testLength === "full" ? "93-Q FORM-M" : "28-Q QUICK TEST";
+  const cardLabel = payload.testLength === "full" ? "DETAILED TEST" : "QUICK TEST";
   ctx.fillText(cardLabel, 80, 988);
   ctx.textAlign = "right";
   ctx.fillText("kalleeh.github.io/vibe-demos", W - 80, 988);
@@ -3767,8 +3847,11 @@ window.__mbtiI18n = {
 
 // ?type=INFP deep link (shared cards point here) → open that type in the 도감.
 // ?type=INFP&with=ENTJ → same, with the 궁합 card for that pair already open.
+// ?vs=INFP → invitation from a friend (renderInvite).
 (function openDeepLink() {
   const params = new URLSearchParams(location.search);
+  const vs = (params.get("vs") || "").trim().toUpperCase();
+  if (TYPES[vs]) { state.invite = vs; renderInvite(); }
   const raw = params.get("type");
   const type = raw ? raw.trim().toUpperCase() : "";
   if (!TYPES[type]) return;
@@ -3778,26 +3861,6 @@ window.__mbtiI18n = {
   $("#tab-gallery").click();
   showGalleryDetail(type);
   if (TYPES[other]) $("#gallery-detail .compat-wrap")?.scrollIntoView({ block: "start" });
-})();
-
-// One-time first-run hint on phones (≤600px, CSS-gated). Dismissed by its ×,
-// by starting a test, or by leaving the test tab — all mark the device hinted.
-(function firstRunHint() {
-  const KEY = "vibe.korean-mbti.hinted";
-  const card = $("#first-hint");
-  if (!card) return;
-  let seen = null;
-  try { seen = localStorage.getItem(KEY); } catch (e) {}
-  if (seen) return;
-  card.hidden = false;
-  const dismiss = () => {
-    if (card.hidden) return;
-    card.hidden = true;
-    try { localStorage.setItem(KEY, "1"); } catch (e) {}
-  };
-  card.querySelector("[data-action=hint-dismiss]").addEventListener("click", dismiss);
-  $$(".length-card").forEach(b => b.addEventListener("click", dismiss));
-  $$(".tab").forEach(b => b.addEventListener("click", () => { if (b.dataset.mode !== "test") dismiss(); }));
 })();
 </script>
 
