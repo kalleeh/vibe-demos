@@ -816,7 +816,7 @@ try {
   await page.waitForSelector("#info-scrim.open");
   ok(/한솔한방병원/.test(await $("#info-org").innerText()) && (await $("#info-org input").count()) === 0 && (await $("#info-org [data-org-edit]").count()) === 1, "ⓘ modal keeps a READ-ONLY org summary + link (no editor)");
   const infoTxt = await $("#info-scrim").innerText();
-  ok(/앱 v3\.2\.1-poc/.test(infoTxt) && infoTxt.includes(`워크스페이스 ${ORG.name}`) && /▶ 시연/.test(infoTxt) && /AI 어시스트/.test(infoTxt) && !/AI 코딩|다음 단계에서|둘러보기 다시/.test(infoTxt), "info modal: current version line names the server workspace, ▶ 시연 pointer, no stale wording");
+  ok(/앱 v3\.2\.2-poc/.test(infoTxt) && infoTxt.includes(`워크스페이스 ${ORG.name}`) && /▶ 시연/.test(infoTxt) && /AI 어시스트/.test(infoTxt) && !/AI 코딩|다음 단계에서|둘러보기 다시/.test(infoTxt), "info modal: current version line names the server workspace, ▶ 시연 pointer, no stale wording");
   await noKeys("info modal", "#info-scrim");
   await $("#info-close").click(); await closed("#info-scrim");
   await goTab("tab-yearend");
@@ -1111,7 +1111,9 @@ try {
   const staffIds = await ent(page, (E) => Object.fromEntries(E.Staff.list().map(s => [s.name, s.id])));
   await $("#tab-docs [data-new]").click();
   await page.waitForSelector("#tab-docs [data-editor]:not([hidden])");
-  ok(/2026-0005/.test(await $("#tab-docs [data-editor] h5").innerText()), "new editor previews the next issue no. 2026-0005");
+  // The four seeded documents are numbered in 2026; numbering restarts each year.
+  const docYear = +todayISO().slice(0, 4), docNo = (n) => `${docYear}-${String(docYear === 2026 ? 4 + n : n).padStart(4, "0")}`;
+  ok((await $("#tab-docs [data-editor] h5").innerText()).includes(docNo(1)), `new editor previews the next issue no. ${docNo(1)}`);
   await $('#tab-docs [data-editor] [data-e="pid"]').selectOption("P-2026-0509");
   await $('#tab-docs [data-editor] [data-e="docType"]').selectOption("진단서");
   ok(/수기 입력/.test(await $("#tab-docs [data-fee-hint]").innerText()) && /한의사만/.test(await $("#tab-docs [data-issuer-hint]").innerText()), "fee hint: no certificate item in the tariff → manual; issuer hint: 한의사 only");
@@ -1124,9 +1126,9 @@ try {
   await $("#tab-docs [data-editor] [data-save]").click();
   await page.waitForFunction(() => document.querySelectorAll("#tab-docs .p3-table tbody tr").length === 5);
   dRows = await rows3("tab-docs");
-  ok(/^2026-0005/.test(dRows[0].text) && /highlight/.test(dRows[0].cls) && /\*\*\*\*0509/.test(dRows[0].text) && /한의사 윤○○/.test(dRows[0].text) && /20,000원/.test(dRows[0].text), "saved as 2026-0005 by 한의사 윤○○, fee 20,000원");
-  const feeUnit = await M(({ D }) => ({ hit: D.docFee("진단서", [{ code: "X-1", name: "진단서 발급", price: 20000 }]), miss: D.docFee("진단서", []), receipt: D.docFee("영수증 재발급", []), next: D.nextDocNo("2026"), next2027: D.nextDocNo("2027") }));
-  ok(feeUnit.hit?.fee === 20000 && feeUnit.miss === null && feeUnit.receipt?.fee === 0 && feeUnit.next === "2026-0006" && feeUnit.next2027 === "2027-0001", `docFee() / nextDocNo() (${feeUnit.next} · ${feeUnit.next2027})`);
+  ok(dRows[0].text.startsWith(docNo(1)) && /highlight/.test(dRows[0].cls) && /\*\*\*\*0509/.test(dRows[0].text) && /한의사 윤○○/.test(dRows[0].text) && /20,000원/.test(dRows[0].text), `saved as ${docNo(1)} by 한의사 윤○○, fee 20,000원`);
+  const feeUnit = await M(({ D }) => ({ hit: D.docFee("진단서", [{ code: "X-1", name: "진단서 발급", price: 20000 }]), miss: D.docFee("진단서", []), receipt: D.docFee("영수증 재발급", []), next: D.nextDocNo(String(new Date().getFullYear())), nextYear: D.nextDocNo(String(new Date().getFullYear() + 1)) }));
+  ok(feeUnit.hit?.fee === 20000 && feeUnit.miss === null && feeUnit.receipt?.fee === 0 && feeUnit.next === docNo(2) && feeUnit.nextYear === `${docYear + 1}-0001`, `docFee() / nextDocNo() (${feeUnit.next} · ${feeUnit.nextYear})`);
   await page.evaluate(() => document.querySelector('#tab-docs tr[data-id] [data-act="edit"]').click());
   await page.waitForSelector("#tab-docs [data-editor]:not([hidden])");
   await $('#tab-docs [data-editor] [data-e="recipient"]').selectOption("대리인");

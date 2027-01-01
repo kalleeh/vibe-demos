@@ -39,7 +39,7 @@ Detailed guidance lives in path-scoped rule files that auto-load when you edit a
 Verify with `ls` before recommending — this list can drift.
 
 - `sweden-food-guide/` — Korean-language interactive travel + food guide for Sweden. Client-only core; optionally lazy-loads PocketBase (`sweden-food-guide.pb.gurum.se`) for a shared community feed, local-first fallback.
-- `molecule-journey/` — Three.js scrollytelling, six chapters following one methane molecule from LNG tanker to Seoul kitchen flame. Kenney CC0 GLBs in `assets/`.
+- `molecule-journey/` — Three.js scrollytelling, six chapters following one methane molecule from LNG tanker to Seoul kitchen flame. The LNG carrier, tank, pipe and kitchen are generated in code; the stove and pot are Kenney CC0 GLBs in `assets/` (the pot needs `assets/Textures/colormap.png`).
 - `live-globe/` — interactive 3D Earth (Three.js), live time/weather/sunrise/sunset for Seoul ⇄ Stockholm, pre-written "right now" snapshots.
 - `intake-companion/` — Korean traditional medicine (한방) intake assistant. Voice-in, structured 변증/처방/경혈 brief from canned example cases (the former live AI mode is gone).
 - `korean-mbti/` — short Korean MBTI test (28/93 items); 16-type 도감 and a 궁합 (compatibility) view.

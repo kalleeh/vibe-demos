@@ -280,13 +280,15 @@ export function init() {
 
 /* ── seed — the shared clinic's two 자보 patients (data/jabo-sample-claims.json: ****0142 삼성화재 SS-2026-77812 · sample
    accident 2026-08-03; ****0418 DB손해보험 accident 2026-08-06). The 0142 guarantee ran 2026-08-05 → 09-04, an extension was
-   requested and the end pushed to five days from today so the "expiring" badge is live whatever day the demo runs. ── */
+   requested and the end pushed to five days from today so the "expiring" badge is live whatever day the demo runs. The 0418
+   guarantee ended six days ago for the same reason: 홈 drops items more than 30 days overdue from the D-day list. ── */
 export function seed() {
   if (!Session.isUnlocked()) return;
   const have = new Set(G.list().map(r => r.id));
   const doctor = Session.user()?.staffId || null;
   const today = todayISO();
   const soon = addDays(today, 5);
+  const lapsed = addDays(today, -6);
   if (!have.has("seed-gu-0142")) {
     Patients.ensure("P-2026-0142", { tags: ["자보"] });
     G.upsert({
@@ -305,11 +307,11 @@ export function seed() {
     Patients.ensure("P-2026-0418", { tags: ["자보"] });
     G.upsert({
       id: "seed-gu-0418", pid: "P-2026-0418", insurer: "DB", accidentDate: "2026-08-06", claimNo: "DB-2026-30415", guaranteeNo: "DB-G-2608-0418",
-      scope: { out: true, inp: false, herb: false }, from: "2026-08-08", to: "2026-08-31", contact: { name: "보상센터", phone: "1588-0100", fax: "" },
+      scope: { out: true, inp: false, herb: false }, from: "2026-08-08", to: lapsed, contact: { name: "보상센터", phone: "1588-0100", fax: "" },
       status: "만료", note: "추나 횟수 한도 — 초과분 비급여 동의로 전환",
       log: [
-        { at: Date.parse("2026-08-08T10:10:00"), actor: doctor, kind: "전화", text: "지불보증 접수 — 외래만, 08-31까지 · 추나 주 1회 한도" },
-        { at: Date.parse("2026-09-01T09:00:00"), actor: doctor, kind: "메모", text: "보증 만료 — 연장 여부 환자와 상의" }
+        { at: Date.parse("2026-08-08T10:10:00"), actor: doctor, kind: "전화", text: `지불보증 접수 — 외래만, ${lapsed}까지 · 추나 주 1회 한도` },
+        { at: Date.parse(addDays(today, -5) + "T09:00:00"), actor: doctor, kind: "메모", text: "보증 만료 — 연장 여부 환자와 상의" }
       ],
       createdAt: Date.parse("2026-08-08T10:10:00")
     });

@@ -62,7 +62,7 @@ Vendor Three.js into the demo (`./vendor/`, as `molecule-journey/` does): the se
 
 ## Real CC0 assets — don't hand-model what exists
 
-For ships/kitchens/vehicles/props use Kenney CC0 packs (`https://kenney.nl/assets/`); Quaternius and Khronos glTF samples also work. Always verify CC0 — CC-BY needs an attribution panel and is rarely worth it. Kenney ships only as zips: download once, extract, commit individual GLBs into `<slug>/assets/`, load via `GLTFLoader`, and precache them in the demo's SW SHELL list. Auto-fit each GLB to scene units with `fitGLB(root, { targetSize, anchor: "bottom"|"top", x, y, z })` in `molecule-journey/index.html` (`Box3` → scale by the larger of x/z extent → re-anchor at the given point). Copy that function; ship, stove and pot all go through it.
+For ships/kitchens/vehicles/props use Kenney CC0 packs (`https://kenney.nl/assets/`); Quaternius and Khronos glTF samples also work. Always verify CC0 — CC-BY needs an attribution panel and is rarely worth it. Kenney ships only as zips: download once, extract, commit individual GLBs into `<slug>/assets/`, load via `GLTFLoader`, and precache them in the demo's SW SHELL list. Auto-fit each GLB to scene units with `fitGLB(root, { targetSize, anchor: "bottom"|"top", x, y, z })` in `molecule-journey/index.html` (`Box3` → scale by the larger of x/z extent → re-anchor at the given point). Copy that function; stove and pot both go through it. Kenney GLBs that use a palette atlas reference `Textures/colormap.png` next to the GLB: commit that file too, or the model renders plain white.
 
 ## Painting Kenney assets — the gotcha
 

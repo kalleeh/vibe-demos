@@ -20,10 +20,10 @@ export const BIGEUP_WINDOWS = [
   { key: "bigeup-h2", refMonth: 9, month: 10, get label() { return t("today.dl.bigeupH2"); } }
 ];
 
-/* 연말정산 간소화 의료비 자료 제출 — 소득세법 시행령 §216조의3: 다음 연도 1월 13일까지.
-   Confidence: medium-high on the law text; 국세청 publishes the practical window each year
-   (간소화 서비스 opens 1월 15일, 수정·추가 제출 window follows), hence "확인 필요". */
-export const YEAREND_DEADLINE = { key: "yearend", month: 1, day: 13, get label() { return t("today.dl.yearend"); } };
+/* 연말정산 간소화 의료비 자료 제출 — due 7 January of the following year: 국세청고시 「국세청장이 인터넷을 통하여 제공하는
+   소득공제 및 세액공제 증명서류에 관한 고시」 별표 2 (item 4, 의료비), checked on law.go.kr 2027-01-01. The duty itself is
+   소득세법 시행령 §216조의3, which sets no date. 간소화 opens 1월 15일; 국세청 may announce a correction window ("확인 필요"). */
+export const YEAREND_DEADLINE = { key: "yearend", month: 1, day: 7, get label() { return t("today.dl.yearend"); } };
 
 // Last day of a month as yyyy-mm-dd.
 export function monthEndISO(y, m) {

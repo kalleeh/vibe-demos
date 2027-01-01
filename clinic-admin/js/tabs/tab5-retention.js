@@ -6,6 +6,7 @@ import { readSpreadsheet, downloadXLSX, headerRow, pocMark } from "../core/files
 import { Session } from "../security/session.js";
 import { Org, Staff, Batches, Patients } from "../core/entities.js";
 import { orgHeaderPairs, pseudoId } from "./reporting-shared.js";
+import { addDays } from "./patients-shared.js";
 import { registerRows } from "../security/lifecycle.js";
 
 /* ─────────────────────────────────────────────────────────
@@ -320,7 +321,10 @@ export function init(ctx) {
     ActivityLog.push("retention", t("retention.logDl", { n: rows.length }), {});
   });
 
-  // Old 2014–2016 records of the five shared demo patients. Two rows carry only 작성일자 (no 진료완료일) so
+  // The two 10-year records end 44 and 86 days from today, so "expiring soon" rows exist whatever day the demo runs.
+  const tenYearsAgo = (plus) => { const d = addDays(todayISO(), plus); return addDays(`${+d.slice(0, 4) - 10}${d.slice(4)}`, 0); };
+  const ending44 = tenYearsAgo(44), ending86 = tenYearsAgo(86);
+  // Old records (ten years and more) of the five shared demo patients. Two rows carry only 작성일자 (no 진료완료일) so
   // the per-row fallback warning is visible; "차트" is not a §15 category (classification error case).
   // Column headers are the Korean ledger names the checker expects (data, not UI copy).
   const sampleRetData = [
@@ -329,10 +333,10 @@ export function init(ctx) {
     { 기록ID: "REC-2015-0031", 기록종류: "방사선기록", 환자번호: "P-2026-0233", 작성일자: "2015-08-22", 진료완료일: "",           상태: "archived" },
     { 기록ID: "REC-2015-0044", 기록종류: "검사기록",   환자번호: "P-2026-0301", 작성일자: "2015-11-04", 진료완료일: "2015-11-04", 상태: "archived" },
     { 기록ID: "REC-2016-0007", 기록종류: "진단서부본", 환자번호: "P-2026-0418", 작성일자: "2016-01-12", 진료완료일: "2016-01-12", 상태: "archived" },
-    { 기록ID: "REC-2016-0052", 기록종류: "진료기록부", 환자번호: "P-2026-0509", 작성일자: "2016-05-02", 진료완료일: "2016-10-20", 상태: "active" },
+    { 기록ID: `REC-${ending44.slice(0, 4)}-0052`, 기록종류: "진료기록부", 환자번호: "P-2026-0509", 작성일자: addDays(ending44, -170), 진료완료일: ending44, 상태: "active" },
     { 기록ID: "REC-2016-0090", 기록종류: "환자명부",   환자번호: "P-2026-0301", 작성일자: "2016-09-30", 진료완료일: "",           상태: "active" },
     { 기록ID: "REC-2016-0101", 기록종류: "차트",       환자번호: "P-2026-0418", 작성일자: "2016-10-01", 진료완료일: "2016-10-01", 상태: "active" },
-    { 기록ID: "REC-2016-0120", 기록종류: "수술기록",   환자번호: "P-2026-0509", 작성일자: "2016-12-01", 진료완료일: "2016-12-01", 상태: "active" }
+    { 기록ID: `REC-${ending86.slice(0, 4)}-0120`, 기록종류: "수술기록",   환자번호: "P-2026-0509", 작성일자: ending86, 진료완료일: ending86, 상태: "active" }
   ];
 
   $('[data-action="sample-ret"]').addEventListener("click", (e) => {

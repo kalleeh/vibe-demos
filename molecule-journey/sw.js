@@ -1,15 +1,15 @@
 /* molecule-journey — minimal offline shell SW */
-const CACHE = "vibe-molecule-journey-v14";
+const CACHE = "vibe-molecule-journey-v15";
 const SHELL = [
   "./", "./index.html", "./manifest.webmanifest", "./icon.svg",
   "./vendor/three.module.js",
   "./vendor/addons/environments/RoomEnvironment.js",
   "./vendor/addons/loaders/GLTFLoader.js",
   "./vendor/addons/utils/BufferGeometryUtils.js",
-  "./assets/ship-cargo.glb",
   "./assets/kitchen-stove.glb",
   "./assets/pot-stew.glb",
-  "./assets/pot-stew-lid.glb"
+  "./assets/pot-stew-lid.glb",
+  "./assets/Textures/colormap.png"
 ];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

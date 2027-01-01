@@ -138,7 +138,7 @@ export default {
   "yearend.num": "보고·기록 · 연말정산 점검",
   "yearend.h3": "1월 환자 전화 — \"<em>영수증 빠졌어요</em>\"",
   "yearend.badgeLaw": "소득세법 시행령 §216조의3 · 간소화 자료",
-  "yearend.badgeLive": "매년 1월 13일 제출 기한 (확인 필요)",
+  "yearend.badgeLive": "매년 1월 7일 제출 기한 (국세청고시 별표 2)",
   "yearend.blurb": "매년 1월이면 <em>현금결제 비급여</em>·<em>간소화 자료 누락분</em>을 챙겨달라는 환자 전화가 쏟아집니다. 진료기록을 올려두면 — 주민번호 자릿수·검증식, 진료일자·과세연도, 금액 부호와 합계 관계, 중복 행, 환자별 합계까지 행 단위로 점검해 <em>사전점검 정리표</em>로 만들어드립니다. 한 명씩 손으로 대조하던 오후 한 나절을 돌려드립니다.",
   "common.clinicInfo": "의료기관 정보",
   "yearend.fBiz": "사업자등록번호",
@@ -469,7 +469,7 @@ export default {
   "lifecycle.backupAction": "암호화 백업 내려받음 — 항목 {n}, 첨부 {a}", "lifecycle.restoreAction": "백업 복원 — {at}",
   // today
   "today.dl.bigeupH1": "비급여 보고 기간 — 3월분 (확인 필요)", "today.dl.bigeupH2": "비급여 보고 기간 — 9월분 (확인 필요)", "today.dl.bigeupSource": "{m}월 진료분 · 의료법 §45조의2 · 비급여 보고 고시",
-  "today.dl.yearend": "국세청 의료비 간소화 자료 제출 기한 (확인 필요)", "today.dl.yearendSource": "소득세법 시행령 §216조의3 · 홈택스",
+  "today.dl.yearend": "국세청 의료비 간소화 자료 제출 기한 (확인 필요)", "today.dl.yearendSource": "소득세법 시행령 §216조의3 · 국세청고시 별표 2 · 홈택스",
   "today.dl.licReport": "{who} — 면허신고 기한", "today.dl.licReportUnverified": "{who} — 면허신고 기한 (신고 이력 미확인)",
   "today.dl.licSourceAcquired": "의료법 §25 (취득일 + 3년 · 협회 포털 확인)", "today.dl.licSourceReported": "의료법 §25 (신고일 + 3년)",
   "today.dl.cme": "{who} — 보수교육 마감", "today.dl.cmeSource": "보수교육 의무",

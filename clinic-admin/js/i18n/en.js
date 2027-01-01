@@ -161,7 +161,7 @@ export default {
   "yearend.num": "Reports & records · Year-end tax check (연말정산 의료비)",
   "yearend.h3": "The January patient call — “<em>my receipt is missing</em>” (연말정산 의료비 자료)",
   "yearend.badgeLaw": "Income Tax Act Enforcement Decree §216-3 (소득세법 시행령 §216조의3) · simplified filing data",
-  "yearend.badgeLive": "Due 13 January each year (verify)",
+  "yearend.badgeLive": "Due 7 January each year (NTS notice, annex 2)",
   "yearend.blurb": "Every January patients call asking you to report <em>cash-paid non-covered items</em> and <em>entries missing from the simplified filing data</em>. Upload the visit records and every row is checked — RRN length and checksum, visit date vs tax year, amount signs and totals, duplicate rows, per-patient totals — and turned into a <em>pre-check sheet</em>. It gives back the afternoon you used to spend comparing one patient at a time.",
   "common.clinicInfo": "Institution details",
   "yearend.fBiz": "Business registration no.",
