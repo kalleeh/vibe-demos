@@ -158,7 +158,7 @@ export function init(ctx) {
   };
   bindDrop("drop-jabo-claims", ingestClaims);
   bindDrop("drop-jabo-review", ingestReview);
-  const strip = () => renderBatchStrip($("#jabo-batch-strip"), { onFile: ingestClaims, compact: true, payer: "auto" }); // one line → 청구 › 청구 배치
+  const strip = () => renderBatchStrip($("#jabo-batch-strip"), { onFile: ingestClaims, compact: true, payer: "auto" }); // one line → 청구 › 청구 묶음
   strip();
 
   $('[data-action="sample-jabo-claims"]').addEventListener("click", async (e) => {
@@ -530,11 +530,11 @@ export function init(ctx) {
     if (!c) { restore(); return; }
     if (ev?.kind === "review") {
       // our own upload re-runs itself (non-silent) right after; the sample seed's review is run by seed(); a review
-      // uploaded on the 청구 배치 landing (origin "landing") must be reconciled HERE — non-silent so the KPI history lands.
+      // uploaded on the 청구 묶음 landing (origin "landing") must be reconciled HERE — non-silent so the KPI history lands.
       if (ev.origin === "landing" && ev.claimsBatchId === c.id) restore({ silent: false, meta: { review: true } });
       return;
     }
-    // a 자보 batch created elsewhere (상병 정비 · 청구 배치) or here, a switch from the strip, a payer assignment, or a
+    // a 자보 batch created elsewhere (상병 정비 · 청구 묶음) or here, a switch from the strip, a payer assignment, or a
     // removal → re-derive silently. Events about the other payer's batches leave this panel alone.
     if (c.id !== lastClaimsId || ev?.kind === "remove" || ev?.kind === "payer") restore();
   });

@@ -225,7 +225,7 @@ export function init(ctx) {
     }
   };
   bindDrop("drop-kcd", ingest);
-  const strip = () => renderBatchStrip($("#kcd-batch-strip"), { onFile: ingest, compact: true }); // one line → 청구 › 청구 배치
+  const strip = () => renderBatchStrip($("#kcd-batch-strip"), { onFile: ingest, compact: true }); // one line → 청구 › 청구 묶음
   strip();
 
   $("#kcd-download").addEventListener("click", () => {

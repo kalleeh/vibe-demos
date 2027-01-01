@@ -1,4 +1,4 @@
-/* clinic-admin — 청구 › 청구 배치 (#tab-claims): the shared claim batch promoted to a landing page — now for BOTH payers.
+/* clinic-admin — 청구 › 청구 묶음 (#tab-claims): the shared claim batch promoted to a landing page — now for BOTH payers.
    · full batch strip (picker · 새 파일) — the strips inside 상병 정비 / 심사결과 대조 / 건보 대조 collapse to one line pointing here
    · both uploads: 청구 명세서 export → new `claims` batch (payer from the 보험유형 column; none → the batch-level 보험유형 select
      below the drops asks, and the batch stays 미지정 until answered); 심평원 심사결과 → `review` batch linked to the batch the

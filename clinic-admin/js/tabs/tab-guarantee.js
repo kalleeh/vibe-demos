@@ -25,7 +25,7 @@ import { Patients, Insurers } from "../core/entities.js";
 import { Session } from "../security/session.js";
 import { registerRows } from "../security/lifecycle.js";
 import { $, $$, esc, KEYS, collection, str, audit, renderTable, chipRow, onPanelCtx, renderPatientStrip, pidOptions, staffRef, insurerOptions, insurerLabel, aliasOf, dash, dLabel, addDays, introHTML, flowHTML, flowState, paintFlowStatus,
-         guaranteeState, guaranteeDeadlines, GUARANTEE_STATUSES as STATUSES, GUARANTEE_ACTIVE as ACTIVE } from "./patients-shared.js";
+         guaranteeState, guaranteeDeadlines, minorInjuryDates, GUARANTEE_STATUSES as STATUSES, GUARANTEE_ACTIVE as ACTIVE } from "./patients-shared.js";
 
 export { guaranteeState, guaranteeDeadlines };
 const LOG_KINDS = ["전화", "팩스", "메모"];
@@ -101,6 +101,7 @@ export function init() {
     if (st === "expiring") return base + ` <span class="pill warn p3-badge">${esc(t("guarantee.badgeExpiring", { d: dLabel(r.to) }))}</span>`;
     return base;
   };
+  const minorSub = (r) => { const m = ACTIVE.has(r.status) && minorInjuryDates(r.accidentDate); return m ? `<div class="p3-sub" data-minor>${esc(t("guarantee.minorDates", m))}</div>` : ""; };
   const renderList = () => {
     const rows = visible(), all = G.list();
     const soon = all.filter(r => guaranteeState(r) === "expiring").length, expired = all.filter(r => guaranteeState(r) === "expired").length;
@@ -122,7 +123,7 @@ export function init() {
           insurer: `${esc(insurerLabel(r.insurer))}${r.contact?.name || r.contact?.phone ? `<div class="p3-sub">${esc([r.contact.name, r.contact.phone, r.contact.fax && `F ${r.contact.fax}`].filter(Boolean).join(" · "))}</div>` : ""}`,
           claim: `${esc(dash(r.claimNo))}${r.guaranteeNo ? `<div class="p3-sub">${esc(t("guarantee.noShort", { no: r.guaranteeNo }))}</div>` : ""}`,
           scope: esc(scopeText(r.scope)),
-          period: `${esc(dash(r.from))} → ${esc(dash(r.to))}${r.to ? `<div class="p3-sub">${esc(dLabel(r.to))}</div>` : ""}`,
+          period: `${esc(dash(r.from))} → ${esc(dash(r.to))}${r.to ? `<div class="p3-sub">${esc(dLabel(r.to))}</div>` : ""}${minorSub(r)}`,
           status: statePill(r),
           log: r.log?.length ? `<span class="p3-sub">${esc(t("guarantee.logCount", { n: r.log.length }))}</span><div class="p3-sub">${esc(kindLabel(r.log[r.log.length - 1].kind))} · ${esc(r.log[r.log.length - 1].text)}</div>` : "—"
         },

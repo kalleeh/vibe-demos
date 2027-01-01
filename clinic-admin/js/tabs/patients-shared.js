@@ -111,6 +111,13 @@ export function guaranteeState(r) {
   if (GUARANTEE_ACTIVE.has(r.status) && left != null && left <= GUARANTEE_SOON_DAYS) return "expiring";
   return null;
 }
+/* 경상환자 (상해 12–14급) dates — 자동차손해배상 보장법 시행령 §11·§11조의2 (대통령령 제36572호), accidents from 2026-09-10 only:
+   진단서 within 4 weeks of the accident; for treatment beyond 8 weeks, records within 7 weeks. The app does not record the injury
+   grade, so callers word it as a condition. → { cert, records } | null */
+export function minorInjuryDates(accidentDate) {
+  if (!accidentDate || accidentDate < "2026-09-10") return null;
+  return { cert: addDays(accidentDate, 28), records: addDays(accidentDate, 49) };
+}
 /* 홈 todo / calendar feed — one item per guarantee that is expiring (≤ 7 days) or has expired without a decision (status still
    active or 만료). Label carries the alias and the insurer, never a name. Empty while locked.
    → [{ key, label, due, ctx: { guaranteeId }, link, daysLeft, pid, state }] sorted soonest first (expired negative first). */

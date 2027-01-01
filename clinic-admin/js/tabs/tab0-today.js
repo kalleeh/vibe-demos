@@ -37,7 +37,7 @@ import { retentionStats } from "./tab5-retention.js";
        지불보증 만료 임박 (patients-shared guaranteeDeadlines: expiring ≤7일 → soon, 만료 → over)   high
        비급여 매출 추정 = Σ consent items × price, this month (consent.list rows { at: "yyyy-mm-dd",
          items:[{ code, qty, price }] } — price snapshotted at consent time, Tariff as fallback)    medium
-       미수금 지표 = Σ(청구 − 인정) of the month − 이의신청 금액 already filed (global, not per month)   low
+       미신청 조정액 = Σ(청구 − 인정) of the month − 이의신청 금액 already filed (global, not per month)   low
      Skeleton shimmer until the first render; "원장 보고용 요약 복사" renders the same numbers as plain text (clipboard +
      on-screen <pre>), watermarked with the PoC line, no person names.
    ───────────────────────────────────────────────────────── */
@@ -229,7 +229,7 @@ export function init(ctx) {
     // 이의신청 — the tracker's global status (its rows are not month-scoped in the contract).
     let appeals = { open: 0, overdue: 0, submitted: 0, resolved: 0, recovered: 0, appealed: 0 };
     try { appeals = { ...appeals, ...(appealStats() || {}) }; } catch {}
-    // 미수금 = this month's (청구 − 인정) minus what is already under appeal. Confidence: low — `appealed` is global.
+    // 미신청 조정액 = this month's (청구 − 인정) minus what is already under appeal. Confidence: low — `appealed` is global.
     const outstanding = Math.max(0, cut - (+appeals.appealed || 0));
     // 지불보증 — the tracker's feed: `state` "expiring" (active, ends ≤ 7 days) → soon · "expired" (past its end, no decision) → over.
     const guar = { soon: 0, over: 0 };

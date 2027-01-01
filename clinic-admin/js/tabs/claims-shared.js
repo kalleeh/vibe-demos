@@ -1,4 +1,4 @@
-/* clinic-admin — claims area shared core (청구 배치 · 상병 정비 · 자보/건보 심사결과 대조 · 이의신청, read by 검색 · AI · 홈).
+/* clinic-admin — claims area shared core (청구 묶음 · 상병 정비 · 자보/건보 심사결과 대조 · 이의신청, read by 검색 · AI · 홈).
    THE CLAIM BATCH IS THE UNIT. One 청구 명세서 export → one `claims` batch whose rows are
      { stmt, pid, date, kcdCodes: [{ code, edi, primary, name, input, memo }], items: [{ code, name, qty, claimed }] }
    parsed from BOTH the 상병 columns (상병 정비 needs them) and the 행위 columns (대조 needs them). A file that carries
@@ -7,7 +7,7 @@
 
    PAYER (Phase 3): a batch is payer-agnostic in shape but carries `meta.payer: "auto" | "nhis" | null` — derived from a
    보험유형 column (aliases 보험유형/보험구분/구분; 건강보험·건보·NHIS → nhis, 자동차보험·자보 → auto), else from the surface
-   that uploaded it (심사결과 대조 → auto, 건보 대조 → nhis), else null = 미지정 and the 청구 배치 landing asks with a
+   that uploaded it (심사결과 대조 → auto, 건보 대조 → nhis), else null = 미지정 and the 청구 묶음 landing asks with a
    batch-level select (setBatchPayer). `currentClaimsBatch()` is the legacy global current (ui.claimsBatch — the strip's
    selection, used by 상병 정비); `currentClaimsBatch(payer)` resolves that payer's own current batch (ui.claimsBatch.<payer>,
    else the latest batch of that payer) so seeding a 건보 batch never hijacks the 자보 대조 and vice versa.
@@ -166,7 +166,7 @@ export function createClaimsBatch({ rows, source, sample = null, payer, defaultP
   return Batches.get(id);
 }
 /* `origin` names the uploading surface ("jabo" · "nhis" · "landing" · undefined for the sample seed) so a 대조 panel can tell
-   its own upload (it re-runs itself) from one made on the 청구 배치 landing (it must re-derive). */
+   its own upload (it re-runs itself) from one made on the 청구 묶음 landing (it must re-derive). */
 export function createReviewBatch({ rows, source, claimsBatchId, sample = null, origin = null }) {
   const lines = parseReview(rows);
   if (!lines.length) return null;
@@ -432,7 +432,7 @@ export function tariffRows(nameOf = () => "") {
   return Object.entries(Tariff.all()).map(([code, e]) => ({ code, name: nameOf(code) || "", price: priceOf(e) })).filter(r => r.price);
 }
 
-/* ── 청구 배치 strip — FULL on the 청구 배치 landing (#claims-batch-strip: picker · 새 파일); COMPACT inside 상병 정비 /
+/* ── 청구 묶음 strip — FULL on the 청구 묶음 landing (#claims-batch-strip: picker · 새 파일); COMPACT inside 상병 정비 /
    심사결과 대조 / 건보 대조 (#kcd-batch-strip · #jabo-batch-strip · #nhis-batch-strip): one line naming the batch + a link
    back to the landing. `payer` scopes the compact strip to that payer's current batch. ── */
 const payerPill = (b) => { const p = batchPayer(b); return `<span class="pill ${p ? "info" : "warn"} payer">${esc(payerLabel(p))}</span>`; };
@@ -610,7 +610,7 @@ export function appealDeadlines() {
 /* appealStats() → the tracker's global status for 홈's 이의신청 tile / 원장 요약 (rows are not month-scoped):
      open       준비중 (prep) count            submitted  제출 count           overdue  open rows past their 기한
      resolved   결과 (result) count            recovered  Σ resultAmount of resolved rows
-     appealed   Σ cutAmount of the open rows (prep + submitted) — what is already under appeal, subtracted from 미수금 */
+     appealed   Σ cutAmount of the open rows (prep + submitted) — what is already under appeal, subtracted from 미신청 조정액 */
 export function appealStats() {
   const s = { open: 0, overdue: 0, submitted: 0, resolved: 0, recovered: 0, appealed: 0 };
   for (const a of Appeals.list()) {

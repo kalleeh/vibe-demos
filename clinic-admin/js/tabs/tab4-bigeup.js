@@ -14,7 +14,7 @@ import { registerRows } from "../security/lifecycle.js";
    Tab 4 — 비급여 진료비용 보고 준비 (의료법 §45조의2)
    The hospital enters, per 예시 item, its 단가 (최저·최고·중간) and 실시빈도 (참고월 건수). 심평원 derives
    the published distribution from what every institution submits — min/max/mid here are only a local
-   sanity check. Items are 예시; real codes come from the 심평원 비급여 보고 표준코드 목록.
+   sanity check. Items are 예시; real codes come from 비급여 보고 고시 별표 1; the report goes to 국민건강보험공단 (§7).
    · Institution fields are read from Org (edited in the shell's info modal). Org.kind decides the cadence:
      병원급 reports March + September data (twice a year), 의원급 March only.
    · Prices live in the Tariff entity (Tariff.get/set/all), the 적용일 in Tariff.effectiveDate.

@@ -22,7 +22,7 @@ export default {
 
   /* ── 직원 명부 + 로그인 (Staff · tab 08) ── */
   "license.loginH": "로그인 발급", "license.loginRoleLabel": "시스템 권한", "license.loginOk": "발급",
-  "license.loginNote": "「원장」 권한은 사용자·PIN 관리, 활동 기록 내보내기, 전체 파기를 할 수 있습니다. PIN은 저장되지 않고 마스터키를 감싸는 데만 쓰입니다.",
+  "license.loginNote": "「원장」 권한은 사용자·PIN 관리, 활동 기록 내보내기, 전체 파기를 할 수 있습니다. PIN은 저장되지 않고 암호화 키를 감싸는 데만 쓰입니다.",
   "license.loginWho": "{name} ({job}) 에게 워크스페이스 로그인을 발급합니다",
   "license.issueLogin": "로그인 발급", "license.revokeLogin": "로그인 해제", "license.noLogin": "로그인 없음",
   "license.ownerTag": "원장 권한", "license.loginTag": "로그인 · {role}", "license.loginTagTitle": "이 직원은 자기 PIN으로 워크스페이스를 열 수 있습니다", "license.meTag": "나",

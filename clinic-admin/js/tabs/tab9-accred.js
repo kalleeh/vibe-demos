@@ -47,7 +47,7 @@ const ACCRED_ITEMS = [
     { id: "fa3", label: "환기 시설 (외래·병동) 정기 점검", label_en: "Regular ventilation checks (outpatient, wards)", meta: "분기 1회", meta_en: "Quarterly" }
   ]},
   { title: "인사·교육 (HR)", title_en: "Staff & training (인사·교육)", items: [
-    { id: "hr1", label: "한의사·간호사 면허 신고 및 보수교육 이수 관리", label_en: "Licence renewal reports and CME tracked for KM doctors and nurses", meta: "개인별 3년 주기 (의료법 §25)", meta_en: "3-year cycle per person (Medical Service Act §25)", linkTab: "tab-license" },
+    { id: "hr1", label: "한의사·간호사 면허 신고 및 보수교육 이수 관리", label_en: "Licence renewal reports and CME tracked for KM doctors and nurses", meta: "개인별 3년 주기 (의료법 §25 · 간호법 §17)", meta_en: "3-year cycle per person (Medical Service Act §25 · Nursing Act §17)", linkTab: "tab-license" },
     { id: "hr2", label: "신규 입사자 오리엔테이션 기록 (감염관리·환자안전)", label_en: "New-hire orientation records (infection control, patient safety)", meta: "입사 후 7일 이내", meta_en: "Within 7 days of joining" },
     { id: "hr3", label: "직원 폭언·폭력 예방 교육 (의료기관 내)", label_en: "Staff training on preventing verbal abuse and violence", meta: "연 1회 이상", meta_en: "At least yearly" }
   ]}

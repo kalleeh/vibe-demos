@@ -28,10 +28,10 @@ export default {
   "today.nudge.staff": "직원 명부 비어 있음 — 면허신고 기한과 인증 자체점검(면허 관리)이 계산되지 않습니다.",
   "today.nudge.staffBtn": "직원 등록",
   "today.kpi.reason": "최다 조정사유",
-  "today.kpi.reasonSub": "심사결과 배치에서 집계",
+  "today.kpi.reasonSub": "심사결과 묶음에서 집계",
   "today.kpi.insurer": "보험사별 조정",
   "today.kpi.insurerSub": "조정액이 가장 큰 보험사",
-  "today.kpi.empty": "청구 배치를 올리면 여기에 숫자가 채워져요",
+  "today.kpi.empty": "청구 묶음을 올리면 여기에 숫자가 채워져요",
   "today.kpi.claimVsApproved": "청구 {c} → 인정 {a} · {m}",
   "today.kpi.reasonCut": "조정 {amt} · {n}건",
   "today.kpi.reasonLines": "{n}건",
@@ -42,21 +42,21 @@ export default {
   "today.resume.yeLeft": "과세연도 {y} · 오류 {e}건 남음",
 
   /* ── 03 연말정산 ── */
-  "yearend.pidHint": "청구 배치와 대조",
+  "yearend.pidHint": "청구 묶음과 대조",
   "yearend.thPid": "환자번호",
   "yearend.col.pid": "환자번호",
-  "yearend.recent": "최근 점검 배치 — {n}건 · 과세연도 {y} · 오류 {e} · {when}",
+  "yearend.recent": "최근 점검 묶음 — {n}건 · 과세연도 {y} · 오류 {e} · {when}",
   "yearend.recentOpen": "다시 열기 (재업로드 없이)",
-  "yearend.statusFromBatch": "저장된 배치 {n}건을 다시 열었습니다 ({when}). 성명·주민번호는 저장하지 않아 환자번호 별칭으로 표시됩니다.",
+  "yearend.statusFromBatch": "저장된 묶음 {n}건을 다시 열었습니다 ({when}). 성명·주민번호는 저장하지 않아 환자번호 별칭으로 표시됩니다.",
   "yearend.statusYearChanged": "과세연도를 {y}로 바꿨습니다 — 진료일자 범위를 다시 점검하려면 파일을 다시 올려주세요.",
-  "yearend.xc.h": "청구 배치 대조 (환자번호 + 진료일)",
-  "yearend.xc.meta": "과세연도 {y} · 청구 배치 내원 {n}건 중 {m}건 일치 · 배치 {when}",
+  "yearend.xc.h": "청구 묶음 대조 (환자번호 + 진료일)",
+  "yearend.xc.meta": "과세연도 {y} · 청구 묶음 내원 {n}건 중 {m}건 일치 · 묶음 {when}",
   "yearend.xc.onlyClaims": "청구에는 있고 의료비 파일에 없음",
   "yearend.xc.onlyFile": "의료비 파일에는 있고 청구에 없음",
   "yearend.xc.none": "없음",
   "yearend.xc.more": "외 {n}건",
   "yearend.xc.stmt": "명세서 {s}",
-  "yearend.xc.noPid": "의료비 파일에 환자번호(또는 등록번호) 컬럼이 없어 청구 배치와 대조하지 못했습니다.",
+  "yearend.xc.noPid": "의료비 파일에 환자번호(또는 등록번호) 컬럼이 없어 청구 묶음과 대조하지 못했습니다.",
   "yearend.xc.caveat": "※ 자보(자동차보험) 진료는 본인부담이 없어 의료비 자료에 빠지는 것이 정상일 수 있고, 비급여 현금결제는 청구에 없는 것이 정상입니다 — 대조 결과는 참고용입니다.",
 
   /* ── 04 비급여 ── */
@@ -80,9 +80,9 @@ export default {
   /* ── 05 보존 ── */
   "retention.thPatient": "환자",
   "retention.col.pid": "환자(별칭)",
-  "retention.recent": "최근 점검 배치 — {n}건 · 경과 {o} · {when}",
+  "retention.recent": "최근 점검 묶음 — {n}건 · 경과 {o} · {when}",
   "retention.recentOpen": "다시 열기 (재업로드 없이)",
-  "retention.statusFromBatch": "저장된 배치 {n}건을 다시 열었습니다 ({when}).",
+  "retention.statusFromBatch": "저장된 묶음 {n}건을 다시 열었습니다 ({when}).",
 
   /* ── 09 인증 — 자동 판정 ── */
   "accred.autoLabel": "자동 판정",

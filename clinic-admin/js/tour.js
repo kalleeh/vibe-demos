@@ -1,5 +1,5 @@
 /* clinic-admin — guided tour: a small fixed card that walks the connected story in 7 steps
-     샘플 데이터 → 홈 › 지금 할 일 → 청구 › 청구 배치 → 청구 › 자보 심사결과 대조 → 청구 › 이의신청 → 환자 › 추적기 → 조직 › 직원 명부
+     샘플 데이터 → 홈 › 지금 할 일 → 청구 › 청구 묶음 → 청구 › 자보 심사결과 대조 → 청구 › 이의신청 → 환자 › 추적기 → 조직 › 직원 명부
    Each step activates a panel (core/nav.js activateTab) and rings its target element (.tour-target). Started from the welcome
    deck's "화면 안내" link, the ⌘K command or the rail foot ▶ 시연 deck; Esc / × / 완료 close it. Step 1 offers seedAll() while
    the workspace has no claim batch (shell.js passes it in). Copy lives under tour.* in *.ia.js; the card markup is in index.html. */

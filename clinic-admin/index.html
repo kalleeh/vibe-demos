@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>한방병원 행정 도구함 — Clinic Admin Toolkit</title>
-  <meta name="description" content="한방병원 행정원장을 위한 행정 워크스페이스 (PoC · 데모 데이터만). 홈(할 일·이번 달 숫자)·환자(접수 보드·자보 지불보증·서류 발급 대장·비급여 설명·동의)·청구(청구 배치 → 상병 정비 → 자보·건보 심사결과 대조 → 이의신청)·보고·기록·조직 다섯 영역과 검색(⌘K)·AI 어시스트 두 유틸리티. PIN으로 잠기는 워크스페이스, 브라우저 내 암호화 저장, 예시 마스터 + KOICD·심평원 마스터 업로드. 파일 변환·검증·다운로드는 브라우저 안에서 끝납니다.">
+  <meta name="description" content="한방병원 행정원장을 위한 행정 워크스페이스 (PoC · 데모 데이터만). 홈(할 일·이번 달 숫자)·환자(접수 보드·자보 지불보증·서류 발급 대장·비급여 설명·동의)·청구(청구 묶음 → 상병 정비 → 자보·건보 심사결과 대조 → 이의신청)·보고·기록·조직 다섯 영역과 검색(⌘K)·AI 어시스트 두 유틸리티. PIN으로 잠기는 워크스페이스, 브라우저 내 암호화 저장, 예시 마스터 + KOICD·심평원 마스터 업로드. 파일 변환·검증·다운로드는 브라우저 안에서 끝납니다.">
   <meta property="og:title" content="한방병원 행정 도구함 — Clinic Admin Toolkit">
   <meta property="og:description" content="한방병원 행정 워크스페이스 데모. 예시 데이터만 사용합니다.">
   <meta property="og:type" content="website">
@@ -60,7 +60,7 @@
       <!-- setup = bootstrap the ONE clinic instance on the server (first device only) -->
       <form class="lock-pane" id="lock-setup" hidden autocomplete="off">
         <div class="lock-warn" data-i18n-html="lock.setupWarn">
-          이 서버에는 아직 병원 워크스페이스가 없습니다. 지금 만들면 무작위 256-bit 마스터키가 생성되어 <strong>원장 PIN으로 감싼 채 서버에</strong> 저장되고, 이후 모든 기기가 같은 사용자 목록·PIN·접수 보드를 공유합니다. PIN 자체는 서버에 보내지 않습니다(PIN에서 유도한 비밀번호만).
+          이 서버에는 아직 병원 워크스페이스가 없습니다. 지금 만들면 무작위 256-bit 암호화 키가 생성되어 <strong>원장 PIN으로 감싼 채 서버에</strong> 저장되고, 이후 모든 기기가 같은 사용자 목록·PIN·접수 보드를 공유합니다. PIN 자체는 서버에 보내지 않습니다(PIN에서 유도한 비밀번호만).
           <strong>모든 사용자의 PIN을 잃으면 데이터는 복구할 수 없습니다</strong> — 정기적으로 「암호화 백업」을 내려받아 두세요.
         </div>
         <div class="field"><label for="setup-clinic" data-i18n="lock.clinicLabel">기관명</label><input id="setup-clinic" type="text" maxlength="80" placeholder="예: 한솔한방병원" data-i18n-attr="placeholder:lock.clinicPlaceholder"></div>
@@ -160,9 +160,9 @@
         행정원장의 하루를 <strong>홈 · 환자 · 청구 · 보고·기록 · 조직</strong> 다섯 영역으로 정리했고, <strong>검색</strong>(⌘K)과 <strong>AI 어시스트</strong> 두 유틸리티가 어느 화면에서든 따라옵니다. 처음 열 때 <strong>PIN</strong>으로 워크스페이스를 만들고 <strong>기관 정보</strong>를 한 번 적어두면(건너뛰어도 됩니다) 모든 보고 파일의 머리글이 채워지고, 이름·번호가 담기는 항목은 PIN으로 보호되는 키로 <strong>암호화</strong>되어 이 브라우저에만 남습니다. 화면 언어는 오른쪽 위 <strong>KO | EN</strong>. 이 앱은 <strong>PoC</strong>입니다 — 실제 환자 정보는 어디에도 입력하지 마세요. 모든 출력물에는 「실제 제출 불가」가 표시되고, 브라우저 밖으로 나가는 것은 종단간 암호화된 공유 <strong>접수 보드</strong>뿐입니다.
       </p>
       <ul class="demo-list">
-        <li data-i18n-html="shell.welcomeLi1"><strong>홈</strong>은 <em>지금 할 일</em>부터 — 30일 안의 마감, 열려 있는 청구 단계, 만료 임박 지불보증, 기한 초과 이의신청이 한 줄씩. 아래에는 <em>이번 달 숫자</em>(자보·건보·이의신청·미수금·비급여)와 원장 보고용 요약 복사</li>
+        <li data-i18n-html="shell.welcomeLi1"><strong>홈</strong>은 <em>지금 할 일</em>부터 — 30일 안의 마감, 열려 있는 청구 단계, 만료 임박 지불보증, 기한 초과 이의신청이 한 줄씩. 아래에는 <em>이번 달 숫자</em>(자보·건보·이의신청·미신청 조정액·비급여)와 원장 보고용 요약 복사</li>
         <li data-i18n-html="shell.welcomeLi2"><strong>환자</strong>에는 종단간 암호화된 <em>접수 보드</em>와 세 추적기 — <em>자보 지불보증</em>(보험사 통화·만료), <em>서류 발급 대장</em>(법정 대장·발급자 확인), <em>비급여 설명·동의</em>(단가표 기준) — 가명 환자번호만, 실명 입력 불가</li>
-        <li data-i18n-html="shell.welcomeLi3"><strong>청구</strong>는 <em>청구 배치</em>를 한 번 올리면 자보·건보로 나뉘어 상병 정비 → 심사결과 대조 → <em>이의신청</em>(기한 D-day·초안) 세 단계로 이어지고, 어디까지 왔는지가 배치 화면에 나란히 보입니다</li>
+        <li data-i18n-html="shell.welcomeLi3"><strong>청구</strong>는 <em>청구 묶음</em>을 한 번 올리면 자보·건보로 나뉘어 상병 정비 → 심사결과 대조 → <em>이의신청</em>(기한 D-day·초안) 세 단계로 이어지고, 어디까지 왔는지가 묶음 화면에 나란히 보입니다</li>
         <li data-i18n-html="shell.welcomeLi4"><strong>보고·기록</strong>은 연말정산·비급여·보존기간 <em>점검표</em>와 파기 대장·가격표 이력 — 마감은 홈과 캘린더(.ics)로</li>
         <li data-i18n-html="shell.welcomeLi5"><strong>조직</strong>은 기관 프로필·직원 명부(면허 OCR·로그인)·인증 자체점검·데이터 처리 현황(파기·암호화 백업) — 그리고 <em>KOICD·심평원 마스터 업로드</em></li>
         <li data-i18n-html="shell.welcomeLi6">두 유틸리티 — <strong>검색</strong>(⌘K)은 이동·명령·코드를 한 입력창에서, <strong>AI 어시스트</strong>는 어느 화면에서든 오른쪽 드로어로. 아래 <em>▶ 샘플 데이터로 둘러보기</em>가 한솔한방병원 예시로 모든 화면을 한 번에 채웁니다</li>
@@ -180,7 +180,7 @@
     </div>
   </div>
 
-  <!-- ── Guided tour card (7 steps: seed → 홈 할 일 → 청구 배치 → 자보 대조 → 이의신청 → 환자 추적기 → 조직) — js/tour.js ── -->
+  <!-- ── Guided tour card (7 steps: seed → 홈 할 일 → 청구 묶음 → 자보 대조 → 이의신청 → 환자 추적기 → 조직) — js/tour.js ── -->
   <div class="tour-card" id="tour-card" role="dialog" aria-live="polite" aria-labelledby="tour-title" hidden>
     <div class="tour-head">
       <span class="tour-n" id="tour-n">1 / 7</span>
@@ -288,7 +288,7 @@
             <span class="area-label" data-i18n="nav.area.claims">청구</span>
           </button>
           <div class="area-panels" data-area="claims" role="group">
-            <button type="button" class="rail-btn" data-panel="tab-claims" data-i18n="nav.claims">청구 배치</button>
+            <button type="button" class="rail-btn" data-panel="tab-claims" data-i18n="nav.claims">청구 묶음</button>
             <button type="button" class="rail-btn" data-panel="tab-kcd" data-i18n="nav.kcd">상병 정비</button>
             <button type="button" class="rail-btn" data-panel="tab-jabo" data-i18n="nav.jabo">자보 심사결과 대조</button>
             <button type="button" class="rail-btn" data-panel="tab-nhis" data-i18n="nav.nhis">건보 심사결과 대조</button>
@@ -324,7 +324,7 @@
       <div class="rail-foot">
         <div class="lang-toggle rail-lang" role="group" aria-label="Language"><button type="button" data-lang="ko" aria-pressed="true">KO</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div>
         <button class="rail-btn" id="rail-install" style="display:none" data-i18n="shell.railInstall">↓ 홈 화면에 추가</button>
-        <button class="rail-btn" id="rail-lock" title="마스터키를 메모리에서 지우고 PIN 화면으로 돌아갑니다" data-i18n="shell.railLock" data-i18n-attr="title:shell.railLockTitle">🔒 잠금</button>
+        <button class="rail-btn" id="rail-lock" title="암호화 키를 메모리에서 지우고 PIN 화면으로 돌아갑니다" data-i18n="shell.railLock" data-i18n-attr="title:shell.railLockTitle">🔒 잠금</button>
         <button class="rail-btn" id="rail-users" title="사용자 추가·삭제, PIN 변경, 자동 잠금 시간" data-i18n="shell.railUsers" data-i18n-attr="title:shell.railUsersTitle">👤 사용자 · PIN</button>
         <button class="rail-btn" id="rail-info" title="출처·근거 링크, 안내, 기관 정보 요약, 버전" data-i18n="shell.railInfo" data-i18n-attr="title:shell.railInfoTitle">ⓘ 정보 · 출처</button>
         <button class="rail-btn" id="rail-demo" title="환영 화면 — 샘플 데이터로 채우기, 7단계 화면 안내" data-i18n="shell.railDemo" data-i18n-attr="title:shell.railDemoTitle">▶ 시연</button>
@@ -403,7 +403,7 @@
       </section>
 
       <!-- 이번 달 숫자 — management KPIs for ONE month (#kpi-month; default = latest month with reconciliation data), split by payer
-           자보 / 건보, plus 이의신청 · 미수금 · 비급여 매출 추정 · 지불보증 만료 (tab0-today.js). The .kpi-loading skeleton is the first paint;
+           자보 / 건보, plus 이의신청 · 미신청 조정액 · 비급여 매출 추정 · 지불보증 만료 (tab0-today.js). The .kpi-loading skeleton is the first paint;
            "원장 보고용 요약 복사" renders the same numbers as watermarked plain text. -->
       <section class="home-sec" id="home-numbers" aria-labelledby="home-numbers-h">
       <div class="home-h-row">
@@ -422,7 +422,7 @@
         <div class="insight kpi kpi-loading" id="ins-nhis-card">
           <div class="label" data-i18n="today.kpi.nhis">건보 청구</div>
           <div class="num" id="ins-nhis" data-i18n-html="today.insJaboEmpty">— <em>건</em></div>
-          <div class="sub" id="ins-nhis-sub" data-i18n="today.kpi.nhisNone">건보 심사결과 배치 없음</div>
+          <div class="sub" id="ins-nhis-sub" data-i18n="today.kpi.nhisNone">건보 심사결과 묶음 없음</div>
         </div>
         <div class="insight kpi kpi-loading" id="ins-cut-card">
           <div class="label" data-i18n="today.insCut">조정률</div>
@@ -432,7 +432,7 @@
         <div class="insight kpi kpi-loading" id="ins-reason-card">
           <div class="label" data-i18n="today.kpi.reason">최다 조정사유</div>
           <div class="num text" id="ins-reason">—</div>
-          <div class="sub" id="ins-reason-sub" data-i18n="today.kpi.reasonSub">심사결과 배치에서 집계</div>
+          <div class="sub" id="ins-reason-sub" data-i18n="today.kpi.reasonSub">심사결과 묶음에서 집계</div>
         </div>
         <div class="insight kpi kpi-loading" id="ins-insurer-card">
           <div class="label" data-i18n="today.kpi.insurer">보험사별 조정</div>
@@ -445,7 +445,7 @@
           <div class="sub" id="ins-appeal-sub" data-i18n="today.kpi.appealSub">진행 중 · 지연 · 회수 금액</div>
         </div>
         <div class="insight kpi kpi-loading" id="ins-ar-card">
-          <div class="label" data-i18n="today.kpi.ar">미수금 지표</div>
+          <div class="label" data-i18n="today.kpi.ar">미신청 조정액</div>
           <div class="num text" id="ins-ar">—</div>
           <div class="sub" id="ins-ar-sub" data-i18n="today.kpi.arSub">청구 − 인정 중 아직 이의신청하지 않은 금액</div>
         </div>
@@ -470,9 +470,9 @@
           <div class="sub" id="ins-accred-sub" data-i18n="today.insAccredSub">평소에 조금씩 체크해두면 안 늦습니다</div>
         </div>
       </div>
-      <p class="kpi-empty" id="kpi-empty" data-i18n="today.kpi.empty" style="display:none">청구 배치를 올리면 여기에 숫자가 채워져요</p>
+      <p class="kpi-empty" id="kpi-empty" data-i18n="today.kpi.empty" style="display:none">청구 묶음을 올리면 여기에 숫자가 채워져요</p>
       <pre class="kpi-summary-out" id="kpi-summary-out" hidden></pre>
-      <p class="caveat kpi-caveat" data-i18n-html="today.kpi.caveat">※ 자보·건보는 심사결과 대조 기록에서, 이의신청·지불보증·비급여 동의는 각 대장에서 집계합니다. 미수금·비급여 매출은 <em>추정치</em>입니다 — 회계 자료가 아닙니다.</p>
+      <p class="caveat kpi-caveat" data-i18n-html="today.kpi.caveat">※ 자보·건보는 심사결과 대조 기록에서, 이의신청·지불보증·비급여 동의는 각 대장에서 집계합니다. 미신청 조정액·비급여 매출은 <em>추정치</em>입니다 — 회계 자료가 아닙니다.</p>
       </section>
 
       <!-- 최근 작업 — resume cards -->
@@ -518,7 +518,7 @@
         <span class="panel-num" data-i18n="board.num">환자 · 접수 보드</span>
         <h3 data-i18n-html="board.h3">오늘 <em>대기 · 진료중 · 완료</em>, 한 판에</h3>
         <div class="badges">
-          <span class="badge live" data-i18n="board.badgeLive">PocketBase 실시간 · E2E 암호화</span>
+          <span class="badge live" data-i18n="board.badgeLive">병원 서버 실시간 · 종단간 암호화</span>
           <span class="badge" data-i18n="board.badge">가명 환자만 · 실명 입력 불가</span>
         </div>
       </div>
@@ -529,7 +529,7 @@
       <div class="intake-board" id="intake-board" role="region" aria-label="실시간 접수 현황판" data-i18n-attr="aria-label:board.aria">
         <div class="board-head">
           <h4><span class="step">★</span> <span data-i18n="board.title">실시간 접수 현황판</span></h4>
-          <span class="intake-pill" title="이 현황판은 병원 서버(clinic-admin.pb.gurum.se)에 E2E 암호화되어 기록되며 로그인한 구성원만 읽고 쓸 수 있습니다. 환자는 가명 환자번호만 선택할 수 있으며, 실제 진료기록이 아닙니다." data-i18n="board.pill" data-i18n-attr="title:board.pillTitle">구성원 공유 보드 — 실명 입력 불가</span>
+          <span class="intake-pill" title="이 현황판은 병원 서버(clinic-admin.pb.gurum.se)에 종단간 암호화되어 기록되며 로그인한 구성원만 읽고 쓸 수 있습니다. 환자는 가명 환자번호만 선택할 수 있으며, 실제 진료기록이 아닙니다." data-i18n="board.pill" data-i18n-attr="title:board.pillTitle">구성원 공유 보드 — 실명 입력 불가</span>
           <span class="intake-sync" id="intake-sync"><span class="dot">○</span><span id="intake-sync-text" data-i18n="board.syncLocal">로컬 — 이 기기에서만</span></span>
         </div>
         <div class="intake-cols">
@@ -556,7 +556,7 @@
     </section>
 
     <!-- ─────────────────────────────────────────── -->
-    <!-- 청구 › 청구 배치 — the shared claim batch promoted to a landing page: current batch, both uploads, 3-step progress
+    <!-- 청구 › 청구 묶음 — the shared claim batch promoted to a landing page: current batch, both uploads, 3-step progress
          (상병 정비 → 심사결과 대조 → 이의신청). Steps + card rendered by js/tabs/claims-landing.js. -->
     <!-- ─────────────────────────────────────────── -->
     <!-- ── Canonical panel flow (styles-ia.css .flow) — every record-consuming/producing panel below reads the same way:
@@ -588,12 +588,12 @@
     </section>
 
     <!-- ─────────────────────────────────────────── -->
-    <!-- 청구 › 청구 배치 — the shared claim batch as a landing page: ① both sample files + a demo that loads both payers' pairs,
+    <!-- 청구 › 청구 묶음 — the shared claim batch as a landing page: ① both sample files + a demo that loads both payers' pairs,
          ② the two uploads, ③ progress per payer (batch card + 3 steps, js/tabs/claims-landing.js), ④ hand-off to 상병 정비. -->
     <!-- ─────────────────────────────────────────── -->
     <section class="panel" id="tab-claims" role="tabpanel">
       <div class="panel-head">
-        <span class="panel-num" data-i18n="claims.num">청구 · 청구 배치</span>
+        <span class="panel-num" data-i18n="claims.num">청구 · 청구 묶음</span>
         <h3 data-i18n-html="claims.p3.h3">명세서 한 번 올리고, <em>세 단계</em>로 끝까지 — 자보와 건보 모두</h3>
         <div class="badges">
           <span class="badge law" data-i18n="claims.p3.badgeLaw">자동차보험진료수가 기준 · 국민건강보험법 §47 · §87</span>
@@ -601,7 +601,7 @@
         </div>
       </div>
       <p class="panel-blurb" data-i18n-html="claims.p3.blurb">
-        <em>청구 배치</em>가 단위입니다 — EMR에서 뽑은 청구 명세서 export 한 장이 상병 정비와 심사결과 대조가 함께 쓰는 배치가 되고, 심평원 심사결과 파일은 그 배치에 연결됩니다. <em>보험유형</em> 컬럼(자동차보험 / 건강보험)이 있으면 자보·건보 배치로 자동 분류되고, 없으면 아래에서 한 번 지정합니다. 자보·건보 두 배치가 <em>어디까지 왔는지</em>를 나란히 보세요 — 조정된 줄은 이의신청으로 이어집니다.
+        <em>청구 묶음</em>이 단위입니다 — EMR에서 뽑은 청구 명세서 파일 한 장이 상병 정비와 심사결과 대조가 함께 쓰는 묶음이 되고, 심평원 심사결과 파일은 그 묶음에 연결됩니다. <em>보험유형</em> 컬럼(자동차보험 / 건강보험)이 있으면 자보·건보 묶음으로 자동 분류되고, 없으면 아래에서 한 번 지정합니다. 자보·건보 두 묶음이 <em>어디까지 왔는지</em>를 나란히 보세요 — 조정된 줄은 이의신청으로 이어집니다.
       </p>
 
       <div class="batch-strip-host" id="claims-batch-strip"></div>
@@ -611,9 +611,9 @@
           <span class="step" aria-hidden="true">①</span>
           <h4 data-i18n="flow.step1">샘플 · 시연</h4>
           <div class="flow-body">
-            <p data-i18n-html="claims.demoLabel"><strong>한솔한방병원 2026-08</strong> — 자보 명세서 12건과 건보 명세서 10건, 각각의 심평원 심사결과가 두 배치로 올라가고 세 단계 진행 상황이 나란히 채워집니다.</p>
+            <p data-i18n-html="claims.demoLabel"><strong>한솔한방병원 2026-08</strong> — 자보 명세서 12건과 건보 명세서 10건, 각각의 심평원 심사결과가 두 묶음으로 올라가고 세 단계 진행 상황이 나란히 채워집니다.</p>
             <div class="actions">
-              <span class="act"><span class="act-k" data-i18n="claims.dropClaims">청구 명세서 export</span><button type="button" class="btn secondary" data-action="sample-claims-claims" data-i18n-html="flow.sample">샘플 파일 받기 <span class="arrow">↓</span></button></span>
+              <span class="act"><span class="act-k" data-i18n="claims.dropClaims">청구 명세서 파일</span><button type="button" class="btn secondary" data-action="sample-claims-claims" data-i18n-html="flow.sample">샘플 파일 받기 <span class="arrow">↓</span></button></span>
               <span class="act"><span class="act-k" data-i18n="claims.dropReview">심평원 심사결과 파일</span><button type="button" class="btn secondary" data-action="sample-claims-review" data-i18n-html="flow.sample">샘플 파일 받기 <span class="arrow">↓</span></button></span>
               <button type="button" class="btn" data-action="run-claims" data-i18n-html="flow.demo"><span class="play">▶</span> 샘플로 시연</button>
             </div>
@@ -628,9 +628,9 @@
               <div>
                 <label class="drop" id="drop-claims-claims">
                   <input type="file" accept=".xlsx,.xls,.csv">
-                  <p data-i18n="claims.dropClaims">청구 명세서 export</p>
+                  <p data-i18n="claims.dropClaims">청구 명세서 파일</p>
                   <span class="hint" data-i18n="flow.upload">엑셀 · CSV 파일을 끌어다 놓거나 눌러서 올리기</span>
-                  <span class="hint cols" data-i18n="claims.p3.dropClaimsHint">명세서번호 · 환자번호 · 진료일자 · (보험유형) · 상병코드 · 행위코드 · 청구금액 — 새 청구 배치가 됩니다</span>
+                  <span class="hint cols" data-i18n="claims.p3.dropClaimsHint">명세서번호 · 환자번호 · 진료일자 · (보험유형) · 상병코드 · 행위코드 · 청구금액 — 새 청구 묶음이 됩니다</span>
                 </label>
                 <div class="recon-file" id="claims-file-claims"></div>
               </div>
@@ -639,21 +639,21 @@
                   <input type="file" accept=".xlsx,.xls,.csv">
                   <p data-i18n="claims.dropReview">심평원 심사결과 파일</p>
                   <span class="hint" data-i18n="flow.upload">엑셀 · CSV 파일을 끌어다 놓거나 눌러서 올리기</span>
-                  <span class="hint cols" data-i18n="claims.dropReviewHint">명세서번호 · 행위코드 · 인정금액 · 조정사유 — 현재 배치에 연결됩니다</span>
+                  <span class="hint cols" data-i18n="claims.dropReviewHint">명세서번호 · 행위코드 · 인정금액 · 조정사유 — 현재 묶음에 연결됩니다</span>
                 </label>
                 <div class="recon-file" id="claims-file-review"></div>
               </div>
             </div>
             <details class="schema">
               <summary data-i18n="flow.columns">열 이름 보기</summary>
-              <span class="label" data-i18n="claims.dropClaims">청구 명세서 export</span>
+              <span class="label" data-i18n="claims.dropClaims">청구 명세서 파일</span>
               <code>명세서번호</code> · <code>환자번호</code> · <code>진료일자</code> · <code>보험유형</code> · <code>주/부상병</code> · <code>진단명</code> · <code>상병코드</code> · <code>행위코드</code> · <code>행위명</code> · <code>횟수</code> · <code>청구금액</code>
               <br><span class="label" style="margin-top:6px" data-i18n="claims.dropReview">심평원 심사결과 파일</span>
               <code>명세서번호</code> · <code>행위코드</code> · <code>인정횟수</code> · <code>인정금액</code> · <code>조정사유코드</code> · <code>조정사유</code>
             </details>
             <div class="recon-insurer claims-payer-ask" id="claims-payer-ask" hidden></div>
             <p class="caveat" data-i18n-html="claims.caveat">
-              ※ 같은 파일을 <strong>상병 정비</strong>나 <strong>심사결과 대조</strong>에서 올려도 같은 배치가 됩니다. 배치는 브라우저 안에서 암호화되어 90일 · 최대 20건까지 보관됩니다 (조직 › 데이터 처리 현황).
+              ※ 같은 파일을 <strong>상병 정비</strong>나 <strong>심사결과 대조</strong>에서 올려도 같은 묶음이 됩니다. 묶음은 브라우저 안에서 암호화되어 90일 · 최대 20건까지 보관됩니다 (조직 › 데이터 처리 현황).
             </p>
           </div>
         </section>
@@ -661,7 +661,7 @@
         <!-- Progress — one column per 보험유형 (자보 · 건보): batch summary card + the three step rows, each with one action. -->
         <section class="flow-step claims-progress" data-step="3" id="claims-progress" aria-labelledby="claims-progress-h">
           <span class="step" aria-hidden="true">③</span>
-          <h4 id="claims-progress-h"><span data-i18n="flow.step3">결과 검토</span> <span class="sub" data-i18n="claims.p3.stepsH">진행 단계 — 보험유형별 현재 배치</span></h4>
+          <h4 id="claims-progress-h"><span data-i18n="flow.step3">결과 검토</span> <span class="sub" data-i18n="claims.p3.stepsH">진행 단계 — 보험유형별 현재 묶음</span></h4>
           <div class="flow-body">
             <div id="claims-status" class="status" style="display:none"></div>
             <div class="claims-payers">
@@ -684,7 +684,7 @@
           <h4 data-i18n="flow.step4">내보내기 · 다음 단계</h4>
           <div class="flow-body">
             <div class="actions">
-              <span class="act-note" data-i18n="claims.noExport">배치 자체는 내보내지 않습니다 — 결과는 각 단계 화면에서</span>
+              <span class="act-note" data-i18n="claims.noExport">묶음 자체는 내보내지 않습니다 — 결과는 각 단계 화면에서</span>
               <span class="spacer"></span>
               <button type="button" class="btn secondary" data-go="tab-kcd"><span><span data-i18n="flow.next">다음</span>: <span data-i18n="nav.kcd">상병 정비</span></span> <span class="arrow">→</span></button>
             </div>
@@ -716,7 +716,7 @@
           <span class="step" aria-hidden="true">①</span>
           <h4 data-i18n="flow.step1">샘플 · 시연</h4>
           <div class="flow-body">
-            <p data-i18n-html="kcd.demoLabel">처음이신가요? <strong>한솔한방병원 2026-08 명세서 12건</strong>(경추·요추 염좌·요통·U코드·EDI형 입력·5자리 입력 등)으로 정비 결과를 미리 보실 수 있습니다 — 심사결과 대조와 같은 청구 배치입니다.</p>
+            <p data-i18n-html="kcd.demoLabel">처음이신가요? <strong>한솔한방병원 2026-08 명세서 12건</strong>(경추·요추 염좌·요통·U코드·EDI형 입력·5자리 입력 등)으로 정비 결과를 미리 보실 수 있습니다 — 심사결과 대조와 같은 청구 묶음입니다.</p>
             <div class="actions">
               <button type="button" class="btn secondary" data-action="sample-kcd" data-i18n-html="flow.sample">샘플 파일 받기 <span class="arrow">↓</span></button>
               <button type="button" class="btn" data-action="run-kcd" data-i18n-html="flow.demo"><span class="play">▶</span> 샘플로 시연</button>
@@ -736,7 +736,7 @@
                   <path d="M8 32v6a2 2 0 002 2h28a2 2 0 002-2v-6" opacity="0.5"/>
                 </svg>
               </div>
-              <p data-i18n="kcd.dropP">상병 대장 (EMR export)</p>
+              <p data-i18n="kcd.dropP">상병 대장 (EMR 파일)</p>
               <span class="hint" data-i18n="flow.upload">엑셀 · CSV 파일을 끌어다 놓거나 눌러서 올리기</span>
             </label>
             <div class="hint cols cols-out">환자번호 · 진료일자 · 주/부상병 · 진단명 · KCD코드 · 비고</div>
@@ -745,7 +745,7 @@
               <span class="label" data-i18n="kcd.schemaLabel">필요한 컬럼 (헤더 1행)</span>
               <code>환자번호</code> · <code>진료일자</code> · <code>주/부상병</code> · <code>진단명</code> · <code>KCD코드</code> · <code>비고</code>
               <br><span class="label" style="margin-top:6px" data-i18n="kcd.schemaAlias">별칭 허용 — 상병구분/주부구분, 상병코드/상병기호, 상병명. 주/부상병 컬럼이 없으면 진료일자별 첫 비U 코드를 주상병으로 간주하고 경고합니다.</span>
-              <br><span class="label" style="margin-top:6px" data-i18n="kcd.dropLegacy">이 화면용 파일만(상병 컬럼) — 행위 컬럼이 함께 있으면 심사결과 대조와 같은 청구 배치로 묶입니다</span>
+              <br><span class="label" style="margin-top:6px" data-i18n="kcd.dropLegacy">이 화면용 파일만(상병 컬럼) — 행위 컬럼이 함께 있으면 심사결과 대조와 같은 청구 묶음으로 묶입니다</span>
             </details>
             <div class="master-badge" id="kcd-master-badge"></div>
             <p class="caveat" data-i18n-html="kcd.caveat">
@@ -796,7 +796,7 @@
         </div>
       </div>
       <p class="panel-blurb" data-i18n-html="jabo.blurb">
-        2013년 7월부터 자보 진료수가는 병원이 <em>심평원(HIRA)에 명세서를 청구</em>하고 심평원이 <em>심사결과통보서</em>를 보내는 구조입니다. 조정에 대한 <em>이의제기도 보험사가 아닌 심평원</em>에 합니다. 청구 명세서 export와 심사결과 파일을 올리면 — 명세서번호+행위코드로 줄마다 <em>청구 vs 인정</em>을 대조하고, <em>조정사유별·월별</em>로 묶어 드립니다. 같은 사유가 반복되면 다음 달에는 미리 피할 수 있습니다.
+        2013년 7월부터 자보 진료수가는 병원이 <em>심평원(HIRA)에 명세서를 청구</em>하고 심평원이 <em>심사결과통보서</em>를 보내는 구조입니다. 조정에 대한 <em>이의제기도 보험사가 아닌 심평원</em>에 합니다. 청구 명세서 파일과 심사결과 파일을 올리면 — 명세서번호+행위코드로 줄마다 <em>청구 vs 인정</em>을 대조하고, <em>조정사유별·월별</em>로 묶어 드립니다. 같은 사유가 반복되면 다음 달에는 미리 피할 수 있습니다.
       </p>
 
       <div class="batch-strip-host" id="jabo-batch-strip"></div>
@@ -806,9 +806,9 @@
           <span class="step" aria-hidden="true">①</span>
           <h4 data-i18n="flow.step1">샘플 · 시연</h4>
           <div class="flow-body">
-            <p data-i18n-html="jabo.demoLabel"><strong>한솔한방병원 2026-08 · 명세서 12건 · 행위 41줄</strong> 샘플(예시) — 상병-처치 부위 불일치·동일부위 중복·추나 횟수 한도·첩약 처방일수·경상환자 4주 진단서 등 실제 조정 패턴을 대조표로 보여드립니다. 상병 정비와 같은 청구 배치입니다.</p>
+            <p data-i18n-html="jabo.demoLabel"><strong>한솔한방병원 2026-08 · 명세서 12건 · 행위 41줄</strong> 샘플(예시) — 상병-처치 부위 불일치·동일부위 중복·추나 횟수 한도·첩약 처방일수·경상환자 4주 진단서 등 실제 조정 패턴을 대조표로 보여드립니다. 상병 정비와 같은 청구 묶음입니다.</p>
             <div class="actions">
-              <span class="act"><span class="act-k" data-i18n="claims.dropClaims">청구 명세서 export</span><button type="button" class="btn secondary" data-action="sample-jabo-claims" data-i18n-html="flow.sample">샘플 파일 받기 <span class="arrow">↓</span></button></span>
+              <span class="act"><span class="act-k" data-i18n="claims.dropClaims">청구 명세서 파일</span><button type="button" class="btn secondary" data-action="sample-jabo-claims" data-i18n-html="flow.sample">샘플 파일 받기 <span class="arrow">↓</span></button></span>
               <span class="act"><span class="act-k" data-i18n="claims.dropReview">심평원 심사결과 파일</span><button type="button" class="btn secondary" data-action="sample-jabo-review" data-i18n-html="flow.sample">샘플 파일 받기 <span class="arrow">↓</span></button></span>
               <button type="button" class="btn" data-action="run-jabo" data-i18n-html="flow.demo"><span class="play">▶</span> 샘플로 시연</button>
             </div>
@@ -826,7 +826,7 @@
               <div>
                 <label class="drop" id="drop-jabo-claims">
                   <input type="file" accept=".xlsx,.xls,.csv">
-                  <p data-i18n="jabo.dropClaims">청구 명세서 export</p>
+                  <p data-i18n="jabo.dropClaims">청구 명세서 파일</p>
                   <span class="hint" data-i18n="flow.upload">엑셀 · CSV 파일을 끌어다 놓거나 눌러서 올리기</span>
                   <span class="hint cols" data-i18n="jabo.dropClaimsHint">명세서번호 · 환자번호 · 진료일자 · 행위코드 · 횟수 · 청구금액 (+ 상병코드 · 진단명 · 주/부상병)</span>
                 </label>
@@ -844,15 +844,15 @@
             </div>
             <details class="schema">
               <summary data-i18n="flow.columns">열 이름 보기</summary>
-              <span class="label" data-i18n="jabo.dropClaims">청구 명세서 export</span>
+              <span class="label" data-i18n="jabo.dropClaims">청구 명세서 파일</span>
               <code>명세서번호</code> · <code>환자번호</code> · <code>진료일자</code> · <code>행위코드</code> · <code>행위명</code> · <code>횟수</code> · <code>청구금액</code> · <code>상병코드</code> · <code>진단명</code> · <code>주/부상병</code>
-              <br><span class="label" style="margin-top:6px" data-i18n="jabo.dropClaimsLegacy">이 화면용 파일만(행위 컬럼)도 청구 배치가 됩니다 — 청구 배치 화면의 업로드와 같은 동작</span>
+              <br><span class="label" style="margin-top:6px" data-i18n="jabo.dropClaimsLegacy">이 화면용 파일만(행위 컬럼)도 청구 묶음이 됩니다 — 청구 묶음 화면의 업로드와 같은 동작</span>
               <br><span class="label" style="margin-top:6px" data-i18n="jabo.dropReview">심평원 심사결과 파일</span>
               <code>명세서번호</code> · <code>행위코드</code> · <code>인정횟수</code> · <code>인정금액</code> · <code>조정사유코드</code> · <code>조정사유</code>
-              <br><span class="label" style="margin-top:6px" data-i18n="jabo.dropReviewLegacy">이 화면용 파일만 — 현재 청구 배치에 연결됩니다</span>
+              <br><span class="label" style="margin-top:6px" data-i18n="jabo.dropReviewLegacy">이 화면용 파일만 — 현재 청구 묶음에 연결됩니다</span>
             </details>
             <div class="recon-insurer" data-recon="insurer">
-              <label for="jabo-recon-insurer" data-i18n="jabo.reconInsurer">보험사 / 공제조합 (배치 기준)</label>
+              <label for="jabo-recon-insurer" data-i18n="jabo.reconInsurer">보험사 / 공제조합 (묶음 기준)</label>
               <select id="jabo-recon-insurer">
                 <option value="" data-i18n="common.selectPlaceholder">— 선택 —</option>
               </select>
@@ -972,7 +972,7 @@
       </div>
       <div class="panel-body" data-p3-slot="tab-nhis">
         <p class="panel-blurb" data-i18n-html="nhis.blurb">
-          건강보험 진료비는 매달 <em>심평원에 EDI 명세서로 청구</em>하고, 심평원이 <em>심사결과통보서</em>로 조정 줄과 조정사유를 알려주면 <em>공단이 인정금액</em>을 지급하는 구조입니다. 건보 청구 명세서 export와 심사결과 파일을 올리면 — 자보와 같은 방식으로 명세서번호+행위코드로 줄마다 <em>청구 vs 인정</em>을 대조하고 <em>조정사유별·월별</em>로 묶습니다. 보험사 선택은 없습니다(지급자는 공단 하나). 조정 줄마다 <em>이의신청 준비</em>로 넘길 수 있습니다.
+          건강보험 진료비는 매달 <em>심평원에 EDI 명세서로 청구</em>하고, 심평원이 <em>심사결과통보서</em>로 조정 줄과 조정사유를 알려주면 <em>공단이 인정금액</em>을 지급하는 구조입니다. 건보 청구 명세서 파일과 심사결과 파일을 올리면 — 자보와 같은 방식으로 명세서번호+행위코드로 줄마다 <em>청구 vs 인정</em>을 대조하고 <em>조정사유별·월별</em>로 묶습니다. 보험사 선택은 없습니다(지급자는 공단 하나). 조정 줄마다 <em>이의신청 준비</em>로 넘길 수 있습니다.
         </p>
 
         <div class="batch-strip-host" id="nhis-batch-strip"></div>
@@ -984,7 +984,7 @@
             <div class="flow-body">
               <p data-i18n-html="nhis.demoLabel"><strong>한솔한방병원 2026-08 · 건보 명세서 10건 · 행위 33줄</strong> 샘플(예시) — 첩약 처방일수 초과·침술 빈도 초과·서류 미비(자료 보완 미회신) 등 건보 조정 패턴을 대조표로 보여드립니다. 자보 샘플과 같은 건보 환자 3명입니다.</p>
               <div class="actions">
-                <span class="act"><span class="act-k" data-i18n="nhis.dropClaims">건보 청구 명세서 export</span><button type="button" class="btn secondary" data-action="sample-nhis-claims" data-i18n-html="flow.sample">샘플 파일 받기 <span class="arrow">↓</span></button></span>
+                <span class="act"><span class="act-k" data-i18n="nhis.dropClaims">건보 청구 명세서 파일</span><button type="button" class="btn secondary" data-action="sample-nhis-claims" data-i18n-html="flow.sample">샘플 파일 받기 <span class="arrow">↓</span></button></span>
                 <span class="act"><span class="act-k" data-i18n="nhis.dropReview">심평원 심사결과통보 파일</span><button type="button" class="btn secondary" data-action="sample-nhis-review" data-i18n-html="flow.sample">샘플 파일 받기 <span class="arrow">↓</span></button></span>
                 <button type="button" class="btn" data-action="run-nhis" data-i18n-html="flow.demo"><span class="play">▶</span> 샘플로 시연</button>
               </div>
@@ -1002,7 +1002,7 @@
                 <div>
                   <label class="drop" id="drop-nhis-claims">
                     <input type="file" accept=".xlsx,.xls,.csv">
-                    <p data-i18n="nhis.dropClaims">건보 청구 명세서 export</p>
+                    <p data-i18n="nhis.dropClaims">건보 청구 명세서 파일</p>
                     <span class="hint" data-i18n="flow.upload">엑셀 · CSV 파일을 끌어다 놓거나 눌러서 올리기</span>
                     <span class="hint cols" data-i18n="nhis.dropClaimsHint">명세서번호 · 환자번호 · 진료일자 · 보험유형(건강보험) · 행위코드 · 횟수 · 청구금액 (+ 상병코드 · 진단명 · 주/부상병)</span>
                   </label>
@@ -1020,12 +1020,12 @@
               </div>
               <details class="schema">
                 <summary data-i18n="flow.columns">열 이름 보기</summary>
-                <span class="label" data-i18n="nhis.dropClaims">건보 청구 명세서 export</span>
+                <span class="label" data-i18n="nhis.dropClaims">건보 청구 명세서 파일</span>
                 <code>명세서번호</code> · <code>환자번호</code> · <code>진료일자</code> · <code>보험유형</code> · <code>행위코드</code> · <code>행위명</code> · <code>횟수</code> · <code>청구금액</code> · <code>상병코드</code> · <code>진단명</code> · <code>주/부상병</code>
-                <br><span class="label" style="margin-top:6px" data-i18n="nhis.dropClaimsLegacy">보험유형 컬럼이 없으면 이 화면에 올린 파일은 건보 배치가 됩니다</span>
+                <br><span class="label" style="margin-top:6px" data-i18n="nhis.dropClaimsLegacy">보험유형 컬럼이 없으면 이 화면에 올린 파일은 건보 묶음이 됩니다</span>
                 <br><span class="label" style="margin-top:6px" data-i18n="nhis.dropReview">심평원 심사결과통보 파일</span>
                 <code>명세서번호</code> · <code>행위코드</code> · <code>인정횟수</code> · <code>인정금액</code> · <code>조정사유코드</code> · <code>조정사유</code>
-                <br><span class="label" style="margin-top:6px" data-i18n="nhis.dropReviewLegacy">현재 건보 배치에 연결됩니다</span>
+                <br><span class="label" style="margin-top:6px" data-i18n="nhis.dropReviewLegacy">현재 건보 묶음에 연결됩니다</span>
               </details>
             </div>
           </section>
@@ -1203,7 +1203,7 @@
             <details class="schema">
               <summary data-i18n="flow.columns">열 이름 보기</summary>
               <span class="label" data-i18n="common.requiredColumns">필요한 컬럼</span>
-              <code>환자성명</code> · <code>주민등록번호</code> · <code>진료일자</code> · <code>본인부담금</code> · <code>비급여금액</code> · <span style="color:var(--faint)" data-i18n="common.optional">선택</span> <code>의료비총액</code> · <code>환자번호</code> (<span data-i18n="common.or">또는</span> <code>등록번호</code> — <span data-i18n="yearend.pidHint">청구 배치와 대조</span>)
+              <code>환자성명</code> · <code>주민등록번호</code> · <code>진료일자</code> · <code>본인부담금</code> · <code>비급여금액</code> · <span style="color:var(--faint)" data-i18n="common.optional">선택</span> <code>의료비총액</code> · <code>환자번호</code> (<span data-i18n="common.or">또는</span> <code>등록번호</code> — <span data-i18n="yearend.pidHint">청구 묶음과 대조</span>)
             </details>
             <p class="caveat" data-i18n-html="yearend.caveatRrn">
               주민등록번호는 브라우저 메모리에서만 점검되고 저장되지 않으며 화면·파일 모두 앞 7자리까지만 마스킹 표시됩니다. 검증식 불일치는 2020년 10월 이후 발급분·외국인등록번호에서 정상일 수 있어 <em>주의</em>로만 표시합니다.
@@ -1229,7 +1229,7 @@
 
             <!-- 환자 문의 대응 — January's "영수증 빠졌어요" call: pid → is it in the latest yearend batch? → hand-off to the 발급 대장 (tab3-yearend.js) -->
             <h5 class="flow-h5" data-i18n="yearend.lookup.h">환자 문의 대응 — "제 자료 들어갔나요?"</h5>
-            <p class="caveat" style="margin-top:0" data-i18n-html="yearend.lookup.summary">1월 전화 대응용 — <em>환자번호</em>를 넣으면 최근 점검 배치에 그 환자의 진료가 들어 있는지, 합계는 얼마인지 바로 보입니다. 영수증 재발급이 필요하면 <em>발급 대장</em>으로 넘깁니다.</p>
+            <p class="caveat" style="margin-top:0" data-i18n-html="yearend.lookup.summary">1월 전화 대응용 — <em>환자번호</em>를 넣으면 최근 점검 묶음에 그 환자의 진료가 들어 있는지, 합계는 얼마인지 바로 보입니다. 영수증 재발급이 필요하면 <em>발급 대장</em>으로 넘깁니다.</p>
             <div class="ye-lookup-row">
               <input id="ye-lookup-pid" list="ye-lookup-list" type="text" placeholder="P-2026-0142" autocomplete="off" aria-label="환자번호" data-i18n-attr="aria-label:yearend.thPid">
               <datalist id="ye-lookup-list"></datalist>
@@ -1299,7 +1299,7 @@
               <p class="bg-rule" id="bg-rule"></p>
             </div>
             <p class="caveat" data-i18n-html="bigeup.caveatItems">
-              <em>예시 항목 — 실제 항목코드·명칭은 심평원 비급여 보고 표준코드 목록 기준 (요양기관업무포털)</em>. 추나요법(2019년 급여화)·도수치료(한의 행위 아님)는 제외했고, 첩약은 건강보험 시범사업 대상 외 분만 해당합니다. 보고 자료의 핵심은 항목별 <em>단가</em>와 <em>참고월 실시빈도(건수)</em>이며, 최저·최고·중간은 이 앱의 입력 점검용입니다 — 공개되는 분포는 심평원이 전체 기관 제출값으로 산출합니다.
+              <em>예시 항목 — 실제 항목코드·명칭은 비급여 보고 고시 별표 1 기준</em>. <strong>추나요법</strong>(단순·복잡·특수)은 보고 항목이지만 이 예시표에는 없으니 실제 보고 때 추가하세요. 도수치료(한의 행위 아님)는 제외했고, 첩약은 건강보험 시범사업 대상 외 분만 해당합니다. 보고 자료의 핵심은 항목별 <em>단가</em>와 <em>참고월 실시빈도(건수)</em>이며, 최저·최고·중간은 이 앱의 입력 점검용입니다 — 공개되는 분포는 심평원이 전체 기관 제출값으로 산출합니다.
             </p>
             <div class="result-toolbar" style="margin-top:12px">
               <div class="summary" data-i18n="bigeup.summaryIdle">단가를 입력하면 검증됩니다.</div>
@@ -1349,7 +1349,7 @@
               <div class="summary" id="bg-summary"></div>
             </div>
             <p class="caveat" data-i18n-html="bigeup.caveatRules">
-              검증 규칙 — 최저 ≤ 중간 ≤ 최고, 실시빈도는 0 이상. 단가가 빈 항목은 준비표에서 자동 제외됩니다. 이 파일은 <em>준비표</em>이며 실제 보고는 <a class="small-link" href="https://biz.hira.or.kr" target="_blank" rel="noopener noreferrer">요양기관업무포털</a>의 비급여 보고 메뉴에서 표준코드로 입력·제출합니다.
+              검증 규칙 — 최저 ≤ 중간 ≤ 최고, 실시빈도는 0 이상. 단가가 빈 항목은 준비표에서 자동 제외됩니다. 이 파일은 <em>준비표</em>이며 실제 보고는 <strong>국민건강보험공단</strong>이 통지한 기한 안에 공단이 지정한 정보통신망으로 합니다 (고시 §7). 가격공개 항목의 진료 항목·비용이 바뀌면 <em>변경일부터 10일 이내</em>에 변경 보고도 해야 합니다.
             </p>
 
             <h5 class="flow-h5" data-i18n="bigeup.notice.h">가격 고지문 (접수 창구 게시용)</h5>
@@ -1431,7 +1431,7 @@
               <code>기록ID</code> · <code>기록종류</code> · <code>진료완료일</code> (<span data-i18n="common.or">또는</span> <code>마지막진료일</code>·<code>최종진료일</code>) · <span style="color:var(--faint)" data-i18n="common.fallback">대체</span> <code>작성일자</code> · <span style="color:var(--faint)" data-i18n="common.optional">선택</span> <code>환자번호</code>
             </details>
             <p class="caveat" data-i18n-html="retention.caveatBasis">
-              기준일은 <em>진료완료일</em>을 우선 사용하고, 없을 때만 작성일자로 계산하며 해당 행에 "작성일자 기준" 경고를 표시합니다. 시행규칙 §15②에 따라 환자 진료가 계속 중이면 보존기간을 연장할 수 있습니다 (1회, 확인 필요).
+              기준일은 <em>진료완료일</em>을 우선 사용하고, 없을 때만 작성일자로 계산하며 해당 행에 "작성일자 기준" 경고를 표시합니다. 계속적인 진료를 위해 필요하면 1회에 한정해 보존기간을 연장할 수 있습니다 (시행규칙 §15① 단서).
             </p>
             <h5 class="flow-h5" data-i18n="retention.step2">법정 보존기간</h5>
             <div class="result" style="max-height: 240px;">
@@ -1565,12 +1565,12 @@
         <span class="panel-num" data-i18n="license.num">조직 · 직원 명부</span>
         <h3 data-i18n-html="license.h3">"<em>다음달이 신고 기한</em>이에요" — 그 전화, 이제 안 옵니다</h3>
         <div class="badges">
-          <span class="badge law" data-i18n="license.badgeLaw">의료법 §25 · 의료기사법 §11</span>
+          <span class="badge law" data-i18n="license.badgeLaw">의료법 §25 · 간호법 §17 · 의료기사법 §11</span>
           <span class="badge" data-i18n="license.badge">한의사·간호사·간호조무사·물리치료사 3년 · 보수교육 매년</span>
         </div>
       </div>
       <p class="panel-blurb" data-i18n-html="license.blurb">
-        의료인 면허는 만료되지 않지만, <em>면허신고</em>(의료법 §25)는 사람마다 다른 날짜로 3년마다 돌아옵니다 — 마지막 신고일 + 3년. 50명이 넘어가면 머리로는 못 외우고, 한 명만 놓쳐도 <em>행정처분</em>이 됩니다. 명부에 신고일을 등록하면 기한을 자동 계산하고 6개월 전부터 알립니다. 신고일을 모르면 <em>취득일 + 3년</em>으로 잡고 "신고 이력 미확인"으로 표시합니다 — 면허증 사진에서 <em>면허번호·취득일을 자동으로 읽어</em> 입력할 수 있습니다 (면허증에는 신고일이 없습니다).
+        의료인 면허는 만료되지 않지만, <em>면허신고</em>(의료법 §25 · 간호사·간호조무사는 간호법 §17)는 사람마다 다른 날짜로 3년마다 돌아옵니다 — 마지막 신고일 + 3년. 50명이 넘어가면 머리로는 못 외우고, 한 명만 놓쳐도 <em>행정처분</em>이 됩니다. 명부에 신고일을 등록하면 기한을 자동 계산하고 6개월 전부터 알립니다. 신고일을 모르면 <em>취득일 + 3년</em>으로 잡고 "신고 이력 미확인"으로 표시합니다 — 면허증 사진에서 <em>면허번호·취득일을 자동으로 읽어</em> 입력할 수 있습니다 (면허증에는 신고일이 없습니다).
       </p>
 
       <div class="flow">
@@ -1651,7 +1651,7 @@
                 <button type="submit" class="btn" id="lic-login-ok" data-i18n="license.loginOk">발급</button>
                 <button type="button" class="btn secondary" id="lic-login-cancel" data-i18n="common.cancel">취소</button>
               </div>
-              <p class="sec-note" data-i18n="license.loginNote">「원장」 권한은 사용자·PIN 관리, 활동 기록 내보내기, 전체 파기를 할 수 있습니다. PIN은 저장되지 않고 마스터키를 감싸는 데만 쓰입니다.</p>
+              <p class="sec-note" data-i18n="license.loginNote">「원장」 권한은 사용자·PIN 관리, 활동 기록 내보내기, 전체 파기를 할 수 있습니다. PIN은 저장되지 않고 암호화 키를 감싸는 데만 쓰입니다.</p>
             </form>
 
             <p class="caveat" data-i18n-html="license.caveat">
@@ -1770,7 +1770,7 @@
 
       <div class="sec-pane active" data-privacy-pane="status">
         <p class="sec-note" style="margin-bottom:10px" data-i18n-html="privacy.statusNote">워크스페이스 <code id="privacy-wsid">—</code>. 「암호화 예」인 항목은 워크스페이스 키(AES-GCM)로 암호문만 저장됩니다. 보존기간이 지난 항목은 잠금 해제 때마다 자동 파기됩니다.</p>
-        <p class="sec-note lock-warn" style="margin-bottom:10px" data-i18n-html="privacy.cloudNote"><strong>서버가 보는 것과 보지 못하는 것 (PoC).</strong> 병원 서버(PocketBase)에는 사용자 <strong>이름·역할</strong>(로그인 전 드롭다운을 위해 <strong>URL을 아는 누구나 읽을 수 있음</strong>), PIN에서 유도한 비밀번호의 bcrypt 해시, 각 사용자 PIN으로 감싼 마스터키(암호문), 접수 보드 카드의 암호문·상태, 그리고 <strong>이 클리닉 데이터 전체의 암호문</strong>(명부·환자 대장·청구 배치·이의신청·트래커·단가표·기관 프로필·활동 기록·면허증 사진 — 클리닉 키로 잠겨 있어 서버에는 키 이름·크기·수정 시각·수정자 id만 보임)이 있습니다. 서버는 PIN도, 마스터키도, 어떤 값도 볼 수 없습니다. 반대로 서버 관리자는 사용자를 지우거나 암호문을 삭제할 수 있고, 로그인한 구성원은 누구나 어떤 항목이든 덮어쓸 수 있습니다(가용성·무결성은 보호되지 않음). 화면 설정·잠금 설정·AI 메모는 이 기기에만 남습니다.</p>
+        <p class="sec-note lock-warn" style="margin-bottom:10px" data-i18n-html="privacy.cloudNote"><strong>서버가 보는 것과 보지 못하는 것 (PoC).</strong> 병원 서버(PocketBase)에는 사용자 <strong>이름·역할</strong>(로그인 전 드롭다운을 위해 <strong>URL을 아는 누구나 읽을 수 있음</strong>), PIN에서 유도한 비밀번호의 bcrypt 해시, 각 사용자 PIN으로 감싼 암호화 키(암호문), 접수 보드 카드의 암호문·상태, 그리고 <strong>이 클리닉 데이터 전체의 암호문</strong>(명부·환자 대장·청구 묶음·이의신청·트래커·단가표·기관 프로필·활동 기록·면허증 사진 — 클리닉 키로 잠겨 있어 서버에는 키 이름·크기·수정 시각·수정자 id만 보임)이 있습니다. 서버는 PIN도, 암호화 키도, 어떤 값도 볼 수 없습니다. 반대로 서버 관리자는 사용자를 지우거나 암호문을 삭제할 수 있고, 로그인한 구성원은 누구나 어떤 항목이든 덮어쓸 수 있습니다(가용성·무결성은 보호되지 않음). 화면 설정·잠금 설정·AI 메모는 이 기기에만 남습니다.</p>
         <div class="sec-table-wrap">
           <table class="sec-table">
             <thead><tr><th></th><th data-i18n="privacy.thItem">항목 · 저장 위치</th><th data-i18n="privacy.thPurpose">목적 · 근거 (PoC 문안)</th><th data-i18n="privacy.thEnc">암호화</th><th data-i18n="privacy.thRetention">보존</th><th data-i18n="privacy.thCount">건수</th><th data-i18n="privacy.thModified">최근 수정</th></tr></thead>
@@ -1786,7 +1786,7 @@
           <button type="button" class="btn secondary sm" id="privacy-restore" data-i18n="privacy.restoreBtn">백업 복원…</button>
         </div>
         <div class="sec-section" id="privacy-sync">
-          <h5 data-i18n="privacy.sync.h">서버 동기화 — 모든 기기 · E2E 암호문 · 항목별 마지막 쓰기 우선</h5>
+          <h5 data-i18n="privacy.sync.h">서버 동기화 — 모든 기기 · 종단간 암호문 · 항목별 마지막 쓰기 우선</h5>
           <p class="sec-note" data-i18n-html="privacy.sync.note">화면 설정·잠금 설정·AI 메모를 뺀 모든 항목이 클리닉 키로 잠긴 암호문으로 서버에 올라가 다른 기기에서 열립니다. 같은 항목을 두 기기가 고치면 <strong>서버 시각 기준 마지막 쓰기</strong>가 남고, 이 기기의 밀린 값은 아래에 보관됩니다(최근 20건) — <strong>되살리기</strong>로 되돌릴 수 있습니다. 오프라인 편집은 암호화된 아웃박스에 쌓여 다시 연결되면 보내집니다.</p>
           <div class="sec-toolbar" style="margin-top:4px;align-items:center">
             <span class="sec-note" id="privacy-sync-line">—</span>
@@ -1822,7 +1822,7 @@
             <tr data-i18n-html="privacy.legal2"><td>주민등록번호 (연말정산 탭 업로드)</td><td>§24 고유식별정보 · §24의2 주민등록번호 처리 제한</td><td><span class="yes">함</span> — 브라우저 안에서만 처리, 저장하지 않음(No persistence of RRN), 자동 마스킹</td><td>법령상 근거(소득세법 §165) 범위 확인, 제출 파일 암호화·전송 경로 검토</td></tr>
             <tr data-i18n-html="privacy.legal4"><td>음성 받아쓰기 (브라우저 제조사 클라우드 STT)</td><td>§26 · §28의8</td><td><span class="yes">함</span> — 기본 OFF, 인라인 고지(No cloud STT by default)</td><td><span class="no">남음</span> — 온디바이스 STT 또는 위탁계약이 있는 서비스</td></tr>
             <tr data-i18n-html="privacy.legal5"><td>실시간 접수 현황판 (공유 PocketBase)</td><td>§29 · 의료법 §21</td><td><span class="yes">함</span> — 카드 내용 종단간 암호화(E2E), 서버에는 암호문·상태만, 실명 입력 불가, 읽기·쓰기 모두 <strong>로그인한 구성원만</strong>(서버 규칙)</td><td><span class="no">남음</span> — 가용성·무결성 보호 (구성원 누구나 카드 삭제·상태 변경 가능), 서버 측 감사 로그</td></tr>
-            <tr data-i18n-html="privacy.legal11"><td>기기 간 동기화 (모든 클리닉 데이터 — 명부·환자 대장·청구 배치·트래커·활동 기록)</td><td>§23 · §29 · 안전성 확보조치 기준 §7 암호화 · §5 접근권한</td><td><span class="yes">함</span> — 항목마다 클리닉 키로 잠근 AES-GCM 암호문만 서버에 저장(전송·저장 모두), 로그인한 구성원만 읽기·쓰기, 삭제는 soft-delete, 항목별 마지막 쓰기 우선 + 밀린 값 보관·되살리기, 오프라인 아웃박스도 암호화. 서버가 보는 것: 키 이름·크기·수정 시각·수정자 id</td><td><span class="no">남음</span> — 구성원 누구나 어떤 항목이든 덮어쓸 수 있음(서버 측 권한·버전 이력 없음), 시계 차이가 있으면 마지막 쓰기 판정이 어긋남, 서버 측 접속기록, 키 이름·크기·시각의 메타데이터 노출</td></tr>
+            <tr data-i18n-html="privacy.legal11"><td>기기 간 동기화 (모든 클리닉 데이터 — 명부·환자 대장·청구 묶음·트래커·활동 기록)</td><td>§23 · §29 · 안전성 확보조치 기준 §7 암호화 · §5 접근권한</td><td><span class="yes">함</span> — 항목마다 클리닉 키로 잠근 AES-GCM 암호문만 서버에 저장(전송·저장 모두), 로그인한 구성원만 읽기·쓰기, 삭제는 soft-delete, 항목별 마지막 쓰기 우선 + 밀린 값 보관·되살리기, 오프라인 아웃박스도 암호화. 서버가 보는 것: 키 이름·크기·수정 시각·수정자 id</td><td><span class="no">남음</span> — 구성원 누구나 어떤 항목이든 덮어쓸 수 있음(서버 측 권한·버전 이력 없음), 시계 차이가 있으면 마지막 쓰기 판정이 어긋남, 서버 측 접속기록, 키 이름·크기·시각의 메타데이터 노출</td></tr>
             <tr data-i18n-html="privacy.legal10"><td>사용자 계정 · PIN (병원 서버)</td><td>§29 · 안전성 확보조치 기준 §5 접근권한 · §7 비밀번호</td><td><span class="yes">함</span> — 사용자 목록·PIN 검증이 서버에 있어 모든 기기가 같은 계정을 씀. PIN(6자리 이상)은 브라우저에서 PBKDF2-SHA256 310k회로 유도한 비밀번호로 바뀌어 전송되고 서버는 bcrypt로 저장, 로그인 시도 서버 rate limit, 로그인 발급은 임시 PIN + 첫 로그인 시 변경 강제, 원장만 발급·재설정·해제</td><td><span class="no">남음</span> — 사용자 <strong>이름·역할 디렉터리가 공개 읽기</strong>(URL을 아는 누구나 조회 가능 — PoC 편의), PIN 6자리의 낮은 엔트로피(실사용 시 비밀번호 또는 2단계 인증), 서버 측 접속기록·계정 변경 기록</td></tr>
             <tr data-i18n-html="privacy.legal6"><td>활동 기록 (감사 로그)</td><td>§29 · 안전성 확보조치 기준 §8 접속기록</td><td><span class="yes">함</span> — 사용자·역할·작업·가명 대상(****1234) 기록, 이름 미기록, 추가만 가능, 암호화, 1년 보존, 원장만 내보내기·삭제</td><td><span class="no">남음</span> — 접속기록의 <strong>서버 측 1년 이상 보관</strong>(기준에 따라 2년)·위변조 방지·월 1회 점검. 브라우저 안의 기록은 사용자가 지울 수 있음</td></tr>
             <tr data-i18n-html="privacy.legal7"><td>다운로드 · 인쇄물</td><td>§29 · 의료법 §21</td><td><span class="yes">함</span> — 모든 파일·인쇄에 「PoC — 실제 제출 불가 · 데모 데이터」 워터마크, 파일명 _PoC</td><td>반출 승인 절차, 출력물 관리대장</td></tr>
@@ -2022,7 +2022,7 @@
           상병코드 — 한국표준질병·사인분류(KCD) · KOICD 상병마스터 (내장 표는 KCD-8 기준 발췌본, KCD-9 2026-01-01 시행 — 확인 필요 · 최신판은 마스터 업로드로 대조) · <a class="small-link" href="https://www.koicd.kr" target="_blank" rel="noopener noreferrer">koicd.kr</a><br>
           자보 진료수가 · 심사결과통보 — 국토교통부 고시 · 심평원(HIRA) 자보 심사 · 건강보험 행위 급여목록 (내장 행위표는 예시 · 마스터 업로드로 대체) · <a class="small-link" href="https://www.law.go.kr" target="_blank" rel="noopener noreferrer">law.go.kr</a> · <a class="small-link" href="https://biz.hira.or.kr" target="_blank" rel="noopener noreferrer">biz.hira.or.kr</a><br>
           의료비 자료제출 — 국세청 홈택스 표준 (PCC 간소화 제외분) · <a class="small-link" href="https://www.hometax.go.kr" target="_blank" rel="noopener noreferrer">hometax.go.kr</a><br>
-          비급여 반기보고 — 의료법 §45조의2, HIRA 요양기관업무포털 · <a class="small-link" href="https://biz.hira.or.kr" target="_blank" rel="noopener noreferrer">biz.hira.or.kr</a><br>
+          비급여 반기보고 — 의료법 §45조의2, 비급여 보고 고시 §7 (국민건강보험공단 접수) · <a class="small-link" href="https://www.law.go.kr" target="_blank" rel="noopener noreferrer">law.go.kr</a><br>
           의무기록 보존 — 의료법 시행규칙 §15 · <a class="small-link" href="https://www.law.go.kr" target="_blank" rel="noopener noreferrer">law.go.kr</a>
         </p>
         <h5 style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:10px" data-i18n="shell.infoNoticeH">안내</h5>
@@ -2272,7 +2272,7 @@
       <button type="button" class="close-x" id="users-close" aria-label="닫기" data-i18n-attr="aria-label:common.close">×</button>
       <div class="eyebrow" data-i18n="users.eyebrow">사용자 · PIN · 자동 잠금</div>
       <h2 id="users-title" data-i18n-html="users.title">누가 <em>열 수 있는지</em></h2>
-      <p class="sec-note"><span data-i18n="users.current">현재 사용자:</span> <span id="users-me">—</span>. <span data-i18n="users.note">사용자 목록과 PIN 검증은 병원 서버(PocketBase)에 있어 모든 기기가 같은 목록을 봅니다. PIN 자체는 서버에 보내지 않고 PIN에서 유도한 비밀번호만 보내며, 마스터키는 각자의 PIN으로 감싼 채 저장됩니다.</span></p>
+      <p class="sec-note"><span data-i18n="users.current">현재 사용자:</span> <span id="users-me">—</span>. <span data-i18n="users.note">사용자 목록과 PIN 검증은 병원 서버(PocketBase)에 있어 모든 기기가 같은 목록을 봅니다. PIN 자체는 서버에 보내지 않고 PIN에서 유도한 비밀번호만 보내며, 암호화 키는 각자의 PIN으로 감싼 채 저장됩니다.</span></p>
       <p class="sec-note" id="users-cloud">—</p>
 
       <div class="sec-section">
@@ -2330,7 +2330,7 @@
       <button type="button" class="close-x" id="reauth-close" aria-label="닫기" data-i18n-attr="aria-label:common.close">×</button>
       <div class="eyebrow" data-i18n="lock.reauthEyebrow">키 관리 · PIN 재확인</div>
       <h2 id="reauth-title" data-i18n="lock.reauthTitle">PIN 재확인</h2>
-      <p class="sec-note" data-i18n-html="lock.reauthNote">로그인 발급·PIN 재설정은 마스터키를 새 PIN으로 다시 감싸야 하므로 현재 사용자 <strong id="reauth-user">—</strong>의 PIN을 다시 확인합니다. 이 세션이 PIN 없이 이어졌거나(새로 고침·탭 재열기) PIN 입력 후 5분이 지났을 때 묻습니다.</p>
+      <p class="sec-note" data-i18n-html="lock.reauthNote">로그인 발급·PIN 재설정은 암호화 키를 새 PIN으로 다시 감싸야 하므로 현재 사용자 <strong id="reauth-user">—</strong>의 PIN을 다시 확인합니다. 이 세션이 PIN 없이 이어졌거나(새로 고침·탭 재열기) PIN 입력 후 5분이 지났을 때 묻습니다.</p>
       <form id="reauth-form" class="lock-row" autocomplete="off">
         <input id="reauth-pin" type="password" inputmode="numeric" pattern="\d{6,8}" maxlength="8" placeholder="PIN" aria-label="PIN" autocomplete="current-password">
         <button type="submit" class="btn" id="reauth-submit" data-i18n="lock.reauthBtn">확인</button>

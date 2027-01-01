@@ -14,7 +14,7 @@
    bootstrap → 기관 정보 step → welcome deck (five areas + two utilities) → sample seed (shared entities + every
    tool; lands on 홈 with the todo list populated) → the CONNECTED STORY across the one fictional clinic (심사결과 대조 cuts
    on ****0142 → 상병 정비 focused on a 명세서 → AI DRAWER prefilled from a 상병 row / a 대조 row → drawer fills a 자보 case →
-   SEARCH OVERLAY checks a code, shows 우리 단가, inserts an item → 청구 배치 landing: batch card + 3 steps → 연말정산
+   SEARCH OVERLAY checks a code, shows 우리 단가, inserts an item → 청구 묶음 landing: batch card + 3 steps → 연말정산
    cross-check → 비급여 org read-only + cadence + 고지문 → 보존 aliases → 인증 derived badges → 홈 todo/KPIs/deadline ctx/
    accred deep link) → IA chrome: area switching + breadcrumb, `[` `]` + digit keys, bottom bar / sub-nav on the phone,
    tab-search {query} / {section:"masters"} routing → 2nd user → master upload (조직 › 마스터) → AI canned (rule-based)
@@ -551,7 +551,7 @@ try {
   ok(kpi.reason !== "—" && HANGUL.test(kpi.reason) && /자보|건보/.test(kpi.reasonSub), `top 조정사유 from the recon byReason keys, payer named (${kpi.reason} · ${kpi.reasonSub})`);
   ok(kpi.ins === "삼성화재" && /1개사/.test(kpi.insSub), `top insurer label resolved from the value (${kpi.ins} · ${kpi.insSub})`);
   ok(/^2 건/.test(kpi.appeal) && /지연 1건 · 회수 4,250원/.test(kpi.appealSub), `이의신청 tile = open + submitted, overdue + recovered (${kpi.appeal} · ${kpi.appealSub})`);
-  ok(/^[1-9][\d,]*원$/.test(kpi.ar) && /조정 [\d,]+원 − 이의신청 97,400원/.test(kpi.arSub), `미수금 = 조정 − 이의신청 (open cut 78,000 + 19,400) (${kpi.ar} · ${kpi.arSub})`);
+  ok(/^[1-9][\d,]*원$/.test(kpi.ar) && /조정 [\d,]+원 − 이의신청 97,400원/.test(kpi.arSub), `미신청 조정액 = 조정 − 이의신청 (open cut 78,000 + 19,400) (${kpi.ar} · ${kpi.arSub})`);
   const nonpayExp = await M(({ CS }) => CS.tariffPrice("예시-07") * 14 + CS.tariffPrice("예시-03") * 2);
   ok(kpi.nonpay === `${nonpayExp.toLocaleString("ko-KR")}원` && /동의 2건 · 16개 항목 · 2026-08/.test(kpi.nonpaySub), `비급여 매출 추정 = the two August consents × Tariff (${kpi.nonpay} · ${kpi.nonpaySub})`);
   ok(/^1 건/.test(kpi.guar) && /이미 만료 1건/.test(kpi.guarSub), `지불보증 tile: 1 expiring · 1 expired (${kpi.guar} · ${kpi.guarSub})`);
@@ -602,8 +602,8 @@ try {
   await goTab("tab-jabo");
   ok((await $("#crumb-section").innerText()) === "청구" && (await $("#crumb-tab").innerText()) === "자보 심사결과 대조", "crumb shows area › panel labels");
   const strip02 = (await $("#jabo-batch-strip").innerText()).replace(/\s+/g, " ");
-  ok(/청구 배치/.test(strip02) && /명세서 12건/.test(strip02) && /환자 5명/.test(strip02) && /2026-08/.test(strip02) && /샘플/.test(strip02), `compact batch strip: 12 명세서 · 5 환자 · 2026-08 · 샘플 (${strip02.slice(0, 100)})`);
-  ok((await $("#jabo-batch-strip .batch-strip.compact [data-batch-open]").count()) === 1 && (await $("#jabo-batch-strip [data-batch-new]").count()) === 0, "strip collapsed to one line linking back to 청구 배치 (no 새 파일 here)");
+  ok(/청구 묶음/.test(strip02) && /명세서 12건/.test(strip02) && /환자 5명/.test(strip02) && /2026-08/.test(strip02) && /샘플/.test(strip02), `compact batch strip: 12 명세서 · 5 환자 · 2026-08 · 샘플 (${strip02.slice(0, 100)})`);
+  ok((await $("#jabo-batch-strip .batch-strip.compact [data-batch-open]").count()) === 1 && (await $("#jabo-batch-strip [data-batch-new]").count()) === 0, "strip collapsed to one line linking back to 청구 묶음 (no 새 파일 here)");
   ok(/12건/.test(await $("#jabo-recon-summary").innerText()), "summary: 12 명세서");
   const reconRows = await $("#jabo-recon-result tbody tr").count();
   ok(reconRows === 42 && (await $("#jabo-recon-result tr.orphan").count()) === 1, `41 lines + 1 orphan review line (${reconRows})`);
@@ -723,7 +723,7 @@ try {
   await page.waitForFunction(() => document.querySelectorAll("#jabo-items .item-row").length === 0);
   ok((await $("#jabo-pid").inputValue()) === "P-2026-0142" && (await $("#jabo-dx").inputValue()) === "S134", "same-accident: pid + dx kept, items cleared");
 
-  at("청구 › 청구 배치 — landing: full strip, two payer cards, 3 live steps each derived from kcd.lastSummary / recon history / appeals");
+  at("청구 › 청구 묶음 — landing: full strip, two payer cards, 3 live steps each derived from kcd.lastSummary / recon history / appeals");
   await goTab("tab-kcd");
   await $("#kcd-batch-strip [data-batch-open]").click();
   await page.waitForSelector("#tab-claims.active");
@@ -753,7 +753,7 @@ try {
   await page.evaluate(() => document.querySelector('#claims-steps [data-step-go="recon"]').click());
   await page.waitForSelector("#tab-jabo.active");
   ok(true, "step button → 자보 심사결과 대조");
-  if (MOBILE) { await goTab("tab-claims"); await noOverflow("청구 배치 landing"); }
+  if (MOBILE) { await goTab("tab-claims"); await noOverflow("청구 묶음 landing"); }
 
   at("guided tour — ▶ 시연 deck → 화면 안내 7단계: each step lands on its panel with the target ringed, reaches 완료");
   await railClick("#rail-demo");
@@ -816,7 +816,7 @@ try {
   await page.waitForSelector("#info-scrim.open");
   ok(/한솔한방병원/.test(await $("#info-org").innerText()) && (await $("#info-org input").count()) === 0 && (await $("#info-org [data-org-edit]").count()) === 1, "ⓘ modal keeps a READ-ONLY org summary + link (no editor)");
   const infoTxt = await $("#info-scrim").innerText();
-  ok(/앱 v3\.2\.2-poc/.test(infoTxt) && infoTxt.includes(`워크스페이스 ${ORG.name}`) && /▶ 시연/.test(infoTxt) && /AI 어시스트/.test(infoTxt) && !/AI 코딩|다음 단계에서|둘러보기 다시/.test(infoTxt), "info modal: current version line names the server workspace, ▶ 시연 pointer, no stale wording");
+  ok(/앱 v3\.2\.3-poc/.test(infoTxt) && infoTxt.includes(`워크스페이스 ${ORG.name}`) && /▶ 시연/.test(infoTxt) && /AI 어시스트/.test(infoTxt) && !/AI 코딩|다음 단계에서|둘러보기 다시/.test(infoTxt), "info modal: current version line names the server workspace, ▶ 시연 pointer, no stale wording");
   await noKeys("info modal", "#info-scrim");
   await $("#info-close").click(); await closed("#info-scrim");
   await goTab("tab-yearend");
@@ -1048,6 +1048,8 @@ try {
   const r0142 = gRows.find(r => r.id === "seed-gu-0142"), r0418 = gRows.find(r => r.id === "seed-gu-0418");
   ok(/expiring/.test(r0142.cls) && /만료 임박 D-\d/.test(r0142.text) && /삼성화재/.test(r0142.text) && /SS-2026-77812/.test(r0142.text) && /기록 3건/.test(r0142.text), `****0142: expiring badge · 삼성화재 · claim no. · 3 log entries`);
   ok(/expired/.test(r0418.cls) && /DB손해보험/.test(r0418.text) && /만료 임박 1/.test(await $("#tab-guarantee [data-summary]").innerText()) && /만료 1/.test(await $("#tab-guarantee [data-summary]").innerText()), "****0418: expired badge · DB손해보험 · summary counts");
+  const minor = await M(({ P }) => [P.minorInjuryDates("2026-09-09"), P.minorInjuryDates("2026-09-10")]);
+  ok(minor[0] === null && minor[1].cert === "2026-10-08" && minor[1].records === "2026-10-29", "minorInjuryDates(): none before 2026-09-10, then 진단서 +4 weeks · 자료 +7 weeks");
   if (MOBILE) await noOverflow("자보 지불보증");
   await page.evaluate(() => document.querySelector('#tab-guarantee tr[data-id="seed-gu-0418"] [data-act="extend"]').click());
   await page.waitForFunction(() => /연장 요청/.test(document.querySelector('#tab-guarantee tr[data-id="seed-gu-0418"]')?.innerText || ""));
@@ -1071,9 +1073,13 @@ try {
   await page.evaluate((id) => document.querySelector(`#tab-guarantee tr[data-id="${id}"] [data-act="edit"]`).click(), gNew.id);
   await page.waitForSelector("#tab-guarantee [data-editor]:not([hidden])");
   await $('#tab-guarantee [data-editor] [data-e="status"]').selectOption("보증");
+  await $('#tab-guarantee [data-editor] [data-e="accidentDate"]').fill("2026-12-20");
   await $("#tab-guarantee [data-editor] [data-save]").click();
   await page.waitForFunction((id) => /expiring/.test(document.querySelector(`#tab-guarantee tr[data-id="${id}"]`)?.className || ""), gNew.id);
   ok(/만료 임박 2/.test(await $("#tab-guarantee [data-summary]").innerText()), "status → 보증 with an end date in 3 days → expiring badge, summary 만료 임박 2");
+  const minorTxt = await page.evaluate((id) => document.querySelector(`#tab-guarantee tr[data-id="${id}"] [data-minor]`)?.textContent || "", gNew.id);
+  ok(/진단서 2027-01-17/.test(minorTxt) && /2027-02-07/.test(minorTxt) && (await $("#tab-guarantee [data-minor]").count()) === 1, `accident after 2026-09-10 → 경상환자 dates in the row, August accidents show none (${minorTxt})`);
+  if (MOBILE) await noOverflow("자보 지불보증 · 경상환자 dates");
   await page.evaluate(() => document.querySelector('#tab-guarantee [data-chip="soon"]').click());
   await page.waitForFunction(() => document.querySelectorAll("#tab-guarantee .p3-table tbody tr").length === 2);
   await page.evaluate(() => document.querySelector('#tab-guarantee [data-chip=""]').click());
@@ -1330,7 +1336,7 @@ try {
   const st3 = await M(({ CS, P }) => ({ ap: CS.appealStats(), gd: P.guaranteeDeadlines().map(d => d.state) }));
   const k3 = { appeal: await g("#ins-appeal"), appealSub: await g("#ins-appeal-sub"), guar: await g("#ins-guar"), guarSub: await g("#ins-guar-sub"), arSub: await g("#ins-ar-sub"), nonpaySub: await g("#ins-nonpay-sub") };
   ok(st3.ap.open === 3 && st3.ap.submitted === 1 && st3.ap.overdue === 1 && /^4 건/.test(k3.appeal) && /지연 1건 · 회수 4,250원/.test(k3.appealSub), `이의신청 tile = ${k3.appeal} (open 3 + submitted 1) · ${k3.appealSub}`);
-  ok(k3.arSub.includes(`이의신청 ${st3.ap.appealed.toLocaleString("ko-KR")}원`), `미수금 subtracts the open appeals' cut (${k3.arSub})`);
+  ok(k3.arSub.includes(`이의신청 ${st3.ap.appealed.toLocaleString("ko-KR")}원`), `미신청 조정액 subtracts the open appeals' cut (${k3.arSub})`);
   ok(st3.gd.filter(s => s === "expiring").length === 2 && st3.gd.filter(s => s === "expired").length === 1 && /^2 건/.test(k3.guar) && /이미 만료 1건/.test(k3.guarSub), `지불보증 tile: 2 expiring · 1 expired (${k3.guar} · ${k3.guarSub})`);
   ok(/동의 2건 · 16개 항목 · 2026-08/.test(k3.nonpaySub), `비급여 매출 stays on the August consents (the new one is this month) (${k3.nonpaySub})`);
   await ent(page, (E, S, Store) => { const h = Store.get("jabo.history", []) || []; const recon = h.find(x => x.kind === "recon"); h.unshift({ ...recon, at: Date.now(), payer: "auto", claimed: 500000, paid: 450000, cut: 50000, month: "2026-07", byReason: [], sim: true }); Store.set("jabo.history", h); });
@@ -1641,7 +1647,7 @@ try {
   const unreg = await $("#privacy-table tr.unregistered").count();
   ok(unreg === 0, `0 미등록 rows after using every panel (got ${unreg}: ${(await $("#privacy-table tr.unregistered").allInnerTexts()).join(" | ")})`);
   const regText = await $("#privacy-table").innerText();
-  ok(regText.includes("업로드 마스터") && regText.includes("직원 명부") && regText.includes("기관 프로필") && regText.includes("가명 환자 대장") && regText.includes("업로드 배치"), "register lists masters + the entity rows (org · staff · patients · batches)");
+  ok(regText.includes("업로드 마스터") && regText.includes("직원 명부") && regText.includes("기관 프로필") && regText.includes("가명 환자 대장") && regText.includes("업로드 묶음"), "register lists masters + the entity rows (org · staff · patients · batches)");
   const reg3 = await page.evaluate(() => Array.from(document.querySelectorAll("#privacy-table tr")).map(tr => ({ text: tr.innerText.replace(/\s+/g, " "), enc: !!tr.querySelector("td.enc-yes") })));
   const regRow = (label) => reg3.find(r => r.text.includes(label));
   ok(["이의신청 대장", "건보 대조 기록", "자보 지불보증 대장", "진단서 등 발급 대장", "비급여 사전 설명·동의 기록", "의무기록 파기 대장"].every(l => regRow(l)?.enc) && regRow("비급여 가격표 변경 이력") && !regRow("비급여 가격표 변경 이력").enc, "Phase-3 register rows present: six encrypted trackers/ledgers + the plaintext tariff history");
@@ -2276,7 +2282,7 @@ try {
   ok(/^document_log_\d{4}-\d{2}-\d{2}_PoC\.xlsx$/.test(docsEn.name), `EN: 발급 대장 export filename (${docsEn.name})`);
   await goTab2("tab-today");
   const enTiles = await p2.evaluate(() => ({ nhis: document.querySelector("#ins-nhis-card .label").innerText, ar: document.querySelector("#ins-ar-card .label").innerText, groups: [...document.querySelectorAll("#todo-list .todo-group-label")].map(e => e.innerText), copy: document.querySelector("#kpi-summary-copy").innerText }));
-  ok(/NHIS/i.test(enTiles.nhis) && /Outstanding/i.test(enTiles.ar) && enTiles.groups.some(g => /Overdue/i.test(g)) && /director/i.test(enTiles.copy), `EN: KPI tile labels + todo groups (${enTiles.nhis} · ${enTiles.ar} · ${enTiles.groups.join(", ")})`);
+  ok(/NHIS/i.test(enTiles.nhis) && /Cuts not appealed/i.test(enTiles.ar) && enTiles.groups.some(g => /Overdue/i.test(g)) && /director/i.test(enTiles.copy), `EN: KPI tile labels + todo groups (${enTiles.nhis} · ${enTiles.ar} · ${enTiles.groups.join(", ")})`);
   await $2("#kpi-summary-copy").click(); await p2.waitForTimeout(100);
   const sumEn = await p2.evaluate(() => document.querySelector("#kpi-summary-out").textContent);
   ok(/administration summary/.test(sumEn) && /PoC — not for real submission/.test(sumEn), "EN: summary text + EN PoC line");

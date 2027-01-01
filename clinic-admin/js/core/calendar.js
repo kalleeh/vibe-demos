@@ -14,7 +14,7 @@ import { Org, Staff } from "./entities.js";
 /* 비급여 보고 (의료법 §45조의2 · 고시 「비급여 진료비용 등의 보고 및 공개에 관한 기준」):
    reference months March / September, submission windows April / October.
    Confidence: medium — 병원급 reports twice a year (의원급 once, March data only);
-   exact open/close days are set by the annual 심평원 notice, hence "확인 필요" in the UI. */
+   the 고시 fixes only the reference months, 국민건강보험공단 sets the due date in its notice to each institution (고시 §7), hence "확인 필요" in the UI. */
 export const BIGEUP_WINDOWS = [
   { key: "bigeup-h1", refMonth: 3, month: 4,  get label() { return t("today.dl.bigeupH1"); } },
   { key: "bigeup-h2", refMonth: 9, month: 10, get label() { return t("today.dl.bigeupH2"); } }

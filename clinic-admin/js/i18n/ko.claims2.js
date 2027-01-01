@@ -1,4 +1,4 @@
-/* clinic-admin — KO strings for the Phase 3 claims builder (건보 심사결과 대조 · 이의신청 관리 · payer-aware 청구 배치 landing).
+/* clinic-admin — KO strings for the Phase 3 claims builder (건보 심사결과 대조 · 이의신청 관리 · payer-aware 청구 묶음 landing).
    Merged after *.ia.js (later wins) — the claims.* keys below deliberately REPLACE the landing's Phase-2 wording now that
    이의신청 is a real step. Korean is the source of truth. Domain terms: 심평원 = HIRA, 공단 = NHIS, 건보 = 건강보험, 자보 = 자동차보험. */
 export default {
@@ -8,27 +8,27 @@ export default {
   "claims.payer.none": "보험유형 미지정",
   "claims.payerAuto.h": "자동차보험 — 심평원 자보 심사",
   "claims.payerNhis.h": "건강보험 — 심평원 EDI 심사 · 공단 지급",
-  "claims.batch.emptyPayer": "{payer} 청구 배치가 없습니다 — 청구 배치 화면이나 이 화면에 명세서 파일을 올려주세요.",
+  "claims.batch.emptyPayer": "{payer} 청구 묶음이 없습니다 — 청구 묶음 화면이나 이 화면에 명세서 파일을 올려주세요.",
   "common.tag.nhis": "건보",
   "common.tag.appeal": "이의신청",
 
-  /* ── 청구 배치 landing (overrides of Phase-2 keys + payer additions) ── */
+  /* ── 청구 묶음 landing (overrides of Phase-2 keys + payer additions) ── */
   "claims.p3.h3": "명세서 한 번 올리고, <em>세 단계</em>로 끝까지 — 자보와 건보 모두",
   "claims.p3.badgeLaw": "자동차보험진료수가 기준 · 국민건강보험법 §47 · §87",
   "claims.p3.badgeLive": "상병 정비 → 심사결과 대조 (자보 · 건보) → 이의신청",
-  "claims.p3.blurb": "<em>청구 배치</em>가 단위입니다 — EMR에서 뽑은 청구 명세서 export 한 장이 상병 정비와 심사결과 대조가 함께 쓰는 배치가 되고, 심평원 심사결과 파일은 그 배치에 연결됩니다. <em>보험유형</em> 컬럼(자동차보험 / 건강보험)이 있으면 자보·건보 배치로 자동 분류되고, 없으면 아래에서 한 번 지정합니다. 자보·건보 두 배치가 <em>어디까지 왔는지</em>를 나란히 보세요 — 조정된 줄은 이의신청으로 이어집니다.",
-  "claims.p3.stepsH": "진행 단계 — 보험유형별 현재 배치",
-  "claims.p3.dropClaimsHint": "명세서번호 · 환자번호 · 진료일자 · (보험유형) · 상병코드 · 행위코드 · 청구금액 — 새 청구 배치가 됩니다",
-  "claims.card.emptyAuto": "자보 청구 배치가 없습니다 — 위에서 자보 명세서 export를 올리세요 (보험유형 컬럼 없이 올리면 아래에서 자보로 지정).",
-  "claims.card.emptyNhis": "건보 청구 배치가 없습니다 — 보험유형이 건강보험인 명세서 export를 올리거나, 건보 심사결과 대조 화면에서 올리세요.",
+  "claims.p3.blurb": "<em>청구 묶음</em>이 단위입니다 — EMR에서 뽑은 청구 명세서 파일 한 장이 상병 정비와 심사결과 대조가 함께 쓰는 묶음이 되고, 심평원 심사결과 파일은 그 묶음에 연결됩니다. <em>보험유형</em> 컬럼(자동차보험 / 건강보험)이 있으면 자보·건보 묶음으로 자동 분류되고, 없으면 아래에서 한 번 지정합니다. 자보·건보 두 묶음이 <em>어디까지 왔는지</em>를 나란히 보세요 — 조정된 줄은 이의신청으로 이어집니다.",
+  "claims.p3.stepsH": "진행 단계 — 보험유형별 현재 묶음",
+  "claims.p3.dropClaimsHint": "명세서번호 · 환자번호 · 진료일자 · (보험유형) · 상병코드 · 행위코드 · 청구금액 — 새 청구 묶음이 됩니다",
+  "claims.card.emptyAuto": "자보 청구 묶음이 없습니다 — 위에서 자보 명세서 파일을 올리세요 (보험유형 컬럼 없이 올리면 아래에서 자보로 지정).",
+  "claims.card.emptyNhis": "건보 청구 묶음이 없습니다 — 보험유형이 건강보험인 명세서 파일을 올리거나, 건보 심사결과 대조 화면에서 올리세요.",
   "claims.card.cut": "조정액",
   "claims.card.appeals": "이의신청",
-  "claims.payer.ask": "{src} — 이 배치의 보험유형을 지정해주세요",
+  "claims.payer.ask": "{src} — 이 묶음의 보험유형을 지정해주세요",
   "claims.payer.apply": "지정",
-  "claims.payer.askHint": "자보 배치는 자보 심사결과 대조, 건보 배치는 건보 심사결과 대조에서 대조됩니다",
-  "claims.logPayer": "청구 배치 보험유형 지정 — {src} → {payer}",
-  "claims.statusPayer": "{src} — {payer} 배치로 지정했습니다. 해당 대조 화면에서 심사결과와 대조됩니다.",
-  "claims.statusClaimsPayer": "{src} — 명세서 {n}건을 새 {payer} 청구 배치로 읽었습니다. 상병 정비부터 시작하세요.",
+  "claims.payer.askHint": "자보 묶음은 자보 심사결과 대조, 건보 묶음은 건보 심사결과 대조에서 대조됩니다",
+  "claims.logPayer": "청구 묶음 보험유형 지정 — {src} → {payer}",
+  "claims.statusPayer": "{src} — {payer} 묶음으로 지정했습니다. 해당 대조 화면에서 심사결과와 대조됩니다.",
+  "claims.statusClaimsPayer": "{src} — 명세서 {n}건을 새 {payer} 청구 묶음으로 읽었습니다. 상병 정비부터 시작하세요.",
   "claims.statusClaimsNoPayer": "{src} — 명세서 {n}건을 읽었지만 보험유형 컬럼이 없습니다. 아래에서 자보 / 건보를 지정해주세요.",
   "claims.step.reconNhis": "건보 심사결과 대조",
   "claims.step.appealIdle": "심사결과 대조가 끝나면 조정 줄이 여기로 이어집니다",
@@ -46,20 +46,20 @@ export default {
   "claims.actAppealOpenTitle": "이 줄의 이의신청으로 이동",
 
   /* ── 심사결과 대조 (자보) — payer-aware status ── */
-  "jabo.statusOtherPayer": "현재 청구 배치 {src}는 {payer} 배치입니다 — 이 화면은 자보 배치만 대조합니다. 청구 배치 화면에서 자보 배치를 고르거나 보험유형을 지정하세요.",
+  "jabo.statusOtherPayer": "현재 청구 묶음 {src}는 {payer} 묶음입니다 — 이 화면은 자보 묶음만 대조합니다. 청구 묶음 화면에서 자보 묶음을 고르거나 보험유형을 지정하세요.",
 
   /* ── 건보 심사결과 대조 (#tab-nhis) ── */
   "nhis.badgeLaw": "국민건강보험법 §47 요양급여비용 청구 · §87 이의신청 90일 (확인 필요)",
   "nhis.badgeLive": "심평원 EDI 청구 → 심사결과통보 → 공단 지급",
-  "nhis.blurb": "건강보험 진료비는 매달 <em>심평원에 EDI 명세서로 청구</em>하고, 심평원이 <em>심사결과통보서</em>로 조정 줄과 조정사유를 알려주면 <em>공단이 인정금액</em>을 지급하는 구조입니다. 건보 청구 명세서 export와 심사결과 파일을 올리면 — 자보와 같은 방식으로 명세서번호+행위코드로 줄마다 <em>청구 vs 인정</em>을 대조하고 <em>조정사유별·월별</em>로 묶습니다. 보험사 선택은 없습니다 — 지급은 공단 한 곳입니다. 조정 줄마다 <em>이의신청 준비</em>로 넘길 수 있습니다.",
+  "nhis.blurb": "건강보험 진료비는 매달 <em>심평원에 EDI 명세서로 청구</em>하고, 심평원이 <em>심사결과통보서</em>로 조정 줄과 조정사유를 알려주면 <em>공단이 인정금액</em>을 지급하는 구조입니다. 건보 청구 명세서 파일과 심사결과 파일을 올리면 — 자보와 같은 방식으로 명세서번호+행위코드로 줄마다 <em>청구 vs 인정</em>을 대조하고 <em>조정사유별·월별</em>로 묶습니다. 보험사 선택은 없습니다 — 지급은 공단 한 곳입니다. 조정 줄마다 <em>이의신청 준비</em>로 넘길 수 있습니다.",
   "nhis.demoLabel": "<strong>한솔한방병원 2026-08 · 건보 명세서 10건 · 행위 33줄</strong> 샘플(예시) — 첩약 처방일수 초과·침술 빈도 초과·서류 미비(자료 보완 미회신) 등 건보 조정 패턴을 대조표로 보여드립니다. 자보 샘플과 같은 건보 환자 3명입니다.",
 
   "nhis.processNote": "요양기관 → 심평원 <strong>EDI 요양급여비용 청구 (월 단위)</strong> → 심평원 <strong>심사결과통보서</strong> (조정 줄 · 조정사유) → <strong>공단 지급 (인정금액)</strong> → (필요시) <strong>심평원에 이의신청</strong> — 통보를 안 날부터 90일 이내 (확인 필요).",
-  "nhis.dropClaims": "건보 청구 명세서 export",
+  "nhis.dropClaims": "건보 청구 명세서 파일",
   "nhis.dropClaimsHint": "명세서번호 · 환자번호 · 진료일자 · 보험유형(건강보험) · 행위코드 · 횟수 · 청구금액 (+ 상병코드 · 진단명 · 주/부상병)",
-  "nhis.dropClaimsLegacy": "보험유형 컬럼이 없으면 이 화면에 올린 파일은 건보 배치가 됩니다",
+  "nhis.dropClaimsLegacy": "보험유형 컬럼이 없으면 이 화면에 올린 파일은 건보 묶음이 됩니다",
   "nhis.dropReview": "심평원 심사결과통보 파일",
-  "nhis.dropReviewLegacy": "현재 건보 배치에 연결됩니다",
+  "nhis.dropReviewLegacy": "현재 건보 묶음에 연결됩니다",
   "nhis.caveat": "※ 건보 조정사유는 <strong>서술형 예시 분류</strong>(<span id=\"nhis-reason-list\"></span>)로 묶습니다 — 실제 심평원 조정사유코드가 아닙니다. 실제 심사결과통보서의 사유 표기를 우선하며, 이의신청 기한(통보를 안 날부터 90일 — 국민건강보험법 §87, <strong>확인 필요</strong>)은 통보서 기준으로 확인하세요.",
   "nhis.step2": "다음 단계 — 조정 건 처리",
   "nhis.caveat2": "※ 조정 줄의 <strong>이의신청 준비</strong>를 누르면 이의신청 대장에 초안이 생기고, 통보일을 적으면 기한(+90일, 확인 필요)이 계산됩니다. 반복되는 사유(처방일수·빈도 한도)는 다음 달 청구 전에 미리 걸러내는 것이 이의신청보다 빠릅니다.",
@@ -82,8 +82,8 @@ export default {
   "nhis.logRecon": "건보 심사결과 대조 — 명세서 {s}건 · 조정 {cut}",
   "nhis.logReconDl": "건보 대조표 내려받음 ({n}줄)",
   "nhis.statusAppeal": " 이의신청은 심평원에 — 통보를 안 날부터 {n}일 이내 (확인 필요).",
-  "nhis.statusOtherPayer": "현재 청구 배치 {src}는 {payer} 배치입니다 — 이 화면은 건보 배치만 대조합니다. 건보 명세서 파일을 올리거나 청구 배치 화면에서 보험유형을 지정하세요.",
-  "nhis.statusNoBatch": "건보 청구 배치가 없습니다 — 건보 명세서 export를 올리면 여기서 심사결과와 대조합니다.",
+  "nhis.statusOtherPayer": "현재 청구 묶음 {src}는 {payer} 묶음입니다 — 이 화면은 건보 묶음만 대조합니다. 건보 명세서 파일을 올리거나 청구 묶음 화면에서 보험유형을 지정하세요.",
+  "nhis.statusNoBatch": "건보 청구 묶음이 없습니다 — 건보 명세서 파일을 올리면 여기서 심사결과와 대조합니다.",
   "nhis.statusWrongPayer": "파일의 보험유형이 {payer}로 읽혔습니다 — 해당 대조 화면에서 확인하세요.",
   "nhis.sampleClaimsFile": "샘플_건보_청구명세서_예시.xlsx",
   "nhis.sampleClaimsSheet": "건보 청구명세서(예시)",
@@ -113,7 +113,7 @@ export default {
   "appeal.empty": "이의신청이 없습니다 — 심사결과 대조 / 건보 대조의 조정 줄에서 '이의신청 준비'를 누르거나, 아래 후보에서 시작하세요.",
   "appeal.emptyFiltered": "필터에 맞는 이의신청이 없습니다.",
   "appeal.candH": "대조에서 조정된 줄 — 아직 이의신청 없음",
-  "appeal.cand.empty": "현재 배치에 이의신청 없는 조정 줄이 없습니다.",
+  "appeal.cand.empty": "현재 묶음에 이의신청 없는 조정 줄이 없습니다.",
   "appeal.caveat": "※ 이 대장은 <strong>PoC</strong>입니다 — 기한은 통보일 + 90일로 계산하며(<strong>확인 필요</strong>), 실제 기한과 서식은 심평원 안내를 따르세요. 환자는 가명 환자번호(****0000)로만 표시되고, 대장은 브라우저 안에서 암호화되어 1년 보관됩니다 (조직 › 데이터 처리 현황).",
   "appeal.step2": "이의신청서 초안",
 
@@ -198,8 +198,8 @@ export default {
   "appeal.draft.for": "— 명세서 {stmt} · {who}",
   "appeal.draft.docTitle": "이의신청서 초안 (PoC)",
   "appeal.seed.s1": "첩약 20일분 처방은 시범사업 2단계 기준 이내로 판단 — 통보서의 10일 인정 기준 적용 재검토 요청 (확인 필요)",
-  "appeal.seed.s2": "추나 시행 횟수는 연간 한도 내 — 타 기관 시행분 합산 여부 확인 요청",
-  "appeal.seed.e2": "진료기록 사본 p.2 추나 시행 기록 · 환자 진술서 · 연간 시행 횟수 산출표",
+  "appeal.seed.s2": "추나 시행 횟수는 치료기간 중 20회 이내 — 타 기관 시행분 합산 여부 확인 요청",
+  "appeal.seed.e2": "진료기록 사본 p.2 추나 시행 기록 · 환자 진술서 · 치료기간 시행 횟수 산출표",
   "appeal.seed.s3": "동일 내원일 오전·오후 2회 침술은 급성 통증 재평가 후 시행 — 임상적 필요성 소명",
   "appeal.seed.e3": "진료기록 사본 p.1 (오전·오후 경과 기록) · 통증 척도 기록",
 

@@ -28,7 +28,7 @@ export default {
   /* ── Patients › intake board panel ── */
   "board.num": "Patients · Intake board",
   "board.h3": "Today’s <em>waiting · in treatment · done</em>, on one board",
-  "board.badgeLive": "PocketBase realtime · E2E encrypted", "board.badge": "Pseudonymous patients only · no real names",
+  "board.badgeLive": "Live on the hospital server · end-to-end encrypted", "board.badge": "Pseudonymous patients only · no real names",
   "board.blurb": "The front-desk whiteboard, moved here — pick a pseudonymous patient, add a one-line note, and the card appears <em>instantly on every device and tab</em>. Card contents are <em>end-to-end encrypted</em> with this workspace key; the server only ever sees ciphertext. A card’s <em>⋯</em> menu opens that patient’s <em>auto-insurance guarantee</em>, <em>document issuance log</em> and <em>non-covered consent</em> directly — the three trackers are the other panels of this area.",
 
   /* ── Claims › claim batch landing (payer-aware head copy — claims.p3.* — and the payer cards live in en.claims2.js) ── */

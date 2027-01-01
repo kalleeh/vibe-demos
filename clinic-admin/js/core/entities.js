@@ -68,8 +68,8 @@ Org.onChange = hub("org", [KEYS.org], Org.get).onChange;
 // Jobs (직종) — stored in Korean like every role value in this app. Labels via common.roleShort.* / common.role.*.
 const JOBS = ["한의사", "간호사", "물리치료사", "간호조무사", "행정", "원무", "기타"];
 // Which jobs carry a periodic 면허·자격 신고 duty, and where it is filed.
-// 한의사 — 의료법 §25 (3년, 대한한의사협회). 간호사 — 의료법 §25 (3년, 대한간호협회).
-// 간호조무사 — 의료법 §80 준용 (3년, 대한간호조무사협회). 물리치료사 — 의료기사 등에 관한 법률 §11 (3년, 대한물리치료사협회).
+// 한의사 — 의료법 §25 (3년, 대한한의사협회). 간호사 — 간호법 §17① (3년, 대한간호협회).
+// 간호조무사 — 간호법 §17④ (3년, 대한간호조무사협회). 물리치료사 — 의료기사 등에 관한 법률 §11 (3년, 대한물리치료사협회).
 // Confidence: high on the duty + 3-year cycle; portal URLs are "확인 필요".
 const DUTY = {
   "한의사":     { years: 3, url: "https://www.akom.org" },

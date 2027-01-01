@@ -198,8 +198,8 @@ export default {
   "appeal.draft.for": "— statement {stmt} · {who}",
   "appeal.draft.docTitle": "Appeal letter draft (PoC)",
   "appeal.seed.s1": "20-day herbal-decoction prescription is within the phase-2 pilot limit — request re-review of the 10-day limit applied on the notice (to be confirmed)",
-  "appeal.seed.s2": "Chuna sessions within the annual limit — request confirmation whether other institutions' sessions were aggregated",
-  "appeal.seed.e2": "Record copy p.2 Chuna session entries · patient statement · annual session count sheet",
+  "appeal.seed.s2": "Chuna sessions within the limit of 20 per treatment period — request confirmation whether other institutions' sessions were aggregated",
+  "appeal.seed.e2": "Record copy p.2 Chuna session entries · patient statement · session count sheet for the treatment period",
   "appeal.seed.s3": "Two acupuncture sessions on one visit day (morning · afternoon) after re-evaluating acute pain — clinical necessity explained",
   "appeal.seed.e3": "Record copy p.1 (morning · afternoon progress notes) · pain-scale records",
 
