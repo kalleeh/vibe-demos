@@ -1447,8 +1447,10 @@
        ─────────────────────────────────────────────── */
     let isDragging = false;
     let lastX = 0, lastY = 0;
-    let targetRotY = 0, targetRotX = 0;
-    let curRotY = 0, curRotX = 0;
+    // Open on the longitude halfway between Stockholm and Seoul, tipped north so both cities are in view
+    const HOME_Y = -(90 + (18.07 + 126.98) / 2) * Math.PI / 180, HOME_X = 0.35;
+    let targetRotY = HOME_Y, targetRotX = HOME_X;
+    let curRotY = HOME_Y, curRotX = HOME_X;
     let lastInputT = performance.now();
 
     /* Click pin → open AI panel for that city */

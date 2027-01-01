@@ -1,5 +1,5 @@
 /* live-globe — minimal offline shell SW */
-const CACHE = "vibe-live-globe-v13";
+const CACHE = "vibe-live-globe-v14";
 const SHELL = [
   "./",
   "./index.html",
