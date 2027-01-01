@@ -1,4 +1,4 @@
-const CACHE = "vibe-tandlakaren-v2";
+const CACHE = "vibe-tandlakaren-v3";
 const SHELL = ["./", "./index.html", "./styles.css", "./data.js", "./clinic.js", "./head.js", "./mouth.js", "./tools.js", "./sound.js", "./main.js",
   "./manifest.webmanifest", "./icon.svg", "./assets/chefen.jpg", "./vendor/three.module.js", "./vendor/RoomEnvironment.js"];
 

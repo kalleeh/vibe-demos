@@ -157,7 +157,7 @@ const toScreen = p => { const q = p.clone().project(camera); return { x: (q.x + 
 const R = { head: null, open: 0, openGoal: 0, mood: "", moodT: 0, moodTmp: null, tool: null, step: null, chat: 8, cool: { talk: 0, rest: 0 }, rest: 0, panic: false, lock: 0, slow: 0, seen: {}, idle: 0 };
 function seat() {
   const p = P(); R.head = createHead(lookOf(p)); headAnchor.add(R.head.group); R.head.group.add(mouth.group); mouth.group.visible = true;
-  R.open = 0; R.openGoal = 0; R.mood = ""; R.seen = {}; R.chat = 9; R.cool.talk = R.cool.rest = 0; R.panic = false; R.rest = 0;
+  R.open = 0; R.openGoal = 0; R.mood = ""; R.seen = {}; R.chat = 9; R.cool.talk = R.cool.rest = 0; R.panic = false; R.rest = 0; R.lock = 0; R.step = null; // låset från förra patientens sista steg får inte följa med
   restoreMouth(); applyNumb(); clinic.lamp.setOn(true); clinic.lamp.aim(V3(0, -.5, -1));
 }
 function unseat() {
@@ -431,9 +431,28 @@ R.tip = V3(0, 0, 0); R.want = V3(0, 0, 0); R.contact = false;
 function setContact(v) { if (R.contact === v) return; R.contact = v; if (R.tool) toolOf(R.tool).setActive(v); if (!v) loop(null); }
 const goalPoint = () => { const s = R.step, j = job(); if (s.key === "numb" && s.gum) return mouth.group.localToWorld(s.gum.clone()); const id = j.teeth.find(t => !C.clean.includes(t)) || j.teeth[0], sp = s.def.mode === "work" ? mouth.spots(id, s.def.action) : []; return sp[0] || centre(j.teeth[Math.floor(j.teeth.length / 2)]); };
 
+/* Spegeln hålls bakom tanden (mot tungan) och vinklas så att kameran ser tandens baksida i glaset. */
+const mir = { at: V3(0, 0, 0), n: V3(0, 0, 1), to: V3(0, 0, 0), back: V3(0, 0, 0), bite: V3(0, 0, 0), q: new THREE.Quaternion(), fresh: true };
+function aimMirror(hit, dt) {
+  if (hit) {
+    const t = hit.kind === "tooth" ? mouth.teeth.get(hit.id) : null;
+    if (t) {
+      t.group.getWorldQuaternion(mir.q); mir.back.set(0, 0, -1).applyQuaternion(mir.q); mir.bite.set(0, 1, 0).applyQuaternion(mir.q);
+      const c = centre(hit.id); mir.to.copy(c).addScaledVector(mir.back, .3); mir.at.copy(c).addScaledVector(mir.back, t.n < 4 ? 1.25 : 1.15).addScaledVector(mir.bite, t.up ? .95 : t.n < 4 ? .75 : .85);
+    } else { // tunga, tandkött eller gom: titta på motsatta käken
+      const up = headAnchor.worldToLocal(tmp.copy(hit.point)).y > 0 ? -1 : 1;
+      mir.at.copy(hit.point).addScaledVector(hit.normal, .7); mir.to.copy(mir.at).add(tmp2.set(0, up * 3, -.8).applyQuaternion(headAnchor.getWorldQuaternion(quat)));
+    }
+    mir.to.sub(mir.at).normalize().add(tmp.copy(camera.position).sub(mir.at).normalize()).normalize(); // halva vinkeln mellan öga och tand
+  }
+  const k = mir.fresh ? 1 : 1 - Math.exp(-dt * 14); if (hit) mir.fresh = false;
+  mir.n.lerp(mir.to, k).normalize(); R.tip.lerp(mir.at, k);
+}
+
 function aim(dt) {
   v2.set(inp.x / W * 2 - 1, 1 - (inp.y - inp.lift) / H * 2); ray.setFromCamera(v2, camera); const hit = mouth.pick(ray);
   if (hit) R.want.copy(hit.point); else { flat.setFromNormalAndCoplanarPoint(camera.getWorldDirection(tmp), headAnchor.localToWorld(tmp2.copy(goal.target))); ray.ray.intersectPlane(flat, R.want); }
+  if (R.tool === "spegel") { if (R.fresh) mir.fresh = true; if (hit || !mir.fresh) { R.fresh = false; aimMirror(hit, dt); } return hit; }
   if (R.fresh) { R.tip.copy(R.want); R.fresh = false; } else R.tip.lerp(R.want, 1 - Math.exp(-dt * 26));
   return hit;
 }
@@ -443,11 +462,11 @@ function treat(dt) {
   if (R.panic) return;
   R.chat -= dt; if (R.chat <= 0 && R.lock <= 0 && C.phase !== "talk") say(pick(p.prat));
   if (C.phase !== "treat" && !exam) return;
-  if (s && !exam) { s.t += dt; if ((s.t > 25 || s.touched > 14) && !s.help && s.def.tool && !s.over) { s.help = true; const b = btn("Be Maj-Lis om hjälp", "quiet", help); b.id = "btnHelp"; $("body").append(b); layout(); } }
+  if (s && !exam) { s.t += dt; if ((s.t > 45 || s.touched > 30) && !s.help && s.def.tool && !s.over) { s.help = true; const b = btn("Be Maj-Lis om hjälp", "quiet", help); b.id = "btnHelp"; $("body").append(b); layout(); } }
   const time = p.time * (has("stol") ? .55 : 1) * (has("musik") && S.music ? .8 : 1); nerve(dt * time * (R.contact ? .55 : .1));
   if (!R.tool || R.lock > 0) { setContact(false); return; }
-  const tool = toolOf(R.tool), hit = inp.inside || inp.down ? aim(dt) : null; tool.group.visible = inp.inside || inp.down || !R.fresh;
-  tool.group.position.copy(headAnchor.worldToLocal(tmp.copy(R.tip))); if (!inp.down) tool.group.position.addScaledVector(goal.dir, .5);
+  const tool = toolOf(R.tool), hit = inp.inside || inp.down ? aim(dt) : null; tool.group.visible = R.tool === "spegel" ? !R.fresh : inp.inside || inp.down || !R.fresh;
+  tool.group.position.copy(headAnchor.worldToLocal(tmp.copy(R.tip))); if (!inp.down && R.tool !== "spegel") tool.group.position.addScaledVector(goal.dir, .5);
   R.head?.lookAt(tool.group.position); setContact(inp.down && (!!hit || !!s?.grab));
   if (!inp.down) { if (s) { s.grab = null; s.slip = Math.max(0, s.slip - dt); } return; }
   if (hit?.kind === "tongue" && !R.seen.tongue) { R.seen.tongue = 1; say(LINES.tickle[1]); feel("happy", 1); }
@@ -488,15 +507,15 @@ function operate(hit, dt) {
     if (id === j.teeth[0] && !isNumb(id) && !s.ouch) { s.ouch = 1; hurt(8, "Oj oj oj! Finns det kvar av den där sprutan?"); }
   }
   if (!id || !left.includes(id)) { if (hit && s.key === "drill" && (s.slip += dt) > .45) { s.slip = -.6; mistake(); toast(hit.kind === "tongue" ? "Det där var tungan!" : hit.kind === "gum" ? "Det där var tandkött!" : "Den tanden var frisk!"); } else if (hit?.kind === "gum" && (s.key === "scrape" || s.key === "plaque") && (s.slip += dt) > 1.6) { s.slip = -1; hurt(3, pick(["Där är jag kittlig!", ...p.aj])); } return; }
-  s.touched += dt; const k = (s.key === "scrape" ? .35 + speed : 1) * (s.key === "drill" && has("turbo") ? 2.2 : 1) * (s.key === "cure" && has("lampa") ? 2 : 1);
+  s.touched += dt; const k = (s.key === "scrape" ? .08 + 1.1 * speed : s.key === "plaque" ? .3 + .8 * speed : 1) * (s.key === "drill" && has("turbo") ? 2.2 : 1) * (s.key === "cure" && has("lampa") ? 2 : 1);
   const r = s.key === "cure" && j.type === "krona" ? { progress: s.prog + dt * def.rate * k * .8, done: s.prog >= 1 } : mouth.work(id, pt, def.action, dt * def.rate * k);
   if (r.mistake && s.key === "drill") { if ((s.slip += dt) > .8) { s.slip = -.8; mistake(); toast("Frisk emalj. Flytta till det mörka."); } } else if (s.slip > 0) s.slip = Math.max(0, s.slip - dt);
   s.prog = (j.teeth.length - left.length + clamp(r.progress || 0, 0, 1)) / j.teeth.length;
   if (DUST[R.tool] && Math.random() < dt * 26) puff(R.tip, DUST[R.tool]); if (s.key === "scrape" && tickT <= 0 && speed > .08) { sfx.scrape(); tickT = .09; }
   if (s.key === "cure" && tickT <= 0) { sfx.beep(); tickT = 1; }
   // Det sista kan sitta i en springa som inte syns: ju längre man kämpar, desto snällare blir kravet.
-  if (many(j)) { if (R.onId !== id) { R.onId = id; s.toil = 0; } } s.toil = (s.toil || 0) + dt;
-  if (r.done || r.progress >= Math.max(.5, .9 - Math.max(0, s.toil - 4) * .05)) {
+  const toil = (s.toil ||= {})[id] = (s.toil[id] || 0) + dt;
+  if (r.done || r.progress >= Math.max(.6, .97 - Math.max(0, toil - 8) * .05)) {
     if (!r.done && !many(j)) fastForward(j, s.key);
     if (many(j)) {
       mouth.setCondition(id, CLEAN[j.type]); C.clean.push(id); save(); sfx.found(); puff(centre(id), "#fff", 10, 6); const rest = j.teeth.filter(t => !C.clean.includes(t));
@@ -627,12 +646,14 @@ function tick(dt) {
     R.head.update(dt, T); mouth.setOpen(R.head.openness); mouth.update(dt, T); headAnchor.updateMatrixWorld(true);
   }
   moveCamera(dt); if (C && !$("modal").open) treat(dt);
-  if (R.tool) { toolOf(R.tool).aim(camera); toolOf(R.tool).update(dt, T); }
+  if (R.tool) { toolOf(R.tool).aim(camera, mir.n); toolOf(R.tool).update(dt, T); }
   puffs(dt); overlays(); drawNerve();
 }
 function frame(now) {
   requestAnimationFrame(frame); const real = (now - last) / 1000; last = now; if (document.hidden) return;
-  acc += real; if (!C && acc < .03) return; const dt = Math.min(.05, acc); acc = 0; tick(dt); renderer.render(scene, camera);
+  acc += real; if (!C && acc < .03) return; const dt = Math.min(.05, acc); acc = 0; tick(dt);
+  if (R.tool === "spegel" && toolOf("spegel").group.visible) { const shown = [dots, ...hints].filter(o => o.visible); shown.forEach(o => { o.visible = false; }); toolOf("spegel").reflect(renderer, scene, camera); shown.forEach(o => { o.visible = true; }); }
+  renderer.render(scene, camera);
   // Långsam telefon: sänk upplösningen ett steg i taget.
   if (++warm > 60 && real < .3) { slow = slow * .95 + real * .05; if (slow > .03 && ratio > 1 && warm > 150) { ratio = Math.max(1, ratio - .35); renderer.setPixelRatio(ratio); layout(); warm = 61; slow = .016; } }
 }

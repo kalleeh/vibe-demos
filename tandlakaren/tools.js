@@ -49,13 +49,47 @@ function spray(n, color, size) {
   return m;
 }
 
+// Planar mirror: the scene is rendered from the eye's mirror image, cropped to the glass so that the small disc gets
+// all the pixels, and everything behind the glass is clipped away.
+const MIR = .88;
+function reflector(px = 448) {
+  const rt = new THREE.WebGLRenderTarget(px, px, { samples: 4, type: THREE.HalfFloatType }), cam = new THREE.PerspectiveCamera(), tm = new THREE.Matrix4(), crop = new THREE.Matrix4();
+  const glass = new THREE.Mesh(new THREE.CircleGeometry(MIR * .97, 44), new THREE.ShaderMaterial({ uniforms: { map: { value: rt.texture }, tm: { value: tm } },
+    vertexShader: "uniform mat4 tm; varying vec4 vP; varying vec2 vR; void main() { vP = tm * vec4(position, 1.); vR = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+    fragmentShader: `uniform sampler2D map; varying vec4 vP; varying vec2 vR;
+      void main() { vec3 c = texture2D(map, vP.xy / vP.w).rgb * 1.35 + vec3(.012, .016, .018); c *= mix(1., .6, smoothstep(${(MIR * .8).toFixed(2)}, ${MIR.toFixed(2)}, length(vR))); gl_FragColor = vec4(c, 1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      }` }));
+  glass.position.z = .02; glass.name = "spegelglas";
+  const P = new THREE.Vector3(), N = new THREE.Vector3(), E = new THREE.Vector3(), L = new THREE.Vector3(), U = new THREE.Vector3(), q = new THREE.Vector4(), pl = new THREE.Plane(), cp = new THREE.Vector4();
+  const flip = (v, n) => v.addScaledVector(n, -2 * v.dot(n));
+  return { glass, render(renderer, scene, eye, hide) {
+    glass.updateWorldMatrix(true, false); P.setFromMatrixPosition(glass.matrixWorld); N.set(0, 0, 1).transformDirection(glass.matrixWorld);
+    E.setFromMatrixPosition(eye.matrixWorld); if (L.subVectors(P, E).dot(N) > -.01) return; // seen from behind
+    cam.position.copy(P).add(flip(E.sub(P), N)); flip(eye.getWorldDirection(L), N).add(cam.position); cam.up.copy(flip(U.setFromMatrixColumn(eye.matrixWorld, 1), N)); cam.lookAt(L); cam.updateMatrixWorld();
+    cam.projectionMatrix.copy(eye.projectionMatrix);
+    let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
+    for (let i = 0; i < 16; i++) { const a = i / 8 * Math.PI; L.set(Math.cos(a) * MIR, Math.sin(a) * MIR, 0).applyMatrix4(glass.matrixWorld).project(cam); x0 = Math.min(x0, L.x); x1 = Math.max(x1, L.x); y0 = Math.min(y0, L.y); y1 = Math.max(y1, L.y); }
+    // oblique near plane in the plane of the glass
+    pl.setFromNormalAndCoplanarPoint(N, P).applyMatrix4(cam.matrixWorldInverse); cp.set(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant);
+    const e = cam.projectionMatrix.elements; q.set((Math.sign(cp.x) + e[8]) / e[0], (Math.sign(cp.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); cp.multiplyScalar(2 / cp.dot(q)); e[2] = cp.x; e[6] = cp.y; e[10] = cp.z + 1; e[14] = cp.w;
+    const sx = 2 / (x1 - x0), sy = 2 / (y1 - y0); cam.projectionMatrix.premultiply(crop.set(sx, 0, 0, -(x0 + x1) / 2 * sx, 0, sy, 0, -(y0 + y1) / 2 * sy, 0, 0, 1, 0, 0, 0, 0, 1)); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+    tm.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse).multiply(glass.matrixWorld);
+    const auto = renderer.shadowMap.autoUpdate; hide.visible = false; renderer.shadowMap.autoUpdate = false;
+    renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.setRenderTarget(null);
+    hide.visible = true; renderer.shadowMap.autoUpdate = auto;
+  } };
+}
+
 const BUILD = {
-  spegel(r) { // the tip is the middle of the glass, which faces the dentist and tips up a little
-    const head = new THREE.Group(), rim = new THREE.Mesh(merge([new THREE.TorusGeometry(.98, .07, 10, 44), (() => { const g = new THREE.CylinderGeometry(1, .9, .1, 44); g.rotateX(Math.PI / 2); g.translate(0, 0, -.06); return g; })()]), steel());
-    const glass = new THREE.Mesh(new THREE.CircleGeometry(.95, 44), mat("glass", { color: "#b4c3c9", metalness: 1, roughness: .02, envMapIntensity: 1.1 })); glass.position.z = .03; glass.name = "spegelglas";
-    const face = -.3 - TILT, edge = new THREE.Vector3(0, -1, 0).applyAxisAngle(new THREE.Vector3(1, 0, 0), face); head.rotation.x = face; head.add(rim, glass); r.add(head);
-    const stem = new THREE.Group(); stem.position.copy(edge); r.add(stem);
+  spegel(r) { // a working mirror: the tip is the middle of the glass, which is turned on its own (see reflector)
+    const head = new THREE.Group(), real = o => new THREE.MeshStandardMaterial(o); // real depth, so that teeth and lips can cover the head
+    head.add(new THREE.Mesh(merge([new THREE.TorusGeometry(MIR, .06, 10, 44), (() => { const g = new THREE.CylinderGeometry(MIR, MIR * .9, .1, 44); g.rotateX(Math.PI / 2); g.translate(0, 0, -.07); return g; })()]), real({ color: "#d5dade", metalness: 1, roughness: .2 })));
+    const mirror = reflector(); head.add(mirror.glass); r.add(head);
+    const stem = new THREE.Group(); r.add(stem);
     stem.add(new THREE.Mesh(merge([tube([[0, 0, 0], [0, .35, -.02], [0, 1, 0], [0, 1.7, 0]], .07), ...handle(2, 9.6)]), steel()), new THREE.Mesh(...ring(2.15, .22, "#2fb7a3")));
+    r.userData.mirror = { ...mirror, head, stem };
   },
   sond(r) { // sickle probe with a very fine point
     r.add(new THREE.Mesh(merge([taperTube([[0, 0, 0], [.1, .22, 0], [.34, .42, 0], [.5, .78, 0], [.36, 1.2, 0], [.08, 1.7, 0], [0, 2.4, 0]], .012, .075, 34), ...handle(2.7, 11)]), steel()), new THREE.Mesh(...ring(2.95, .23, "#f2b736")), new THREE.Mesh(...ring(10.7, .23, "#f2b736")));
@@ -138,12 +172,18 @@ export function createTool(name) {
   const group = new THREE.Group(), rig = new THREE.Group(), body = new THREE.Group(); group.name = "verktyg " + name; group.add(rig); rig.add(body); BUILD[name](body);
   // +Y of the body turned towards +Z and a little downwards
   rig.rotation.x = TILT;
-  let active = false; const X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), U = new THREE.Vector3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion();
+  let active = false; const X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), U = new THREE.Vector3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), N = new THREE.Vector3();
   return { group, name, tip: new THREE.Vector3(), setActive(on) { active = !!on; },
     // Optional: keep the handle below the line of sight whatever the camera angle, so that it never covers the tooth.
-    aim(camera) {
+    // The mirror's glass is turned towards `normal` (world) and the stem leaves the rim on the side of the hand.
+    aim(camera, normal) {
       group.updateWorldMatrix(true, false); camera.matrixWorld.extractBasis(X, U, Z); Y.copy(Z).multiplyScalar(.72).addScaledVector(U, -.68).addScaledVector(X, .16).normalize();
       X.addScaledVector(Y, -X.dot(Y)).normalize(); Z.crossVectors(X, Y); rig.quaternion.setFromRotationMatrix(M.makeBasis(X, Y, Z)).premultiply(group.getWorldQuaternion(Q).invert());
+      const m = body.userData.mirror; if (!m || !normal) return;
+      rig.updateWorldMatrix(true, false); rig.getWorldQuaternion(Q).invert(); N.copy(normal).applyQuaternion(Q);
+      m.head.quaternion.setFromUnitVectors(Z.set(0, 0, 1), N); camera.matrixWorld.extractBasis(X, U, Z); Y.copy(U).multiplyScalar(-1).addScaledVector(X, .3).applyQuaternion(Q); // lowest point of the rim as seen by the eye
+      m.stem.position.copy(Y).addScaledVector(N, -N.dot(Y)).normalize().multiplyScalar(MIR);
     },
+    reflect(renderer, scene, camera) { body.userData.mirror?.render(renderer, scene, camera, group); },
     update(dt, t) { body.userData.step && body.userData.step(dt, t, active); } };
 }

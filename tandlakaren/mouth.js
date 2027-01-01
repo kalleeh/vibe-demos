@@ -546,12 +546,14 @@ export function createMouth() {
     }
     if (a) m.ta.needsUpdate = true; if (b) m.tb.needsUpdate = true;
   };
+  // Tartar also sits behind the teeth, where only the mirror sees it. That part is never asked for.
+  const tally = (t, m, c) => { const r = reach(t), f = m[c]; let s = 0; for (let i = 0; i < TT; i++) if (r[i] > 0) s += f[i]; m.sum[c] = m.first[c] = s; };
   const retally = (m, c) => { let s = 0; const f = m[c]; for (let i = 0; i < TT; i++) s += f[i]; m.sum[c] = m.first[c] = s; };
   const clearCh = (m, ...l) => { for (const c of l) { m[c].fill(0); m.sum[c] = m.first[c] = 0; } };
 
   function setCondition(id, c) {
     const t = teeth.get(String(id)); if (!t) return;
-    const cond = t.cond = t.cond || { caries: 0, plaque: 0, tartar: 0, crack: 0 }, { pos, a, b, H } = t.sh, seed = +t.id;
+    const cond = t.cond = t.cond || { caries: 0, plaque: 0, tartar: 0, crack: 0 }, { pos, a, b, H, valid } = t.sh, seed = +t.id;
     const val = v => v === true ? 1 : v === false ? 0 : clamp(+v || 0);
     if (c.plaque !== undefined || c.tartar !== undefined || c.caries !== undefined || c.crack !== undefined) {
       const m = masks(t), r = reach(t);
@@ -559,12 +561,12 @@ export function createMouth() {
         const A = cond[k] = val(c[k]), f = m[k], tar = k === "tartar"; clearCh(m, k); if (!A) continue; let area = 0; for (let i = 0; i < TT; i++) area += r[i];
         // follow the gum line, and climb further up on teeth where the gum line is hard to see
         for (let grow = 1; grow < 9 && m.sum[k] < area * (tar ? .24 : .45) * A; grow *= 1.35) { for (let i = 0; i < TT; i++) {
-          if (!r[i]) continue; const x = pos[i * 4], y = pos[i * 4 + 1], z = pos[i * 4 + 2], up = y - t.gumLine * Math.min(1, Math.abs(x) / a) ** 2.4;
+          if (!valid[i] || (!r[i] && grow > 1)) continue; const x = pos[i * 4], y = pos[i * 4 + 1], z = pos[i * 4 + 2], up = y - t.gumLine * Math.min(1, Math.abs(x) / a) ** 2.4;
           const n = noise(x * 6 + seed, y * 6, z * 6 + (tar ? 9 : 0)), band = (tar ? .1 + .26 * A : .16 + .5 * A) * grow;
           let v = smooth(band * 1.15, band * .5, up + (n - .5) * band * .9);
           if (!tar) v = Math.max(v * (.55 + .5 * n), smooth(.62 - .22 * A, .8 - .2 * A, n) * .8, pos[i * 4 + 3] * .9 * A);
-          v *= r[i]; f[i] = v < .22 ? 0 : Math.min(1, v);
-        } retally(m, k); }
+          v *= r[i] || .85; f[i] = v < .22 ? 0 : Math.min(1, v);
+        } tally(t, m, k); }
       }
       if (c.caries !== undefined || c.crack !== undefined) {
         if (c.caries !== undefined) cond.caries = val(c.caries); if (c.crack !== undefined) cond.crack = val(c.crack);
@@ -602,7 +604,7 @@ export function createMouth() {
   function clearAll() { for (const t of teeth.values()) resetTooth(t); for (const p of parts) p.life = Math.min(p.life, .01); marked = null; setNumb(null); }
 
   /* ---------- Working on a tooth ---------- */
-  const BRUSH = { scrape: .14, polish: .2, drill: .115, fill: .15, cure: .42, etch: .16 }, local = new THREE.Vector3(), nw = new THREE.Vector3(), pw = new THREE.Vector3();
+  const BRUSH = { scrape: .115, polish: .16, drill: .115, fill: .15, cure: .42, etch: .16 }, local = new THREE.Vector3(), nw = new THREE.Vector3(), pw = new THREE.Vector3();
   const res = (progress, done, mistake = false) => ({ progress: clamp(progress), done, mistake });
   function work(id, point, action, amount) {
     const t = teeth.get(String(id)), drill = action === "drill"; if (!t || t.missing) return res(0, false, drill);
@@ -618,18 +620,18 @@ export function createMouth() {
     const touching = nd < .02; nw.set(nrm[near * 3], nrm[near * 3 + 1], nrm[near * 3 + 2]).transformDirection(t.mesh.matrixWorld); pw.copy(point);
     let a = false, b = false, out;
     if (action === "scrape" || action === "polish") {
-      const key = action === "scrape" ? "tartar" : "plaque", f = m[key], tar = action === "scrape";
+      const key = action === "scrape" ? "tartar" : "plaque", f = m[key], tar = action === "scrape", rc = reach(t);
       for (let q = 0; q < nh; q++) {
         const i = hit[q], v = f[i]; if (v > 0) {
           // tartar holds until it is weak enough, then comes off as a flake
-          let n = v - amount * work.fall[q] * (tar ? 3.4 * (.45 + 1.3 * hash(Math.round(pos[i * 4] * 14), Math.round(pos[i * 4 + 1] * 14), Math.round(pos[i * 4 + 2] * 14))) : 5);
-          if (n < (tar ? .3 : .12)) n = 0; f[i] = n; removed += v - n; a = true;
+          let n = v - amount * work.fall[q] * (tar ? 2 * (.3 + 1.4 * hash(Math.round(pos[i * 4] * 14), Math.round(pos[i * 4 + 1] * 14), Math.round(pos[i * 4 + 2] * 14))) : 2.2 * (.5 + noise(pos[i * 4] * 7, pos[i * 4 + 1] * 7, pos[i * 4 + 2] * 7)));
+          if (n < (tar ? .3 : .12)) n = 0; f[i] = n; if (rc[i] > 0) removed += v - n; a = true;
         }
-        if (!tar) { if (m.rough[i] > 0) { const n = Math.max(0, m.rough[i] - amount * work.fall[q] * 4); m.sum.rough += n - m.rough[i]; m.rough[i] = n < .1 ? 0 : n; b = true; } if (m.etch[i] > 0) { m.etch[i] = Math.max(0, m.etch[i] - amount * 4); a = true; } }
+        if (!tar) { if (m.rough[i] > 0) { const n = Math.max(0, m.rough[i] - amount * work.fall[q] * 1.9); m.sum.rough += n - m.rough[i]; m.rough[i] = n < .1 ? 0 : n; b = true; } if (m.etch[i] > 0) { m.etch[i] = Math.max(0, m.etch[i] - amount * 4); a = true; } }
       }
       if (a) m.sum[key] = Math.max(0, m.sum[key] - removed);
       if (removed > 0) { work.dust += removed; const lim = tar ? 5 : 26; if (work.dust > lim) { const n = Math.min(4, Math.floor(work.dust / lim)); work.dust = 0; burst(pw, nw, n, tar ? "#86683a" : "#efe9d8", tar ? .028 : .013, tar ? 2.4 : 1.4); } }
-      if (m.first[key] && m.sum[key] < m.first[key] * .08) { f.fill(0); m.sum[key] = 0; a = true; }
+      if (m.first[key] && m.sum[key] < m.first[key] * .02) { f.fill(0); m.sum[key] = 0; a = true; }
       if (!tar && m.first.rough && m.sum.rough < m.first.rough * .1) { m.rough.fill(0); m.sum.rough = 0; b = true; }
       const total = m.first[key] + (tar ? 0 : m.first.rough), left = m.sum[key] + (tar ? 0 : m.sum.rough);
       if (a && t.cond) infl[t.index] = .9 * t.cond.tartar * frac(m, "tartar") + .3 * t.cond.plaque * frac(m, "plaque");
@@ -638,7 +640,7 @@ export function createMouth() {
       const inZone = touching && m.zone[near] > 0 && !m.fill[near] && !t.crown; bad = !inZone;
       for (let q = 0; q < nh; q++) {
         const i = hit[q], z = m.zone[i], v = m.depth[i], cap = z === 2 ? 1 : z === 3 ? .45 : z === 1 ? .5 : .22; if (v >= cap && !m.decay[i]) continue;
-        const n = Math.min(cap, v + amount * Math.min(1, work.fall[q] * 1.6) * (z ? 3 : 1.2)); if (n > v) { m.depth[i] = n; m.sum.depth += n - v; removed += n - v; }
+        const n = Math.min(cap, v + amount * Math.min(1, work.fall[q] * 1.6) * (z ? 1.7 : 1.2)); if (n > v) { m.depth[i] = n; m.sum.depth += n - v; removed += n - v; }
         if (m.fill[i]) { m.fill[i] = 0; m.cure[i] = m.rough[i] = 0; m.filledDone = m.curedDone = false; }
         if (m.decay[i]) { m.decay[i] = n > .82 ? 0 : Math.min(m.decay[i], 1.25 - n); a = true; } b = true;
       }
@@ -651,7 +653,7 @@ export function createMouth() {
       m.progress = m.drilled ? 1 : p; out = res(m.progress, !!m.drilled, bad);
     } else if (action === "fill") {
       if (!m.drilled) holes(m, .3);
-      const rc = reach(t); let n = 0, s = 0; for (let q = 0; q < nh; q++) { const i = hit[q]; if (m.depth[i] > .12) { m.fill[i] = Math.min(1, m.fill[i] + amount * work.fall[q] * 3.2); m.etch[i] = 0; m.cure[i] = 0; b = a = true; } }
+      const rc = reach(t); let n = 0, s = 0; for (let q = 0; q < nh; q++) { const i = hit[q]; if (m.depth[i] > .12) { m.fill[i] = Math.min(1, m.fill[i] + amount * work.fall[q] * 1.8); m.etch[i] = 0; m.cure[i] = 0; b = a = true; } }
       for (let i = 0; i < TT; i++) if (m.depth[i] > .3 && rc[i] > .5) { n++; s += Math.min(1, m.fill[i] / .9); }
       const p = n && !t.cond?.crack ? s / n : 0; if (p > .94 && !m.filledDone) { m.filledDone = true; for (let i = 0; i < TT; i++) if (m.depth[i] > .04) m.fill[i] = 1; b = true; }
       m.fillP = m.filledDone ? 1 : p; out = res(m.fillP, !!m.filledDone);
@@ -681,9 +683,9 @@ export function createMouth() {
   // spots(id, action?) — remaining work as world positions, biggest patches first. Each vector also carries `.action` and `.normal`.
   function spots(id, only) {
     const t = teeth.get(String(id)); if (!t || !t.m || t.missing) return []; const m = t.m, { pos, nrm } = t.sh, cells = new Map(); t.mesh.updateWorldMatrix(true, false);
-    const crack = t.cond && t.cond.crack;
+    const crack = t.cond && t.cond.crack, rc = reach(t);
     for (let i = 0; i < TT; i++) {
-      const act = m.tartar[i] > 0 ? "scrape" : m.plaque[i] > 0 ? "polish" : !m.drilled && m.zone[i] > 1 && m.depth[i] < (m.zone[i] === 3 ? .4 : .85) ? "drill" : m.drilled && !m.filledDone && !crack && !t.crown && m.depth[i] > .3 && m.fill[i] < .9 ? "fill" : m.filledDone && !m.curedDone && m.fill[i] > .3 && m.cure[i] < .95 ? "cure" : m.rough[i] > 0 ? "polish" : null;
+      const act = m.tartar[i] > 0 && rc[i] > 0 ? "scrape" : m.plaque[i] > 0 && rc[i] > 0 ? "polish" : !m.drilled && m.zone[i] > 1 && m.depth[i] < (m.zone[i] === 3 ? .4 : .85) ? "drill" : m.drilled && !m.filledDone && !crack && !t.crown && m.depth[i] > .3 && m.fill[i] < .9 ? "fill" : m.filledDone && !m.curedDone && m.fill[i] > .3 && m.cure[i] < .95 ? "cure" : m.rough[i] > 0 ? "polish" : null;
       if (!act || (only && act !== only)) continue; const x = pos[i * 4], y = pos[i * 4 + 1], z = pos[i * 4 + 2], g = act === "drill" ? .11 : .17, k = act + Math.floor(x / g) + "," + Math.floor(y / g) + "," + Math.floor(z / g);
       const o = cells.get(k); if (o) { o.n++; o.x += x; o.y += y; o.z += z; o.l.push(i); } else cells.set(k, { n: 1, x, y, z, l: [i], act });
     }
