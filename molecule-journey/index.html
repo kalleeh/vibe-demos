@@ -184,9 +184,9 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
+      justify-content: flex-end; /* the molecule floats above the copy */
       text-align: center;
-      padding: 0 32px;
+      padding: 0 32px 7vh;
     }
     .hero .eyebrow {
       font-family: "JetBrains Mono", monospace;
@@ -199,7 +199,7 @@
     .hero h1 {
       font-family: "Noto Serif KR", serif;
       font-weight: 300;
-      font-size: clamp(56px, 11vw, 144px);
+      font-size: clamp(56px, min(9vw, 15vh), 112px);
       line-height: 1.0;
       letter-spacing: -0.02em;
       color: var(--ink);
@@ -217,8 +217,8 @@
       font-weight: 300;
       font-size: clamp(18px, 2.4vw, 26px);
       color: var(--ink-dim);
-      max-width: 540px;
-      margin-bottom: 64px;
+      max-width: 720px;
+      margin-bottom: 30px;
     }
     .hero .scroll-cue {
       font-family: "JetBrains Mono", monospace;
@@ -251,6 +251,8 @@
       0%, 100% { transform: translateY(0); opacity: 0.55; }
       50%      { transform: translateY(6px); opacity: 1; }
     }
+
+    .chapter sub { font-size: 0.68em; line-height: 0; }
 
     /* Each chapter is a tall scroll zone whose midpoint pins the scene */
     .chapter {
@@ -394,7 +396,16 @@
     }
 
     @media (max-width: 720px) {
-      .chapter { min-height: 110vh; padding: 0 20px; }
+      /* Panel rests at the bottom of the screen; the scene plays above it. */
+      .chapter { align-items: flex-end; min-height: 150vh; padding: 0 14px calc(25vh + 14px); }
+      .chapter .copy { padding: 18px 20px 16px; }
+      .chapter .copy .num { margin-bottom: 8px; }
+      .chapter .copy h2 { font-size: 32px; margin-bottom: 4px; }
+      .chapter .copy .en { margin-bottom: 10px; }
+      .chapter .copy p { font-size: 14px; line-height: 1.6; margin-bottom: 8px; }
+      .chapter .copy .stat { margin-top: 4px; }
+      .chapter .copy .hotspots { margin-top: 10px; }
+      .chapter:nth-child(even) .hotspots { justify-content: flex-start; }
       .chapter:nth-child(odd) .copy,
       .chapter:nth-child(even) .copy {
         margin: 0 auto;
@@ -433,6 +444,21 @@
         color: var(--accent);
         animation: cue-bounce 1.6s ease-in-out infinite;
       }
+    }
+
+    /* Phones held sideways: slimmer panel, so the scene keeps half the screen. */
+    @media (max-height: 500px) and (min-width: 721px) {
+      .chapter .copy { max-width: 350px; padding: 16px 20px; }
+      .chapter .copy .num { margin-bottom: 6px; }
+      .chapter .copy h2 { font-size: 28px; margin-bottom: 2px; }
+      .chapter .copy .en { margin-bottom: 8px; }
+      .chapter .copy p { font-size: 13px; line-height: 1.55; }
+      .chapter .copy p + p { margin-top: 6px; }
+      .chapter .copy .stat { margin-top: 8px; }
+      .chapter .copy .hotspots { margin-top: 8px; }
+      .hero h1 { font-size: 44px; margin-bottom: 8px; }
+      .hero .sub { font-size: 15px; margin-bottom: 10px; }
+      .hero .eyebrow { margin-bottom: 8px; }
     }
 
     /* ── No-WebGL / CDN-failure fallback: copy reads on the dark background ── */
@@ -870,7 +896,7 @@
 <body>
 
   <div id="loading" role="status" aria-live="polite">
-    <div class="lbl" id="loadLbl">Initializing scene</div>
+    <div class="lbl">Initializing scene</div>
     <div class="bar"><span class="fill" id="loadFill"></span></div>
   </div>
   <div class="fallback-note" id="fallbackNote">3D 장면을 불러올 수 없어 글로만 보여드립니다 · 3D scene unavailable, reading mode</div>
@@ -910,8 +936,8 @@
         <div class="num">Chapter 01</div>
         <h2>새벽의 <em>접안</em></h2>
         <div class="en">A tanker at dawn</div>
-        <p>인천의 LNG 터미널, 새벽 다섯 시. 적도에서 출발한 거대한 탱커가 약 18–22일의 항해 끝에 조용히 접안한다.</p>
-        <p>그 안에는 −162°C로 냉각되어 액체가 된 천연가스. 한 분자 — CH₄ — 가 깨어난다.</p>
+        <p>인천의 LNG 터미널, 새벽 다섯 시. 카타르를 떠난 LNG 운반선이 약 2주의 항해 끝에 예인선에 기대어 조용히 접안한다.</p>
+        <p>둥근 탱크 안에는 −162°C로 냉각되어 액체가 된 천연가스. 한 분자, CH<sub>4</sub>가 하역 암을 지나 육지로 건너간다.</p>
         <span class="stat">−162°C · 액화 천연가스</span>
         <div class="hotspots">
           <button class="hotspot" data-hotspot="capacity">탱커 용량</button>
@@ -926,8 +952,8 @@
         <div class="num">Chapter 02</div>
         <h2>차가운 <em>저장</em></h2>
         <div class="en">Cryogenic storage</div>
-        <p>두꺼운 단열 탱크 안. 외부 공기보다 200도 가까이 차가운 어둠 속에서, 분자는 거의 움직이지 않는다.</p>
-        <p>수십만 가구의 한 겨울 난방을 담은 탱크 하나가, 별처럼 고요하게 빛난다.</p>
+        <p>니켈강과 단열재, 콘크리트로 겹겹이 싸인 탱크 안. 바깥보다 180도쯤 차가운 액체 속에서도 분자들은 서로 바짝 붙어 쉼 없이 부딪힌다.</p>
+        <p>탱크 하나를 모두 기화하면 약 1억 1,500만 m³. 바닥의 펌프가 분자를 다시 밖으로 끌어올린다.</p>
         <span class="stat">한 탱크 · 200,000m³</span>
         <div class="hotspots">
           <button class="hotspot" data-hotspot="capacity">탱커 용량</button>
@@ -940,10 +966,10 @@
       <div class="copy">
         <div class="num">Chapter 03</div>
         <h2>다시 <em>기체로</em></h2>
-        <div class="en">Regasification &amp; pressure</div>
-        <p>해수와의 열 교환기를 거치며 분자는 다시 기체가 된다. 부피는 600배로 팽창한다.</p>
-        <p>압력 조절 밸브를 통과하는 순간, 여행이 시작된다.</p>
-        <span class="stat">×600 · 부피 팽창</span>
+        <div class="en">Regasification · open rack vaporizer</div>
+        <p>알루미늄 관 바깥으로 바닷물이 흘러내리고, 관 안의 분자는 아래에서 위로 오르며 다시 기체가 된다. 대기압으로 치면 부피는 약 600배.</p>
+        <p>기화 전에 펌프로 이미 수십 기압까지 올려 둔 가스는, 밸브를 지나 곧장 배관망으로 향한다.</p>
+        <span class="stat">약 ×600 · 대기압 기준 부피</span>
         <div class="hotspots">
           <button class="hotspot" data-hotspot="peakDemand">일일 송출량</button>
           <button class="hotspot" data-hotspot="calorific">발열량</button>
@@ -956,9 +982,9 @@
         <div class="num">Chapter 04</div>
         <h2>지하의 <em>대동맥</em></h2>
         <div class="en">The underground arteries</div>
-        <p>인천에서 서울까지, 지하 1.5미터 아래로 뻗은 강철 파이프라인.</p>
-        <p>분자는 시속 30km의 흐름을 따라 도시로 향한다. 어둠 속에서, 빛 없이.</p>
-        <span class="stat">약 5,000km · 전국 배관망</span>
+        <p>인천에서 서울까지, 도로 아래 약 1.5미터 깊이에 묻힌 강철 배관. 이음매는 모두 용접되어 있다.</p>
+        <p>분자는 초속 몇 미터의 흐름을 따라 도시로 향한다. 실제 배관 속은 빛 한 점 없는 어둠이다.</p>
+        <span class="stat">5,346km · 전국 배관망</span>
         <div class="hotspots">
           <button class="hotspot" data-hotspot="mainPressure">주배관 압력</button>
           <button class="hotspot" data-hotspot="peakDemand">일일 수요</button>
@@ -971,9 +997,9 @@
         <div class="num">Chapter 05</div>
         <h2>도시의 <em>입구</em></h2>
         <div class="en">Into a Seoul home</div>
-        <p>마포구의 한 아파트, 7층. 가스 계량기가 작은 소리로 회전한다.</p>
-        <p>분자는 좁은 동관을 따라 부엌의 가스레인지 앞에 도착한다.</p>
-        <span class="stat">압력 · 약 2.5 kPa</span>
+        <p>마포구의 한 아파트, 7층. 가스 계량기의 숫자가 조용히 올라간다.</p>
+        <p>분자는 가느다란 배관과 중간밸브를 지나 부엌의 가스레인지 앞에 도착한다.</p>
+        <span class="stat">압력 · 약 2 kPa</span>
         <div class="hotspots">
           <button class="hotspot" data-hotspot="mainPressure">주배관 압력</button>
           <button class="hotspot" data-hotspot="imports">2024 수입량</button>
@@ -987,8 +1013,8 @@
         <h2>푸른 <em>불꽃</em></h2>
         <div class="en">The blue flame</div>
         <p>저녁 일곱 시. 누군가 손잡이를 돌린다. 분자는 산소를 만나, 잠깐의 빛이 된다.</p>
-        <p>CH₄ + 2O₂ → CO₂ + 2H₂O. 약 18–22일의 여정이, 된장찌개 한 냄비를 데운다.</p>
-        <span class="stat">≈ 1,950°C · 연소</span>
+        <p>CH<sub>4</sub> + 2O<sub>2</sub> → CO<sub>2</sub> + 2H<sub>2</sub>O. 보름 남짓한 여정이, 된장찌개 한 뚝배기를 데운다.</p>
+        <span class="stat">≈ 1,950°C · 이론 화염 온도</span>
         <div class="hotspots">
           <button class="hotspot" data-hotspot="combustion">연소 온도</button>
           <button class="hotspot" data-hotspot="calorific">발열량</button>
@@ -999,7 +1025,7 @@
     <section class="outro" id="fin">
       <div class="eyebrow">Fin</div>
       <h2>한 분자의 <em>긴 여행</em>이<br>저녁 식탁이 된다.</h2>
-      <p>One molecule. Some twenty days. One bowl of stew.</p>
+      <p>One molecule. Two weeks at sea. One bowl of stew.</p>
       <div class="poster-share">
         <!-- 25% preview of the 1080×1920 poster, drawn lazily when the outro
              scrolls near. Same canvas is what navigator.share sends. -->
@@ -1052,27 +1078,13 @@
   <script type="module" onerror="window.__sceneFail('module')">
     import * as THREE from "three";
     import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-    import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+    import { buildTanker, buildCryo, buildRegas, buildPipeline, buildKitchen, buildCombustion, ATOM } from "./scenes.js";
 
     /* ============================================================
-       MOLECULE'S JOURNEY — full-scene rewrite
-       ----------------------------------------------------------
-       Hero (chapter 0): the CH4 molecule is fully rendered, large,
-       center-stage. From chapter 1 onward, the camera dollies *out*
-       and the molecule shrinks to a small glowing tracker that moves
-       along a per-chapter path through proper 3D scenes:
-         1. Tanker docking at dawn (sea, hull with Moss spheres,
-            harbor lights, dawn sun)
-         2. Cryogenic tank cross-section (insulated outer wall,
-            liquid LNG surface, frost ribbons, vapor curls)
-         3. Regasifier coil tower (vertical heat-exchanger coils,
-            steam plumes, expansion arrows)
-         4. Underground pipeline interior (tube the camera flies
-            *through*, with pipe segments, joints, distance markers)
-         5. Apartment kitchen (cabinets, stove, pot, window light,
-            meter dial)
-         6. Burner close-up + combustion (12 jet ports, blue flame
-            shader, products bloom)
+       MOLECULE'S JOURNEY — renderer, scroll mapping and the hero molecule.
+       The six scene models live in scenes.js. The molecule is shown large in
+       chapter 0, then shrinks to a glowing CH4 marker that follows the real
+       route through each scene.
        ============================================================ */
 
     const container = document.getElementById("scene");
@@ -1090,11 +1102,8 @@
     }
     window.__sceneBooted();
 
-    /* ── Loading overlay: real per-asset progress from THREE.LoadingManager.
-       Hidden on onLoad, or after 10s regardless so a 404'd GLB can't hold
-       the page hostage. Idempotent. ── */
+    /* ── Loading overlay: covers the time it takes to build the models. ── */
     const loadingEl = document.getElementById("loading");
-    const loadLbl = document.getElementById("loadLbl");
     const loadFill = document.getElementById("loadFill");
     let loadingHidden = false;
     function hideLoading() {
@@ -1104,15 +1113,6 @@
       requestAnimationFrame(() => requestAnimationFrame(() => loadingEl.classList.add("hidden")));
     }
     setTimeout(hideLoading, 10000);
-    const loadManager = new THREE.LoadingManager();
-    loadManager.onProgress = (url, loaded, total) => {
-      const pct = Math.round((loaded / Math.max(1, total)) * 100);
-      loadFill.style.width = pct + "%";
-      loadLbl.textContent = `Loading scene · ${pct}%`;
-    };
-    loadManager.onLoad = () => { stateDirty = true; hideLoading(); };
-    loadManager.onError = url => console.warn("[molecule-journey] asset failed to load:", url);
-
     // Quality tier: phones don't need 3× DPR over a full-viewport canvas.
     const coarsePointer = window.matchMedia("(pointer: coarse)").matches;
     const maxDpr = coarsePointer ? (window.innerWidth < 720 ? 1.5 : 2) : 3;
@@ -1151,77 +1151,8 @@
       applyState(smoothProgress);
     });
 
-    /* Burner centre — the point the kitchen, combustion and hero-reform
-       scenes all converge on. */
-    const BURNER_POS = new THREE.Vector3(0, -0.3, -4.5);
-
-    /* ── GLTF loader for Kenney CC0 props (ship, kitchen) ── */
-    const gltfLoader = new GLTFLoader(loadManager);
-
-    /* Auto-fit a GLB to scene units: scale so its larger footprint axis
-       equals targetSize, then re-centre on x/z and anchor its bottom (or
-       top) at y. Returns the post-scale size for orientation checks. */
-    function fitGLB(root, { targetSize, anchor = "bottom", x = 0, y = 0, z = 0 }) {
-      const box = new THREE.Box3().setFromObject(root);
-      const size = box.getSize(new THREE.Vector3());
-      root.scale.setScalar(targetSize / Math.max(size.x, size.z));
-      const fitted = new THREE.Box3().setFromObject(root);
-      const c = fitted.getCenter(new THREE.Vector3());
-      const yOff = anchor === "top" ? -fitted.max.y : -fitted.min.y;
-      root.position.set(x - c.x, y + yOff, z - c.z);
-      return fitted.getSize(new THREE.Vector3());
-    }
-
-    /* Paint Kenney palette materials so they stop reading as flat gray.
-       Kenney exports default to metalness:0 roughness:1, which the bright
-       RoomEnvironment then washes out. Match by material name to add the
-       right amount of specular per surface type, and tint the few that
-       Kenney left at neutral light-gray (metal, carpetWhite).
-       opts.override = { metalness, roughness, env, hex? } applies one tone to
-       every material regardless of name (for palette-atlas props like the
-       pot, where slot names carry no meaning). opts.boost multiplies
-       envMapIntensity. */
-    function paintKenney(root, opts = {}) {
-      const tint = (m, hex) => {
-        if (m.color && hex !== undefined) m.color.setHex(hex);
-      };
-      const tones = {
-        // Cool brushed-steel for ship hull plating, stove hood, manifold
-        metal:        { metalness: 0.85, roughness: 0.32, env: 0.55, hex: 0xb6c4cf },
-        metalDark:    { metalness: 0.75, roughness: 0.42, env: 0.50, hex: 0x4a5560 },
-        // Warm matte paint for the cargo deck / wooden surfaces
-        wood:         { metalness: 0.05, roughness: 0.75, env: 0.35, hex: 0xb04a2f },
-        // Stove top "carpetWhite" is actually the white enamel — keep it bright
-        carpetWhite:  { metalness: 0.10, roughness: 0.55, env: 0.45, hex: 0xece6d8 },
-        // Translucent glass on stove door — keep cool tint, more reflective
-        glass:        { metalness: 0.00, roughness: 0.08, env: 1.00 }
-      };
-      root.traverse(o => {
-        if (!o.isMesh || !o.material) return;
-        const mats = Array.isArray(o.material) ? o.material : [o.material];
-        for (const m of mats) {
-          // Make sure baseColorMap is sRGB (GLTFLoader does this in r152+
-          // but be defensive) so palette atlases render at the right hue.
-          if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
-          const t = opts.override || tones[m.name];
-          if (t) {
-            if ("metalness" in m) m.metalness = t.metalness;
-            if ("roughness" in m) m.roughness = t.roughness;
-            if ("envMapIntensity" in m) m.envMapIntensity = t.env;
-            if (t.hex !== undefined && !m.map) tint(m, t.hex);
-          } else {
-            // Unnamed/textured material — assume painted plastic.
-            if ("metalness" in m) m.metalness = Math.max(m.metalness ?? 0, 0.15);
-            if ("roughness" in m) m.roughness = Math.min(m.roughness ?? 1, 0.65);
-            if ("envMapIntensity" in m) m.envMapIntensity = 0.45;
-          }
-          if (opts.boost && "envMapIntensity" in m) {
-            m.envMapIntensity *= opts.boost;
-          }
-          m.needsUpdate = true;
-        }
-      });
-    }
+    /* The reaction plays just above the burner, in front of the pot. */
+    const REACTION_POS = new THREE.Vector3(0, 0.75, -3.6);
 
     /* Canvas textures: small, drawn once, no downloads. */
     function canvasTexture(w, h, draw, { repeat, srgb = true } = {}) {
@@ -1250,10 +1181,6 @@
       sp.scale.setScalar(size);
       return sp;
     }
-    const castAll = (root, receive = true) => root.traverse(o => {
-      if (o.isMesh && !o.material.isShaderMaterial) { o.castShadow = true; o.receiveShadow = receive; }
-    });
-
     /* ── Lighting (per-chapter colors are lerped) ── */
     const ambient = new THREE.AmbientLight(0xffffff, 0.35);
     scene.add(ambient);
@@ -1272,7 +1199,7 @@
     scene.add(glowLight);
 
     const rimLight = new THREE.PointLight(0x6cc5ff, 1.4, 30);
-    rimLight.position.set(-3, 2, -3);
+    rimLight.position.set(-3, 2, 3);
     scene.add(rimLight);
 
     /* ============================================================
@@ -1285,38 +1212,66 @@
     // transparent from birth: applyState fades these via .opacity, and
     // flipping .transparent at runtime needs a shader recompile to take.
     const carbonMat = new THREE.MeshPhysicalMaterial({
-      color: 0x1a2538, metalness: 0.35, roughness: 0.16,
+      color: ATOM.C, metalness: 0.1, roughness: 0.2,
       clearcoat: 1.0, clearcoatRoughness: 0.06,
-      emissive: 0x0a1830, emissiveIntensity: 0.6,
+      emissive: 0x0c1422, emissiveIntensity: 0.6,
       reflectivity: 0.75, transparent: true
     });
     const carbon = new THREE.Mesh(carbonGeo, carbonMat);
     heroMolecule.add(carbon);
 
-    const orbitals = [];
-    for (let i = 0; i < 3; i++) {
-      const tor = new THREE.Mesh(
-        new THREE.TorusGeometry(0.86 + i * 0.13, 0.013, 24, 384),
-        new THREE.MeshBasicMaterial({
-          color: 0x6cc5ff, transparent: true, opacity: 0.55,
-          blending: THREE.AdditiveBlending, depthWrite: false
-        })
-      );
-      tor.rotation.set(i * Math.PI / 3, i * Math.PI / 4, i * Math.PI / 5);
-      heroMolecule.add(tor);
-      orbitals.push(tor);
+    // Electron density: one continuous cloud around all five nuclei (molecules
+    // have no planet-like electron rings). Surface of constant density, found
+    // by stepping inwards along each direction.
+    const bondDirs = [[1, 1, 1], [-1, -1, 1], [-1, 1, -1], [1, -1, -1]].map(a => new THREE.Vector3(...a).normalize());
+    const density = p => Math.exp(-p.lengthSq() / 0.62) * 1.5
+      + bondDirs.reduce((t, d) => t + Math.exp(-((p.x - d.x * 1.25) ** 2 + (p.y - d.y * 1.25) ** 2 + (p.z - d.z * 1.25) ** 2) / 0.13)
+        + 0.55 * Math.exp(-((p.x - d.x * 0.75) ** 2 + (p.y - d.y * 0.75) ** 2 + (p.z - d.z * 0.75) ** 2) / 0.27), 0);
+    function shellRadius(dir, level) {
+      const p = new THREE.Vector3();
+      for (let q = 2.2; q > 0.3; q -= 0.01) if (density(p.copy(dir).multiplyScalar(q)) > level) return q;
+      return 0.3;
     }
+    const shellGeo = new THREE.IcosahedronGeometry(1, 28);
+    {
+      const pos = shellGeo.attributes.position, d = new THREE.Vector3(), memo = new Map();
+      for (let i = 0; i < pos.count; i++) {
+        d.fromBufferAttribute(pos, i).normalize();
+        const key = d.toArray().map(n => n.toFixed(4)).join();
+        if (!memo.has(key)) memo.set(key, shellRadius(d, 0.16));
+        d.multiplyScalar(memo.get(key));
+        pos.setXYZ(i, d.x, d.y, d.z);
+      }
+      // smooth normals straight from the density gradient
+      const nor = shellGeo.attributes.normal, p = new THREE.Vector3(), e = 0.01;
+      for (let i = 0; i < pos.count; i++) {
+        p.fromBufferAttribute(pos, i);
+        const g = ["x", "y", "z"].map(a => { const q = p.clone(); q[a] += e; const h = density(q); q[a] -= 2 * e; return density(q) - h; });
+        d.set(g[0], g[1], g[2]).normalize(); nor.setXYZ(i, d.x, d.y, d.z);
+      }
+    }
+    const shellMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      uniforms: { intensity: { value: 1 }, time: { value: 0 } },
+      vertexShader: `varying vec3 vN; varying vec3 vE; varying vec3 vP;
+        void main(){ vP = position; vec4 m = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vE = normalize(-m.xyz); gl_Position = projectionMatrix * m; }`,
+      fragmentShader: `varying vec3 vN; varying vec3 vE; varying vec3 vP; uniform float intensity, time;
+        void main(){ float f = pow(1.0 - abs(dot(normalize(vN), normalize(vE))), 2.4);
+          float shimmer = 0.85 + 0.15 * sin(vP.y * 5.0 + vP.x * 3.0 + time * 1.3);
+          gl_FragColor = vec4((vec3(0.28, 0.62, 1.0) * f * 0.85 + vec3(0.02, 0.05, 0.09)) * shimmer * intensity, 1.0);
+          #include <colorspace_fragment>
+        }`
+    });
+    heroMolecule.add(new THREE.Mesh(shellGeo, shellMat));
 
-    const cloudCount = 240;
+    const cloudCount = 420;
     const cloudPos = new Float32Array(cloudCount * 3);
     const cloudBase = new Float32Array(cloudCount * 3);
     for (let i = 0; i < cloudCount; i++) {
-      const r = 0.92 + Math.random() * 0.45;
-      const t = Math.random() * Math.PI * 2;
-      const p = Math.acos(2 * Math.random() - 1);
-      const x = r * Math.sin(p) * Math.cos(t);
-      const y = r * Math.sin(p) * Math.sin(t);
-      const z = r * Math.cos(p);
+      const p = new THREE.Vector3();
+      do p.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(3.6);
+      while (density(p) < 0.16 + Math.random() * 0.9);
+      const { x, y, z } = p;
       cloudPos[i*3] = cloudBase[i*3] = x;
       cloudPos[i*3+1] = cloudBase[i*3+1] = y;
       cloudPos[i*3+2] = cloudBase[i*3+2] = z;
@@ -1324,7 +1279,7 @@
     const cloudGeo = new THREE.BufferGeometry();
     cloudGeo.setAttribute("position", new THREE.BufferAttribute(cloudPos, 3));
     const cloudMat = new THREE.PointsMaterial({
-      color: 0x9cdcff, size: 0.045, transparent: true,
+      color: 0x9cdcff, size: 0.035, transparent: true,
       opacity: 0.75, blending: THREE.AdditiveBlending,
       depthWrite: false, sizeAttenuation: true
     });
@@ -1347,14 +1302,6 @@
         gl_FragColor = vec4(glowColor, pow(d, 2.6) * intensity);
         #include <colorspace_fragment>
       }`;
-    const heroGlowMat = new THREE.ShaderMaterial({
-      transparent: true, side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending,
-      uniforms: { glowColor: { value: new THREE.Color(0x6cc5ff) }, intensity: { value: 0.55 } },
-      vertexShader: fresnelVS, fragmentShader: fresnelFS
-    });
-    const heroGlow = new THREE.Mesh(new THREE.SphereGeometry(1.35, 96, 96), heroGlowMat);
-    heroMolecule.add(heroGlow);
-
     const hPositions = [
       [ 1,  1,  1],
       [-1, -1,  1],
@@ -1362,52 +1309,27 @@
       [ 1, -1, -1]
     ].map(([x, y, z]) => new THREE.Vector3(x, y, z).normalize().multiplyScalar(1.25));
     const hMat = new THREE.MeshPhysicalMaterial({
-      color: 0xeaf3ff, metalness: 0.0, roughness: 0.18,
+      color: 0xcfd6de, metalness: 0.0, roughness: 0.22,
       clearcoat: 0.9, clearcoatRoughness: 0.05,
-      emissive: 0x223244, emissiveIntensity: 0.45, transparent: true
+      emissive: 0x223244, emissiveIntensity: 0.2, transparent: true
     });
-    const hGeo = new THREE.IcosahedronGeometry(0.24, 5);
-    const hHaloGeo = new THREE.SphereGeometry(0.42, 64, 64);
+    const hGeo = new THREE.IcosahedronGeometry(0.28, 5);
     const hydrogens = hPositions.map(p => {
       const g = new THREE.Group();
       const m = new THREE.Mesh(hGeo, hMat);
-      const haloMat = new THREE.ShaderMaterial({
-        transparent: true, side: THREE.BackSide, depthWrite: false,
-        uniforms: { glowColor: { value: new THREE.Color(0xeaf3ff) }, intensity: { value: 0.4 } },
-        vertexShader: fresnelVS, fragmentShader: fresnelFS
-      });
-      const halo = new THREE.Mesh(hHaloGeo, haloMat);
-      g.add(m); g.add(halo);
+      g.add(m);
       g.position.copy(p);
       heroMolecule.add(g);
-      return { group: g, mesh: m, halo, basePos: p.clone() };
+      return { group: g, mesh: m, basePos: p.clone() };
     });
 
-    const bondMat = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      uniforms: { time: { value: 0 }, color: { value: new THREE.Color(0x6cc5ff) }, intensity: { value: 0.85 } },
-      vertexShader: `
-        varying float vAxis;
-        void main() {
-          vAxis = uv.y;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }`,
-      fragmentShader: `
-        uniform float time;
-        uniform vec3 color;
-        uniform float intensity;
-        varying float vAxis;
-        void main() {
-          float head = fract(time * 0.6);
-          float pulse = 0.35 + 0.95 * exp(-pow((vAxis - head) * 5.0, 2.0));
-          gl_FragColor = vec4(color * pulse, intensity);
-          #include <colorspace_fragment>
-        }`
+    const bondMat = new THREE.MeshPhysicalMaterial({
+      color: 0xaebccb, metalness: 0.1, roughness: 0.25, clearcoat: 0.8, transparent: true
     });
     hPositions.forEach(p => {
       const len = p.length();
       const bond = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.045, 0.045, len, 48, 24, true),
+        new THREE.CylinderGeometry(0.075, 0.075, len, 32),
         bondMat
       );
       bond.position.copy(p.clone().multiplyScalar(0.5));
@@ -1424,8 +1346,8 @@
 
     // Inner core
     const markerCore = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(0.07, 4),
-      new THREE.MeshBasicMaterial({ color: 0xeaf3ff })
+      new THREE.IcosahedronGeometry(0.085, 4),
+      new THREE.MeshStandardMaterial({ color: ATOM.C, roughness: 0.25, emissive: 0x16324c })
     );
     markerGroup.add(markerCore);
 
@@ -1454,33 +1376,25 @@
     const trailLine = new THREE.Line(trailGeo, trailMat);
     scene.add(trailLine);
 
-    // 4 hydrogen dots that orbit the marker (subtle CH4 hint)
-    const markerHs = [];
-    for (let i = 0; i < 4; i++) {
-      const h = new THREE.Mesh(
-        new THREE.IcosahedronGeometry(0.025, 3),
-        new THREE.MeshBasicMaterial({ color: 0xeaf3ff, transparent: true, opacity: 0.9 })
-      );
-      markerGroup.add(h);
-      markerHs.push(h);
-    }
+    // Four hydrogens at tetrahedral positions: the marker is a small CH4.
+    const markerBody = new THREE.Group();
+    markerGroup.add(markerBody);
+    markerBody.add(markerCore);
+    bondDirs.forEach(d => {
+      const h = new THREE.Mesh(new THREE.IcosahedronGeometry(0.05, 3), new THREE.MeshStandardMaterial({ color: ATOM.H, roughness: 0.25, emissive: 0x7fa6c4 }));
+      h.position.copy(d).multiplyScalar(0.125);
+      markerBody.add(h);
+    });
 
     markerGroup.visible = false;
 
     /* ============================================================
-       CHAPTER 1 — Tanker docking at dawn
-       Full scene: ocean plane, tanker hull with Moss-type spheres,
-       bridge tower, harbor with cranes, dawn sun + sky gradient,
-       beacon lights, pier with bollards.
+       SCENES (models in scenes.js)
        ============================================================ */
-    const sceneTanker = new THREE.Group();
-    sceneTanker.visible = false;
-    scene.add(sceneTanker);
-
-    {
+    function dawnSky() {
       // Dawn sky and sea share one sky function, so the water reflects exactly
       // the sky above it. Values are display colors (no tone mapping here).
-      const sunDir = new THREE.Vector3(-42, 7, -272).normalize();
+      const sunDir = new THREE.Vector3(-22, 8, -272).normalize();
       const skyGLSL = `
         uniform vec3 sunDir;
         vec3 skyColor(vec3 d){
@@ -1517,7 +1431,6 @@
         })
       );
       sky.renderOrder = -2;
-      sceneTanker.add(sky);
 
       // Ocean: per-pixel waves, Fresnel sky reflection, sun glitter.
       const oceanMat = new THREE.ShaderMaterial({
@@ -1549,933 +1462,14 @@
       ocean.rotation.x = -Math.PI / 2;
       ocean.position.y = -3.2;
       ocean.renderOrder = -1;
-      sceneTanker.add(ocean);
-
-      // LNG carrier with four Moss-type spherical tanks. Stern (bridge) to
-      // the left, bow to the right; 14 units long, deck at y = 0 in the group.
-      const tanker = new THREE.Group();
-      tanker.position.set(0.5, -1.55, -2);
-      sceneTanker.add(tanker);
-      const paint = (color, roughness = 0.5, metalness = 0.15) =>
-        new THREE.MeshStandardMaterial({ color, roughness, metalness });
-      const outline = new THREE.Shape();
-      outline.moveTo(-6.8, -1.0);
-      outline.quadraticCurveTo(-7.1, 0, -6.8, 1.0);
-      outline.lineTo(-5.6, 1.3); outline.lineTo(4.2, 1.3);
-      outline.quadraticCurveTo(6.4, 1.15, 7.2, 0);
-      outline.quadraticCurveTo(6.4, -1.15, 4.2, -1.3);
-      outline.lineTo(-5.6, -1.3);
-      // Extruded plan, narrowed towards the keel so the bow flares.
-      function hullSlice(y0, y1, mat) {
-        const geo = new THREE.ExtrudeGeometry(outline, { depth: y1 - y0, bevelEnabled: false, steps: 4, curveSegments: 24 });
-        geo.rotateX(-Math.PI / 2);
-        geo.translate(0, y0, 0);
-        const pos = geo.attributes.position;
-        for (let i = 0; i < pos.count; i++) {
-          const k = Math.min(0, pos.getY(i)) / 2.2;            // 0 deck … −1 keel
-          const ends = Math.pow(Math.abs(pos.getX(i)) / 7.2, 3);
-          pos.setX(i, pos.getX(i) * (1 + k * 0.10 * ends));
-          pos.setZ(i, pos.getZ(i) * (1 + k * (0.12 + 0.5 * ends)));
-        }
-        geo.computeVertexNormals();
-        tanker.add(new THREE.Mesh(geo, mat));
-      }
-      hullSlice(-2.2, -1.35, paint(0x8c2f26, 0.7));
-      hullSlice(-1.35, -1.27, paint(0xe8e4da));
-      hullSlice(-1.27, 0, paint(0x1d3f66, 0.42));
-      hullSlice(0, 0.07, paint(0x7a3f33, 0.8));
-      const white = paint(0xeeeae2, 0.38), steel = paint(0xa9b0b5, 0.4, 0.7), dark = paint(0x20262e, 0.5);
-      const addTo = (geo, mat, x, y, z = 0) => {
-        const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); tanker.add(m); return m;
-      };
-      for (let i = 0; i < 4; i++) {
-        const x = -2.75 + i * 2.25;
-        addTo(new THREE.CylinderGeometry(1.04, 1.1, 0.42, 64), white, x, 0.25);
-        addTo(new THREE.SphereGeometry(1.0, 64, 40, 0, Math.PI * 2, 0, Math.PI / 2), white, x, 0.44);
-        addTo(new THREE.TorusGeometry(1.02, 0.03, 10, 72), steel, x, 0.46).rotation.x = Math.PI / 2;
-        addTo(new THREE.CylinderGeometry(0.13, 0.16, 0.2, 24), steel, x, 1.5);
-      }
-      // Pipe run and catwalk over the tank tops
-      for (const z of [-0.1, 0.1]) addTo(new THREE.CylinderGeometry(0.035, 0.035, 7.9, 12), steel, 0.35, 1.64, z).rotation.z = Math.PI / 2;
-      addTo(new THREE.BoxGeometry(8.1, 0.03, 0.34), steel, 0.35, 1.58);
-      for (let i = 0; i < 5; i++) addTo(new THREE.BoxGeometry(0.06, 1.5, 0.3), steel, -3.85 + i * 2.25 - (i === 0 ? 0 : 0.02), 0.82);
-      // Manifold amidships, towards the loading arm
-      for (let i = 0; i < 4; i++) addTo(new THREE.CylinderGeometry(0.06, 0.06, 0.7, 16), steel, 0.1 + i * 0.2, 0.3, 1.0).rotation.x = Math.PI / 2;
-      // Accommodation block with lit windows
-      const winTex = canvasTexture(256, 128, (g, w, h) => {
-        g.fillStyle = "#000"; g.fillRect(0, 0, w, h);
-        for (let row = 0; row < 4; row++) for (let col = 0; col < 12; col++) {
-          g.fillStyle = (row * 7 + col * 5) % 4 ? "#ffd59a" : "#3a3128";
-          g.fillRect(8 + col * 20.5, 12 + row * 30, 11, 12);
-        }
-      });
-      const block = new THREE.MeshStandardMaterial({ color: 0xeeeae2, roughness: 0.45, emissive: 0xffffff, emissiveMap: winTex, emissiveIntensity: 0.9 });
-      addTo(new THREE.BoxGeometry(1.35, 1.7, 2.1), block, -5.3, 0.92);
-      addTo(new THREE.BoxGeometry(1.1, 0.42, 2.7), white, -5.25, 1.98);
-      addTo(new THREE.BoxGeometry(1.12, 0.17, 2.72), new THREE.MeshStandardMaterial({ color: 0x10161d, roughness: 0.12, metalness: 0.6, emissive: 0xffb870, emissiveIntensity: 0.18 }), -5.25, 2.02);
-      addTo(new THREE.BoxGeometry(0.55, 1.15, 0.8), paint(0x1d3f66), -6.25, 1.5);
-      addTo(new THREE.BoxGeometry(0.57, 0.2, 0.82), paint(0xb04a2f), -6.25, 1.8);
-      addTo(new THREE.CylinderGeometry(0.03, 0.05, 1.1, 12), white, -5.1, 2.7);
-      addTo(new THREE.CylinderGeometry(0.03, 0.05, 1.2, 12), white, 6.3, 0.65);
-      for (const z of [-0.5, 0.5]) addTo(new THREE.CylinderGeometry(0.12, 0.12, 0.25, 20), dark, 5.5, 0.18, z).rotation.x = Math.PI / 2;
-      castAll(tanker);
-      const mastLight = glowSprite(0xffe2b0, 0.5, 0.9);
-      mastLight.position.set(-5.1, 3.3, 0);
-      tanker.add(mastLight);
-
-      // Pier on right side
-      const pier = new THREE.Mesh(
-        new THREE.BoxGeometry(8, 0.5, 3),
-        new THREE.MeshStandardMaterial({ color: 0x2a2620, roughness: 0.95 })
-      );
-      pier.position.set(11, -2.1, -2);
-      sceneTanker.add(pier);
-      // Bollards
-      for (let i = 0; i < 4; i++) {
-        const b = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.12, 0.16, 0.5, 36, 4),
-          new THREE.MeshStandardMaterial({ color: 0x14110d, roughness: 0.85 })
-        );
-        b.position.set(8 + i * 1.6, -1.6, -1.2);
-        sceneTanker.add(b);
-      }
-      // Loading arm reaching from pier to tanker manifold
-      const arm = new THREE.Group();
-      const arm1 = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.14, 0.14, 5.5, 36, 4),
-        new THREE.MeshStandardMaterial({ color: 0xaaa8a0, metalness: 0.7, roughness: 0.45 })
-      );
-      arm1.rotation.z = Math.PI / 2;
-      arm1.position.set(7.8, -0.4, -2);
-      sceneTanker.add(arm1);
-      const arm2 = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.13, 0.13, 1.6, 36, 4),
-        new THREE.MeshStandardMaterial({ color: 0xaaa8a0, metalness: 0.7, roughness: 0.45 })
-      );
-      arm2.position.set(11, 0.4, -2);
-      sceneTanker.add(arm2);
-
-      // Far quay under the cranes
-      const quay = new THREE.Mesh(
-        new THREE.BoxGeometry(40, 1.0, 4),
-        new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 1 })
-      );
-      quay.position.set(-4, -2.95, -23);
-      sceneTanker.add(quay);
-      // Harbor cranes (silhouettes far behind)
-      for (let i = 0; i < 3; i++) {
-        const cg = new THREE.Group();
-        const tower = new THREE.Mesh(
-          new THREE.BoxGeometry(0.15, 6, 0.15),
-          new THREE.MeshStandardMaterial({ color: 0x0a0c10, roughness: 1 })
-        );
-        tower.position.y = 1.0;
-        cg.add(tower);
-        const boom = new THREE.Mesh(
-          new THREE.BoxGeometry(4, 0.1, 0.1),
-          new THREE.MeshStandardMaterial({ color: 0x0a0c10, roughness: 1 })
-        );
-        boom.position.set(1.5, 3.8, 0);
-        cg.add(boom);
-        cg.position.set(-15 + i * 8, -2.2, -22);
-        sceneTanker.add(cg);
-      }
-
-      // Beacon flashers
-      const beacons = [];
-      for (let i = 0; i < 3; i++) {
-        const b = new THREE.Mesh(
-          new THREE.SphereGeometry(0.07, 32, 32),
-          new THREE.MeshBasicMaterial({ color: 0xffcc66, transparent: true })
-        );
-        b.position.set(8 + i * 1.6, -1.1, -1.2);
-        sceneTanker.add(b);
-        beacons.push(b);
-      }
-
-      sceneTanker.userData = { ocean, oceanMat, beacons };
+      return { sky, ocean, oceanMat };
     }
-
-    /* ============================================================
-       CHAPTER 2 — Cryogenic tank cross-section
-       Cylindrical tank with insulated outer wall, liquid LNG surface,
-       inner frost ribbons, vapor curls rising slightly off the surface.
-       Camera enters tank interior; tank wall is half-transparent.
-       ============================================================ */
-    const sceneCryo = new THREE.Group();
-    sceneCryo.visible = false;
-    scene.add(sceneCryo);
-
-    {
-      // Outer tank wall (large cylinder, double-sided, dim)
-      const tankR = 6;
-      const tankH = 12;
-      // Welded nickel-steel plates, seen from inside only (the camera sits
-      // just outside the cut-away near wall).
-      const plates = (base, line) => (g, w, h) => {
-        g.fillStyle = base; g.fillRect(0, 0, w, h);
-        for (let i = 0; i < 900; i++) {
-          g.fillStyle = `rgba(${i % 2 ? "255,255,255" : "0,0,0"},${0.015 + Math.random() * 0.03})`;
-          g.fillRect(Math.random() * w, Math.random() * h, 40 + Math.random() * 160, 1);
-        }
-        g.strokeStyle = line; g.lineWidth = 3;
-        g.strokeRect(0, 0, w, h);
-        g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.moveTo(w / 2, 0); g.lineTo(w / 2, h / 2); g.stroke();
-      };
-      const wallMat = new THREE.MeshStandardMaterial({
-        color: 0x8fa6bd, roughness: 0.42, metalness: 0.75, side: THREE.BackSide,
-        map: canvasTexture(512, 512, plates("#a9b4be", "#5d6b78"), { repeat: [14, 4] }),
-        bumpMap: canvasTexture(512, 512, plates("#808080", "#303030"), { repeat: [14, 4], srgb: false }), bumpScale: 1.5
-      });
-      const wall = new THREE.Mesh(
-        new THREE.CylinderGeometry(tankR, tankR, tankH, 144, 6, true),
-        wallMat
-      );
-      sceneCryo.add(wall);
-
-      // Top dome
-      const dome = new THREE.Mesh(
-        new THREE.SphereGeometry(tankR, 144, 72, 0, Math.PI*2, 0, Math.PI/2),
-        wallMat.clone()
-      );
-      dome.position.y = tankH/2;
-      sceneCryo.add(dome);
-
-      // Floor
-      const floor = new THREE.Mesh(
-        new THREE.CircleGeometry(tankR, 192),
-        new THREE.MeshStandardMaterial({ color: 0x080a12, roughness: 1 })
-      );
-      floor.rotation.x = -Math.PI / 2;
-      floor.position.y = -tankH/2 + 0.01;
-      sceneCryo.add(floor);
-
-      // Liquid LNG surface — animated subtle wave shader
-      const liquidMat = new THREE.ShaderMaterial({
-        transparent: true, side: THREE.DoubleSide,
-        uniforms: { time: { value: 0 }, uOpacity: { value: 1 } },
-        vertexShader: `
-          varying vec2 vUv; uniform float time;
-          float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-          float noise(vec2 p){vec2 i=floor(p),f=fract(p);
-            float a=hash(i),b=hash(i+vec2(1,0)),c=hash(i+vec2(0,1)),d=hash(i+vec2(1,1));
-            vec2 u=f*f*(3.0-2.0*f);
-            return mix(a,b,u.x)+(c-a)*u.y*(1.0-u.x)+(d-b)*u.x*u.y;}
-          void main(){
-            vUv=uv;
-            vec3 p=position;
-            p.z += (noise(p.xy*0.6 + time*0.2) - 0.5) * 0.12;
-            gl_Position = projectionMatrix*modelViewMatrix*vec4(p,1.0);
-          }`,
-        fragmentShader: `
-          varying vec2 vUv;
-          uniform float uOpacity, time;
-          float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-          float noise(vec2 p){vec2 i=floor(p),f=fract(p); vec2 u=f*f*(3.0-2.0*f);
-            return mix(mix(hash(i),hash(i+vec2(1,0)),u.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),u.x), u.y);}
-          void main(){
-            vec2 q = (vUv - 0.5) * 12.0;
-            // drifting caustic web over clear, deep-blue LNG
-            float a = abs(noise(q * 1.3 + time * 0.16) - 0.5), b = abs(noise(q * 2.1 - time * 0.12 + 7.0) - 0.5);
-            float web = pow(1.0 - min(1.0, (a + b) * 2.2), 5.0);
-            float edge = smoothstep(4.2, 5.8, length(q));
-            vec3 c = mix(vec3(0.10,0.30,0.48), vec3(0.28,0.55,0.74), vUv.y);
-            c += vec3(0.45,0.75,0.95) * web * 0.55 + vec3(0.5,0.7,0.85) * edge * 0.35;
-            gl_FragColor = vec4(c, 0.9 * uOpacity);
-          }`
-      });
-      const liquid = new THREE.Mesh(
-        new THREE.CircleGeometry(tankR - 0.2, 192),
-        liquidMat
-      );
-      liquid.rotation.x = -Math.PI / 2;
-      liquid.position.y = -tankH/2 + 3.0;
-      sceneCryo.add(liquid);
-
-      // Frost ribbons climbing the inner wall
-      const frostRings = [];
-      for (let i = 0; i < 6; i++) {
-        const r = new THREE.Mesh(
-          new THREE.TorusGeometry(tankR - 0.08, 0.04, 24, 288),
-          new THREE.MeshBasicMaterial({
-            color: 0xb8e0ff, transparent: true, opacity: 0.22,
-            blending: THREE.AdditiveBlending, depthWrite: false
-          })
-        );
-        r.rotation.x = Math.PI / 2;
-        r.position.y = -tankH/2 + 3.2 + i * 1.4;
-        sceneCryo.add(r);
-        frostRings.push(r);
-      }
-
-      // Vapor curls — small drifting points
-      const vaporCount = 700;
-      const vPos = new Float32Array(vaporCount * 3);
-      const vBase = new Float32Array(vaporCount * 3);
-      for (let i = 0; i < vaporCount; i++) {
-        const r = (tankR - 0.5) * Math.sqrt(Math.random());
-        const a = Math.random() * Math.PI * 2;
-        const x = Math.cos(a) * r;
-        const z = Math.sin(a) * r;
-        const y = -tankH/2 + 3.0 + Math.random() * 6.5;
-        vPos[i*3] = vBase[i*3] = x;
-        vPos[i*3+1] = vBase[i*3+1] = y;
-        vPos[i*3+2] = vBase[i*3+2] = z;
-      }
-      const vGeo = new THREE.BufferGeometry();
-      vGeo.setAttribute("position", new THREE.BufferAttribute(vPos, 3));
-      const vapor = new THREE.Points(vGeo, new THREE.PointsMaterial({
-        color: 0xcfe6ff, size: 0.55, transparent: true,
-        opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false
-      }));
-      sceneCryo.add(vapor);
-
-      // Vertical support struts
-      for (let i = 0; i < 8; i++) {
-        const a = ((i + 0.5) / 8) * Math.PI * 2; // none straight ahead of the camera
-        const strut = new THREE.Mesh(
-          new THREE.BoxGeometry(0.12, tankH, 0.12),
-          new THREE.MeshStandardMaterial({ color: 0x2a3040, metalness: 0.5, roughness: 0.6 })
-        );
-        strut.position.set(Math.cos(a) * (tankR - 0.4), 0, Math.sin(a) * (tankR - 0.4));
-        sceneCryo.add(strut);
-      }
-
-      sceneCryo.userData = { liquidMat, frostRings, vapor, vBase, tankR, tankH };
-    }
-
-    /* ============================================================
-       CHAPTER 3 — Regasifier coil tower
-       Vertical stack of helical heat-exchanger coils, steam plumes
-       rising through, temperature gradient (cold blue at bottom →
-       warm purple at top).
-       ============================================================ */
-    const sceneRegas = new THREE.Group();
-    sceneRegas.visible = false;
-    scene.add(sceneRegas);
-
-    {
-      // Coil tower — three concentric helices made from tube geometry
-      const coils = [];
-      function makeHelix(radius, turns, height, color) {
-        const points = [];
-        const segs = 200;
-        for (let i = 0; i <= segs; i++) {
-          const t = i / segs;
-          const angle = t * turns * Math.PI * 2;
-          const y = -height/2 + t * height;
-          points.push(new THREE.Vector3(Math.cos(angle) * radius, y, Math.sin(angle) * radius));
-        }
-        const curve = new THREE.CatmullRomCurve3(points);
-        const geo = new THREE.TubeGeometry(curve, 960, 0.075, 20, false);
-        // Cold at the bottom, warm at the top: tint the steel by height.
-        const pos = geo.attributes.position, col = new Float32Array(pos.count * 3);
-        const cold = new THREE.Color(0x5fb8ff), mid = new THREE.Color(color), warm = new THREE.Color(0xff9a5c), c = new THREE.Color();
-        for (let i = 0; i < pos.count; i++) {
-          const k = pos.getY(i) / height + 0.5;
-          if (k < 0.5) c.lerpColors(cold, mid, k * 2); else c.lerpColors(mid, warm, k * 2 - 1);
-          c.toArray(col, i * 3);
-        }
-        geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
-        const tube = new THREE.Mesh(geo,
-          new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.9, roughness: 0.24, envMapIntensity: 1.3 })
-        );
-        return tube;
-      }
-      const coil1 = makeHelix(1.2, 12, 8, 0x6cc5ff);
-      const coil2 = makeHelix(1.7, 10, 8, 0x8898ff);
-      const coil3 = makeHelix(2.2, 9, 8, 0xb38aff);
-      sceneRegas.add(coil1); sceneRegas.add(coil2); sceneRegas.add(coil3);
-      coils.push(coil1, coil2, coil3);
-
-      // Frame — top + bottom rings + four vertical struts
-      const frameMat = new THREE.MeshStandardMaterial({ color: 0x3a4050, metalness: 0.6, roughness: 0.5 });
-      const topRing = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.06, 24, 96), frameMat);
-      topRing.rotation.x = Math.PI / 2;
-      topRing.position.y = 4.2;
-      sceneRegas.add(topRing);
-      const botRing = topRing.clone();
-      botRing.position.y = -4.2;
-      sceneRegas.add(botRing);
-      for (let i = 0; i < 4; i++) {
-        const a = (i / 4) * Math.PI * 2;
-        const s = new THREE.Mesh(new THREE.BoxGeometry(0.12, 8.6, 0.12), frameMat);
-        s.position.set(Math.cos(a) * 2.6, 0, Math.sin(a) * 2.6);
-        sceneRegas.add(s);
-      }
-
-      // Inlet pipe (cold, bottom) and outlet (warm, top)
-      const inletPipe = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.18, 0.18, 1.6, 48, 4),
-        new THREE.MeshStandardMaterial({ color: 0x6cc5ff, emissive: 0x143a78, emissiveIntensity: 0.5, metalness: 0.6 })
-      );
-      inletPipe.rotation.z = Math.PI / 2;
-      inletPipe.position.set(-3.6, -4.2, 0);
-      sceneRegas.add(inletPipe);
-      const outletPipe = inletPipe.clone();
-      outletPipe.material = outletPipe.material.clone();
-      outletPipe.material.color.setHex(0xff9c5a);
-      outletPipe.material.emissive.setHex(0x4a1a08);
-      outletPipe.position.set(3.6, 4.2, 0);
-      sceneRegas.add(outletPipe);
-
-      // Steam plumes — rising particle columns at four cardinal positions
-      const steamCount = 1200;
-      const stPos = new Float32Array(steamCount * 3);
-      const stBase = new Float32Array(steamCount * 3);
-      const stVel = new Float32Array(steamCount);
-      for (let i = 0; i < steamCount; i++) {
-        const a = Math.random() * Math.PI * 2;
-        const r = 1.0 + Math.random() * 1.8;
-        stPos[i*3] = stBase[i*3] = Math.cos(a) * r;
-        stPos[i*3+1] = stBase[i*3+1] = -4 + Math.random() * 8;
-        stPos[i*3+2] = stBase[i*3+2] = Math.sin(a) * r;
-        stVel[i] = 0.5 + Math.random() * 1.2;
-      }
-      const stGeo = new THREE.BufferGeometry();
-      stGeo.setAttribute("position", new THREE.BufferAttribute(stPos, 3));
-      const steam = new THREE.Points(stGeo, new THREE.PointsMaterial({
-        color: 0xd6e6ff, size: 0.34, transparent: true,
-        opacity: 0.13, blending: THREE.AdditiveBlending, depthWrite: false
-      }));
-      sceneRegas.add(steam);
-
-      // Expansion arrows — radial points at coil mid-height
-      const expansionCount = 100;
-      const ePos = new Float32Array(expansionCount * 3);
-      const eBase = new Float32Array(expansionCount * 3);
-      for (let i = 0; i < expansionCount; i++) {
-        const t = Math.random() * Math.PI * 2;
-        const p = Math.acos(2 * Math.random() - 1);
-        eBase[i*3] = Math.sin(p) * Math.cos(t);
-        eBase[i*3+1] = Math.sin(p) * Math.sin(t);
-        eBase[i*3+2] = Math.cos(p);
-      }
-      const eGeo = new THREE.BufferGeometry();
-      eGeo.setAttribute("position", new THREE.BufferAttribute(ePos, 3));
-      const expansion = new THREE.Points(eGeo, new THREE.PointsMaterial({
-        color: 0xb38aff, size: 0.1, transparent: true,
-        opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false
-      }));
-      sceneRegas.add(expansion);
-
-      castAll(sceneRegas);
-      sceneRegas.userData = { coils, steam, stBase, stVel, expansion, eBase };
-    }
-
-    /* ============================================================
-       CHAPTER 4 — Pipeline interior, traveled through
-       The camera (and marker) flies through a cylindrical pipe
-       interior. Pipe segments with weld bands every few units,
-       distance markers stenciled on the wall.
-       ============================================================ */
-    const scenePipeline = new THREE.Group();
-    scenePipeline.visible = false;
-    scene.add(scenePipeline);
-
-    {
-      // Inside-out pipe wall with shader showing weld bands + distance text
-      const pipeMat = new THREE.ShaderMaterial({
-        side: THREE.BackSide, transparent: true, depthWrite: false,
-        uniforms: { time: { value: 0 }, uOpacity: { value: 1 } },
-        vertexShader: `varying vec2 vUv; varying float vD; void main(){ vUv=uv; vec4 m=modelViewMatrix*vec4(position,1.0); vD=-m.z; gl_Position=projectionMatrix*m; }`,
-        fragmentShader: `
-          varying vec2 vUv; varying float vD;
-          uniform float time, uOpacity;
-          float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-          float noise(vec2 p){vec2 i=floor(p),f=fract(p); vec2 u=f*f*(3.0-2.0*f);
-            return mix(mix(hash(i),hash(i+vec2(1,0)),u.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),u.x), u.y);}
-          void main(){
-            float z = vUv.y * 80.0;
-            // Brushed steel: grain runs around the pipe; weld seam every 3 units
-            float grain = noise(vec2(vUv.x * 40.0, z * 9.0)) * 0.5 + noise(vec2(vUv.x * 160.0, z * 30.0)) * 0.5;
-            float weld = smoothstep(0.10, 0.0, abs(fract(z / 3.0) - 0.5) * 3.0);
-            // Soft key from above, bounce from below
-            float up = cos((vUv.x - 0.25) * 6.2832) * 0.5 + 0.5;
-            vec3 col = vec3(0.075, 0.095, 0.125) * (0.7 + grain * 0.6) + vec3(0.10, 0.14, 0.19) * pow(up, 3.0);
-            col += vec3(0.16, 0.20, 0.25) * weld * (0.5 + 0.5 * up);
-            // Pulse of light travelling with the gas
-            float head = fract(time * 0.16);
-            col += vec3(0.30, 0.55, 0.90) * exp(-pow((vUv.y - head) * 13.0, 2.0)) * (0.35 + grain * 0.35);
-            // Falls away into blue haze
-            col = mix(col, vec3(0.045, 0.085, 0.14), 1.0 - exp(-max(vD, 0.0) * 0.055));
-            gl_FragColor = vec4(col, uOpacity);
-          }`
-      });
-      const pipe = new THREE.Mesh(
-        new THREE.CylinderGeometry(2.6, 2.6, 80, 192, 4, true),
-        pipeMat
-      );
-      pipe.rotation.x = Math.PI / 2;
-      scenePipeline.add(pipe);
-
-      // Joint flanges — torus rings every 6 units along Z
-      const flangeMat = new THREE.MeshStandardMaterial({ color: 0x8fa9c2, metalness: 0.85, roughness: 0.32 });
-      const flanges = [];
-      for (let z = -36; z <= 36; z += 6) {
-        const f = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.13, 24, 128), flangeMat);
-        f.position.z = z; // torus already faces down the pipe
-        scenePipeline.add(f);
-        flanges.push(f);
-      }
-
-      // Streaks (gas flow particles) — drift toward camera
-      const streakCount = 600;
-      const sPos = new Float32Array(streakCount * 3);
-      for (let i = 0; i < streakCount; i++) {
-        const r = 2.2 * Math.sqrt(Math.random());
-        const a = Math.random() * Math.PI * 2;
-        sPos[i*3]   = Math.cos(a) * r;
-        sPos[i*3+1] = Math.sin(a) * r;
-        sPos[i*3+2] = (Math.random() - 0.5) * 80;
-      }
-      const sGeo = new THREE.BufferGeometry();
-      sGeo.setAttribute("position", new THREE.BufferAttribute(sPos, 3));
-      const streaks = new THREE.Points(sGeo, new THREE.PointsMaterial({
-        color: 0x8fd2ff, size: 0.11, transparent: true,
-        opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false
-      }));
-      scenePipeline.add(streaks);
-
-      // Distance markers — small bright dots on the wall every 12 units (5/12 km milestones)
-      const markerMat = new THREE.MeshBasicMaterial({ color: 0xffd28a });
-      const markers = [];
-      for (let z = -36; z <= 36; z += 12) {
-        for (let aIdx = 0; aIdx < 4; aIdx++) {
-          const a = (aIdx / 4) * Math.PI * 2;
-          const m = new THREE.Mesh(new THREE.SphereGeometry(0.05, 24, 24), markerMat);
-          m.position.set(Math.cos(a) * 2.55, Math.sin(a) * 2.55, z);
-          scenePipeline.add(m);
-          markers.push(m);
-        }
-      }
-
-      scenePipeline.userData = { pipeMat, flanges, streaks };
-    }
-
-    /* ============================================================
-       CHAPTER 5 — Apartment kitchen
-       Floor, three walls (one with window grid showing dusk light),
-       counter with stove + pot, hood, gas meter dial, faint cabinets.
-       ============================================================ */
-    const sceneKitchen = new THREE.Group();
-    sceneKitchen.visible = false;
-    scene.add(sceneKitchen);
-
-    {
-      const wallMat = new THREE.MeshStandardMaterial({ color: 0xcdbfa8, roughness: 0.95 });
-      const floorMat = new THREE.MeshStandardMaterial({
-        roughness: 0.55,
-        map: canvasTexture(1024, 1024, (g, w, h) => {
-          const rows = 8, ph = h / rows;
-          for (let y = 0; y < rows; y++) {
-            const shift = (y * 0.37 % 1) * w;
-            for (let k = 0; k < 3; k++) {
-              const x = (k * w / 2 + shift) % w - w / 2, l = 30 + ((y * 5 + k * 3) % 7) * 2.2;
-              g.fillStyle = `hsl(${27 + (y + k) % 3}, 42%, ${l}%)`;
-              g.fillRect(x, y * ph, w / 2, ph);
-              g.fillRect(x + w, y * ph, w / 2, ph);
-              g.fillStyle = "rgba(25,12,4,0.55)"; g.fillRect(x, y * ph, 2, ph); g.fillRect(x + w, y * ph, 2, ph);
-            }
-            for (let i = 0; i < 60; i++) {
-              g.fillStyle = `rgba(40,20,8,${0.03 + Math.random() * 0.07})`;
-              g.fillRect(Math.random() * w, y * ph + Math.random() * ph, 120 + Math.random() * 400, 1 + Math.random() * 1.5);
-            }
-            g.fillStyle = "rgba(25,12,4,0.6)"; g.fillRect(0, y * ph, w, 2);
-          }
-        }, { repeat: [3, 3] })
-      });
-
-      const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), floorMat);
-      floor.rotation.x = -Math.PI / 2;
-      floor.position.y = -2;
-      sceneKitchen.add(floor);
-
-      // Back wall
-      const backWall = new THREE.Mesh(new THREE.PlaneGeometry(14, 8), wallMat);
-      backWall.position.set(0, 2, -6);
-      sceneKitchen.add(backWall);
-
-      // Left wall, closing the room
-      const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(14, 8), wallMat);
-      leftWall.rotation.y = Math.PI / 2;
-      leftWall.position.set(-7, 2, 0);
-      sceneKitchen.add(leftWall);
-
-      // Glazed tile splashback
-      const tiles = (face, joint, vary) => (g, w, h) => {
-        g.fillStyle = joint; g.fillRect(0, 0, w, h);
-        for (let y = 0; y < 4; y++) for (let x = -1; x < 2; x++) {
-          g.fillStyle = vary ? `hsl(160, 12%, ${70 + (y * 3 + x * 5 + 9) % 4 * 2}%)` : face;
-          g.fillRect(x * w / 2 + (y % 2) * w / 4 * 1 + 3, y * h / 4 + 3, w / 2 - 6, h / 4 - 6);
-          if (x === 1) g.fillRect(-w / 2 + (y % 2) * w / 4 + 3 + w * 1.5, y * h / 4 + 3, w / 2 - 6, h / 4 - 6);
-        }
-      };
-      const splash = new THREE.Mesh(new THREE.PlaneGeometry(14, 2.7), new THREE.MeshStandardMaterial({
-        roughness: 0.22,
-        map: canvasTexture(256, 256, tiles("", "#8f8b80", true), { repeat: [14, 2.7] }),
-        bumpMap: canvasTexture(256, 256, tiles("#fff", "#000", false), { repeat: [14, 2.7], srgb: false }), bumpScale: 2
-      }));
-      splash.position.set(0, 0.45, -5.98);
-      sceneKitchen.add(splash);
-
-      // Right wall (with window)
-      const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(12, 8), wallMat);
-      rightWall.rotation.y = -Math.PI / 2;
-      rightWall.position.set(7, 2, 0);
-      sceneKitchen.add(rightWall);
-
-      // Window cutout (warm dusk light)
-      const window1 = new THREE.Mesh(
-        new THREE.PlaneGeometry(4.5, 3),
-        new THREE.ShaderMaterial({
-          uniforms: { time: { value: 0 }, uOpacity: { value: 1 } },
-          vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
-          fragmentShader: `
-            varying vec2 vUv;
-            uniform float uOpacity;
-            void main(){
-              vec3 sky = mix(vec3(0.95,0.65,0.42), vec3(0.85,0.45,0.55), vUv.y);
-              // Mullion grid
-              float g = step(0.02, abs(fract(vUv.x*3.0)-0.5)) * step(0.04, abs(fract(vUv.y*2.0)-0.5));
-              gl_FragColor = vec4(sky * mix(0.7, 1.0, g), uOpacity);
-            }`
-        })
-      );
-      window1.rotation.y = -Math.PI / 2;
-      window1.position.set(6.99, 3, 0);
-      sceneKitchen.add(window1);
-
-      // Counter — long box along back wall
-      const counterMat = new THREE.MeshStandardMaterial({ color: 0x3a4a44, roughness: 0.6 });
-      const stone = new THREE.Mesh(new THREE.BoxGeometry(14, 0.12, 2.55), new THREE.MeshStandardMaterial({
-        roughness: 0.28,
-        map: canvasTexture(512, 512, (g, w, h) => {
-          g.fillStyle = "#4a4743"; g.fillRect(0, 0, w, h);
-          for (let i = 0; i < 2600; i++) {
-            g.fillStyle = ["rgba(210,200,185,.35)", "rgba(20,18,16,.45)", "rgba(130,120,108,.4)"][i % 3];
-            g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 3, 1 + Math.random() * 3);
-          }
-        }, { repeat: [6, 1] })
-      }));
-      stone.position.set(0, -0.98, -4.68);
-      sceneKitchen.add(stone);
-      const counter = new THREE.Mesh(new THREE.BoxGeometry(14, 1.0, 2.2), counterMat);
-      counter.position.set(0, -1.4, -4.5);
-      sceneKitchen.add(counter);
-      // Cabinet doors below the counter and above it, either side of the hood
-      const doorMat = new THREE.MeshStandardMaterial({ color: 0x53685f, roughness: 0.5 });
-      const brass = new THREE.MeshStandardMaterial({ color: 0xc79a55, roughness: 0.3, metalness: 0.9 });
-      function door(w, h, x, y, z, handleY) {
-        const d = new THREE.Mesh(new THREE.BoxGeometry(w - 0.06, h, 0.06), doorMat);
-        d.position.set(x, y, z);
-        const inset = new THREE.Mesh(new THREE.BoxGeometry(w - 0.4, h - 0.34, 0.03), doorMat);
-        inset.position.z = 0.035;
-        const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.34, 12), brass);
-        handle.rotation.z = Math.PI / 2;
-        handle.position.set(0, handleY, 0.1);
-        d.add(inset, handle);
-        sceneKitchen.add(d);
-      }
-      for (const x of [-5.9, -4.5, -3.1, 3.1, 4.5, 5.9]) door(1.4, 0.86, x, -1.48, -3.37, 0.3);
-      for (const side of [-1, 1]) {
-        const upper = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.9, 0.9), counterMat);
-        upper.position.set(side * 4.7, 2.75, -5.54);
-        sceneKitchen.add(upper);
-        for (let i = 0; i < 3; i++) door(1.46, 1.84, side * (3.23 + i * 1.46), 2.75, -5.06, -0.78);
-      }
-
-      // Stove — Kenney "kitchenStove" GLB (CC0). Fitted into the counter
-      // inset so the burner ring sits on its hob.
-      gltfLoader.load("./assets/kitchen-stove.glb", gltf => {
-        const stove = gltf.scene;
-        fitGLB(stove, { targetSize: 3.0, anchor: "top", y: -0.92, z: BURNER_POS.z });
-        paintKenney(stove);
-        castAll(stove);
-        sceneKitchen.add(stove);
-      }, undefined, err => console.warn("[molecule-journey] stove GLB failed", err));
-      // Burner ring (the gas-jet circle)
-      const burnerRing = new THREE.Mesh(
-        new THREE.RingGeometry(0.55, 0.78, 96),
-        new THREE.MeshStandardMaterial({ color: 0x4a525c, metalness: 0.8, roughness: 0.4, side: THREE.DoubleSide })
-      );
-      burnerRing.rotation.x = -Math.PI / 2;
-      burnerRing.position.set(0, -0.89, -4.5);
-      sceneKitchen.add(burnerRing);
-      // Burner cap
-      const burnerCap = new THREE.Mesh(
-        new THREE.CircleGeometry(0.42, 96),
-        new THREE.MeshStandardMaterial({ color: 0x1b2027, metalness: 0.5, roughness: 0.5 })
-      );
-      burnerCap.rotation.x = -Math.PI / 2;
-      burnerCap.position.set(0, -0.88, -4.5);
-      sceneKitchen.add(burnerCap);
-      // 12 jet ports
-      const jets = [];
-      for (let i = 0; i < 12; i++) {
-        const a = (i / 12) * Math.PI * 2;
-        const j = new THREE.Mesh(
-          new THREE.CircleGeometry(0.04, 32),
-          new THREE.MeshBasicMaterial({ color: 0x3a4150 })
-        );
-        j.position.set(Math.cos(a) * 0.65, -0.87, -4.5 + Math.sin(a) * 0.65);
-        j.rotation.x = -Math.PI / 2;
-        sceneKitchen.add(j);
-        jets.push(j);
-      }
-
-      // Pot and stew fade out when the camera dives into the burner (ch. 6).
-      const potParts = [];
-      // Pot — Kenney "pot-stew" GLB (CC0). Sits on the burner cap with
-      // its rim near y = -0.18 so the stew shader still aligns.
-      gltfLoader.load("./assets/pot-stew.glb", gltf => {
-        const pot = gltf.scene;
-        fitGLB(pot, { targetSize: 1.7, anchor: "bottom", y: -0.78, z: BURNER_POS.z });
-        // Palette atlas (assets/Textures/colormap.png): glossy enamel, so the
-        // atlas colors stay visible.
-        paintKenney(pot, { override: { metalness: 0.25, roughness: 0.3, env: 0.8 } });
-        castAll(pot);
-        potParts.push(pot);
-        sceneKitchen.add(pot);
-        stateDirty = true;
-      }, undefined, err => console.warn("[molecule-journey] pot GLB failed", err));
-      // Stew surface
-      const stewMat = new THREE.ShaderMaterial({
-        uniforms: { time: { value: 0 }, uOpacity: { value: 1 } },
-        vertexShader: `varying vec2 vUv; uniform float time;
-          float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-          void main(){
-            vUv=uv;
-            vec3 p=position;
-            p.y += sin(p.x*8.0 + time*1.5)*0.008 + cos(p.z*8.0 - time*1.3)*0.008;
-            gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);
-          }`,
-        fragmentShader: `varying vec2 vUv; uniform float uOpacity;
-          void main(){
-            vec3 c = mix(vec3(0.5,0.2,0.1), vec3(0.7,0.35,0.18), vUv.y);
-            gl_FragColor = vec4(c, uOpacity);
-          }`
-      });
-      const stew = new THREE.Mesh(new THREE.CircleGeometry(0.78, 192), stewMat);
-      stew.rotation.x = -Math.PI / 2;
-      stew.position.set(0, -0.18, -4.5);
-      sceneKitchen.add(stew);
-      potParts.push(stew);
-
-      // Range hood above
-      const hood = new THREE.Mesh(
-        new THREE.BoxGeometry(3.4, 0.7, 2.2),
-        new THREE.MeshStandardMaterial({ color: 0xb9bcbd, roughness: 0.34, metalness: 0.85 })
-      );
-      hood.position.set(0, 1.8, -4.7);
-      sceneKitchen.add(hood);
-      const hoodSlope = new THREE.Mesh(
-        new THREE.BoxGeometry(3.4, 0.7, 1.2),
-        hood.material
-      );
-      hoodSlope.position.set(0, 1.0, -3.6);
-      hoodSlope.rotation.x = 0.5;
-      sceneKitchen.add(hoodSlope);
-
-      // Gas meter on right wall (small dial)
-      const meterBox = new THREE.Mesh(
-        new THREE.BoxGeometry(0.6, 0.7, 0.25),
-        new THREE.MeshStandardMaterial({ color: 0xfff8e8, roughness: 0.4 })
-      );
-      meterBox.position.set(6.4, 1.0, -1);
-      sceneKitchen.add(meterBox);
-      const meterDial = new THREE.Mesh(
-        new THREE.CircleGeometry(0.22, 96),
-        new THREE.MeshBasicMaterial({ color: 0x14110d })
-      );
-      meterDial.position.set(6.27, 1.0, -1);
-      meterDial.rotation.y = -Math.PI/2;
-      sceneKitchen.add(meterDial);
-      const meterNeedle = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.18, 0.018),
-        new THREE.MeshBasicMaterial({ color: 0xff4a2a })
-      );
-      meterNeedle.position.set(6.265, 1.0, -1);
-      meterNeedle.rotation.y = -Math.PI/2;
-      sceneKitchen.add(meterNeedle);
-
-      // Pendant light over the counter (warm point glow)
-      const pendantCord = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.01, 0.01, 1.8, 24, 4),
-        new THREE.MeshBasicMaterial({ color: 0x14110d })
-      );
-      pendantCord.position.set(2.5, 2.5, -4.5);
-      sceneKitchen.add(pendantCord);
-      const pendantBulb = new THREE.Mesh(
-        new THREE.SphereGeometry(0.12, 32, 24),
-        new THREE.MeshBasicMaterial({ color: 0xffe6bd })
-      );
-      pendantBulb.position.set(2.5, 1.5, -4.0);
-      pendantCord.position.z = -4.0;
-      const shade = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.08, 0.38, 0.34, 48, 1, true),
-        new THREE.MeshStandardMaterial({ color: 0xb04a2f, roughness: 0.45, side: THREE.DoubleSide })
-      );
-      shade.position.set(2.5, 1.66, -4.0);
-      const pendantGlow = glowSprite(0xffc27a, 2.2, 0.5);
-      pendantGlow.position.copy(pendantBulb.position);
-      sceneKitchen.add(pendantBulb, shade, pendantGlow);
-
-      // Burner flame (hidden until chapter 6)
-      // One tongue per gas port, in a ring; blue cone with a paler core.
-      const flameMat = new THREE.ShaderMaterial({
-        transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
-        uniforms: { time: { value: 0 }, opacity: { value: 0 } },
-        vertexShader: `varying vec2 vUv; varying float vP;
-          void main(){ vUv=uv; vec4 w=modelMatrix*vec4(position,1.0); vP=modelMatrix[3].x*7.0+modelMatrix[3].z*11.0; gl_Position=projectionMatrix*viewMatrix*w; }`,
-        fragmentShader: `
-          varying vec2 vUv; varying float vP;
-          uniform float time, opacity;
-          void main(){
-            float y = vUv.y / (0.82 + 0.10 * sin(time * 9.0 + vP) + 0.06 * sin(time * 17.0 + vP * 2.3));
-            float w = 0.34 * pow(max(1.0 - y, 0.0), 0.7) * (0.45 + 0.9 * smoothstep(0.0, 0.25, y));
-            float x = abs(vUv.x - 0.5 + 0.03 * y * sin(time * 7.0 + vP));
-            float body = smoothstep(w, w * 0.35, x) * smoothstep(0.0, 0.05, vUv.y);
-            float core = smoothstep(w * 0.6, 0.0, x) * smoothstep(0.55, 0.05, y);
-            vec3 col = mix(vec3(0.08, 0.26, 1.0), vec3(0.25, 0.65, 1.0), y) + vec3(0.45, 0.65, 0.6) * core;
-            gl_FragColor = vec4(col, body * (0.85 - 0.45 * y) * opacity);
-          }`
-      });
-      const flamePlane = new THREE.Group();
-      flamePlane.material = flameMat;
-      for (let i = 0; i < 24; i++) {
-        const a = (i / 24) * Math.PI * 2;
-        for (const turn of [0, Math.PI / 2]) {
-          const f = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.46), flameMat);
-          f.position.set(Math.cos(a) * 0.66, -0.64, -4.5 + Math.sin(a) * 0.66);
-          f.rotation.y = -a + turn;
-          flamePlane.add(f);
-        }
-      }
-      sceneKitchen.add(flamePlane);
-
-      sceneKitchen.traverse(o => {
-        if (!o.isMesh || !o.material.isMeshStandardMaterial) return;
-        o.receiveShadow = true;
-        o.castShadow = o.geometry.type !== "PlaneGeometry";
-      });
-      sceneKitchen.userData = {
-        stewMat, meterNeedle, jets, flamePlane, potParts,
-        burnerCap, burnerRing
-      };
-    }
-
-    /* ============================================================
-       CHAPTER 6 — Combustion (atomic-scale, returns to molecule view)
-       Two O2 dimers approach, molecule integrity drops, products
-       (CO2 + 2 H2O) bloom outward, blue flame envelope.
-       ============================================================ */
-    const sceneCombustion = new THREE.Group();
-    sceneCombustion.visible = false;
-    scene.add(sceneCombustion);
-
-    {
-      // O2 dimers — two pairs of bonded oxygens that fly toward the molecule
-      const o2Group = new THREE.Group();
-      const oxyMat = new THREE.MeshPhysicalMaterial({
-        color: 0xff8a4a, roughness: 0.2, clearcoat: 0.9,
-        emissive: 0x4a1a08, emissiveIntensity: 0.6
-      });
-      const oxyGeo = new THREE.IcosahedronGeometry(0.22, 5);
-      const o2Pairs = [];
-      for (let i = 0; i < 2; i++) {
-        const pair = new THREE.Group();
-        const a = new THREE.Mesh(oxyGeo, oxyMat);
-        a.position.x = -0.25;
-        const b = new THREE.Mesh(oxyGeo, oxyMat);
-        b.position.x = 0.25;
-        const bond = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.04, 0.04, 0.5, 24, 4),
-          new THREE.MeshBasicMaterial({ color: 0xff8a4a, transparent: true, opacity: 0.7 })
-        );
-        bond.rotation.z = Math.PI / 2;
-        pair.add(a); pair.add(b); pair.add(bond);
-        sceneCombustion.add(pair);
-        o2Pairs.push(pair);
-      }
-
-      // Products — CO2 (linear) + 2 H2O
-      const co2 = new THREE.Group();
-      const cMesh = new THREE.Mesh(
-        new THREE.IcosahedronGeometry(0.34, 5),
-        new THREE.MeshPhysicalMaterial({ color: 0x1a2538, roughness: 0.2, clearcoat: 1, emissive: 0x143a78, emissiveIntensity: 0.5 })
-      );
-      co2.add(cMesh);
-      const oGeo = new THREE.IcosahedronGeometry(0.3, 5);
-      const o1 = new THREE.Mesh(oGeo, oxyMat); o1.position.set(0.85, 0, 0);
-      const o2b = new THREE.Mesh(oGeo, oxyMat); o2b.position.set(-0.85, 0, 0);
-      co2.add(o1); co2.add(o2b);
-      const co2BondMat = new THREE.MeshBasicMaterial({ color: 0xff8a4a, transparent: true, opacity: 0.6 });
-      [-0.85, 0.85].forEach(x => {
-        for (const off of [-0.06, 0.06]) {
-          const bg = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.018, 0.018, 0.85, 24, 4),
-            co2BondMat
-          );
-          bg.position.set(x / 2, off, 0);
-          bg.rotation.z = Math.PI / 2;
-          co2.add(bg);
-        }
-      });
-      co2.scale.setScalar(0);
-      sceneCombustion.add(co2);
-
-      const waters = [];
-      for (let w = 0; w < 2; w++) {
-        const water = new THREE.Group();
-        const oxy = new THREE.Mesh(
-          new THREE.IcosahedronGeometry(0.3, 5),
-          new THREE.MeshPhysicalMaterial({ color: 0x4a8aff, roughness: 0.15, clearcoat: 1, emissive: 0x102844, emissiveIntensity: 0.6 })
-        );
-        water.add(oxy);
-        [
-          new THREE.Vector3(0.6, 0.42, 0),
-          new THREE.Vector3(-0.6, 0.42, 0)
-        ].forEach(p => {
-          const h = new THREE.Mesh(
-            new THREE.IcosahedronGeometry(0.16, 4),
-            new THREE.MeshPhysicalMaterial({ color: 0xeaf3ff, clearcoat: 0.8, emissive: 0x223244, emissiveIntensity: 0.45 })
-          );
-          h.position.copy(p);
-          water.add(h);
-          const bond = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.022, 0.022, p.length(), 24, 4),
-            new THREE.MeshBasicMaterial({ color: 0x6cc5ff, transparent: true, opacity: 0.55 })
-          );
-          bond.position.copy(p.clone().multiplyScalar(0.5));
-          bond.lookAt(p);
-          bond.rotateX(Math.PI / 2);
-          water.add(bond);
-        });
-        water.scale.setScalar(0);
-        sceneCombustion.add(water);
-        waters.push(water);
-      }
-
-      // Shockwave ring
-      const shock = new THREE.Mesh(
-        new THREE.RingGeometry(0.84, 0.87, 256),
-        new THREE.MeshBasicMaterial({
-          color: 0xa8d8ff, transparent: true, opacity: 0,
-          side: THREE.DoubleSide, blending: THREE.AdditiveBlending
-        })
-      );
-      sceneCombustion.add(shock);
-
-      // Glowing core
-      const core = new THREE.Group();
-      const coreGlow = glowSprite(0x4ea1ff, 4.2, 0);
-      core.add(coreGlow);
-      core.material = coreGlow.material;
-      sceneCombustion.add(core);
-
-      sceneCombustion.userData = { o2Pairs, co2, waters, shock, core };
-    }
+    const T = { canvasTexture, glowSprite };
+    const built = {
+      tanker: buildTanker(T, dawnSky()), cryo: buildCryo(T), regas: buildRegas(T),
+      pipeline: buildPipeline(T), kitchen: buildKitchen(T), combustion: buildCombustion(T, REACTION_POS)
+    };
+    for (const k in built) { built[k].group.visible = false; scene.add(built[k].group); }
 
     /* ============================================================
        Stars / atmosphere (always present, dimmed in lit chapters)
@@ -2502,107 +1496,59 @@
     stars.material.size = 2.2;
 
     /* ============================================================
-       PER-CHAPTER STATE
-       Each chapter declares:
-         - background color, fog density, lighting tint
-         - key: key-light direction, keyI its intensity, env: strength of the
-           environment reflections, glow: [color, intensity, position]
-         - which scene group is visible (others fade)
-         - camera position + lookAt
-         - marker path (start, end Vector3) — marker is animated
-           continuously along the path with t = chapter sub-progress
-         - hero molecule visibility (1 in chapter 0, 0 elsewhere except outro)
-         - product bloom (chapter 6) — 0..1 blends molecule → products
+       PER-CHAPTER STATE: background, light, camera and scene for each section.
+       key/keyI: key-light direction and strength, env: reflection strength,
+       glow: [color, intensity, position] of the roaming point light.
        ============================================================ */
     const v = (x, y, z) => new THREE.Vector3(x, y, z);
 
+    // side: which half of the screen the scene sits in on wide screens
+    // (-1 left, 1 right, 0 centre), opposite the text panel. far: extra camera
+    // distance factor on portrait phones.
     const states = [
-      { // 0 — Hero. Molecule center, no scenes.
-        bg: 0x050608, fog: 0.04, ambient: 0.35,
-        keyColor: 0x88aaff, rimColor: 0x6cc5ff, rimI: 1.4,
+      { // 0 — Hero. Molecule centred, no scene.
+        bg: 0x050608, fog: 0.04, ambient: 0.35, keyColor: 0xbfd2ff, rimColor: 0x6cc5ff, rimI: 1.4,
+        key: v(4,6,6), keyI: 1.5, env: 1, glow: [0x6cc5ff, 0, v(0, 0, 0)],
+        cam: v(0, 0, 7), look: v(0, 0, 0), side: 0, far: 1, scene: null, heroVis: 1, starsOpacity: 0.4
+      },
+      { // 1 — LNG carrier at the jetty, dawn.
+        bg: 0x1a1018, fog: 0.004, ambient: 0.55, keyColor: 0xffb98a, rimColor: 0xff7a4a, rimI: 1.2,
+        key: v(-7,5,6), keyI: 3.0, env: 0.45, glow: [0xffc070, 12, v(1, 2.5, -5)],
+        cam: v(-5.5, 3.4, 15.5), look: v(0.6, -0.5, -3), side: -1, far: 1.95, scene: "tanker", heroVis: 0, starsOpacity: 0
+      },
+      { // 2 — Storage tank, cut open.
+        bg: 0x0c141f, fog: 0.011, ambient: 0.4, keyColor: 0xdcebff, rimColor: 0x6cc5ff, rimI: 1.2,
+        key: v(4,8,9), keyI: 2.3, env: 0.55, glow: [0x9fd8ff, 26, v(0, 1.2, 3.5)],
+        cam: v(3.2, 5.6, 21.8), look: v(0, 0.2, 0), side: 1, far: 1.6, scene: "cryo", heroVis: 0, starsOpacity: 0.25
+      },
+      { // 3 — Open rack vaporizer.
+        bg: 0x1d2a34, fog: 0.018, ambient: 0.5, keyColor: 0xfff1dc, rimColor: 0x8fd6ff, rimI: 1.4,
+        key: v(5,8,9), keyI: 2.9, env: 0.7, glow: [0x9fe0ff, 16, v(-2, -2.2, 4)],
+        cam: v(5.2, 2.3, 11.8), look: v(0.3, -0.5, 0), side: -1, far: 1.6, scene: "regas", heroVis: 0, starsOpacity: 0
+      },
+      { // 4 — Transmission main under the street, in section.
+        bg: 0x141826, fog: 0.010, ambient: 0.55, keyColor: 0xffe6c8, rimColor: 0x6cc5ff, rimI: 1.0,
+        key: v(-4,7,10), keyI: 2.2, env: 0.5, glow: [0x6fc8ff, 7, v(0, -0.6, 1.6)],
+        cam: v(-0.6, 2.2, 11.5), look: v(0, 1.25, 0), side: 1, far: 1.3, scene: "pipeline", heroVis: 0, starsOpacity: 0
+      },
+      { // 5 — The kitchen.
+        bg: 0x18120a, fog: 0.008, ambient: 0.5, keyColor: 0xffe2b8, rimColor: 0xff9c5a, rimI: 1.0,
+        key: v(3,6,9), keyI: 1.7, env: 0.4, glow: [0xffbf80, 20, v(-2.5, 2.3, -2.9)],
+        cam: v(1.6, 1.9, 5.2), look: v(1.0, 0.4, -5), side: -1, far: 1.3, scene: "kitchen", heroVis: 0, starsOpacity: 0
+      },
+      { // 6 — Burner close-up and the reaction.
+        bg: 0x05080f, fog: 0.02, ambient: 0.1, keyColor: 0x9cc8ff, rimColor: 0x4ea1ff, rimI: 1.6,
+        key: v(3,6,8), keyI: 0.45, env: 0.16, glow: [0x3f8cff, 9, v(0, -0.1, -3.4)],
+        cam: v(0.3, 1.0, 0.9), look: v(0, 0.15, -4.3), side: 1, far: 1.55, scene: "combustion", heroVis: 0, starsOpacity: 0
+      },
+      { // 7 — Outro: stars only.
+        bg: 0x050608, fog: 0.04, ambient: 0.4, keyColor: 0xbfd2ff, rimColor: 0x6cc5ff, rimI: 1.3,
         key: v(4,6,6), keyI: 1.4, env: 1, glow: [0x6cc5ff, 0, v(0, 0, 0)],
-        cam: v(0, 0, 7), look: v(0, 0, 0),
-        scenes: { tanker:0, cryo:0, regas:0, pipeline:0, kitchen:0, combustion:0 },
-        heroVis: 1,
-        markerStart: v(0, 0, 0), markerEnd: v(0, 0, 0),
-        products: 0, starsOpacity: 0.4
-      },
-      { // 1 — Tanker dawn.
-        bg: 0x1a1018, fog: 0.004, ambient: 0.55,
-        keyColor: 0xffae7a, rimColor: 0xff7a4a, rimI: 1.8,
-        key: v(-7,4,5), keyI: 3.2, env: 0.45, glow: [0xffb060, 0, v(-4, 0, 2)],
-        cam: v(-4, 3.2, 22), look: v(2, -0.4, -2),
-        scenes: { tanker:1, cryo:0, regas:0, pipeline:0, kitchen:0, combustion:0 },
-        heroVis: 0,
-        // Marker: rises out of the aft tank, follows the loading arm to the pier
-        markerStart: v(-2.2, 0.4, -2), markerEnd: v(11, 0.4, -2),
-        products: 0, starsOpacity: 0.0
-      },
-      { // 2 — Cryo tank interior.
-        bg: 0x070b14, fog: 0.02, ambient: 0.2,
-        keyColor: 0xa8d8ff, rimColor: 0x6cc5ff, rimI: 1.2,
-        key: v(3,8,3), keyI: 0.5, env: 0.55, glow: [0x7cc8ff, 26, v(0, -1.6, 0)],
-        cam: v(0, 0.4, 8.0), look: v(0, 0, 0),
-        scenes: { tanker:0, cryo:1, regas:0, pipeline:0, kitchen:0, combustion:0 },
-        heroVis: 0,
-        // Marker drifts from liquid surface upward into vapor space
-        markerStart: v(0, -3, 0), markerEnd: v(0, 4, 0),
-        products: 0, starsOpacity: 0.05
-      },
-      { // 3 — Regasifier.
-        bg: 0x14101e, fog: 0.04, ambient: 0.25,
-        keyColor: 0xb38aff, rimColor: 0x6cc5ff, rimI: 1.6,
-        key: v(5,5,7), keyI: 2.0, env: 0.9, glow: [0xffa066, 14, v(1.5, 4.5, 2.5)],
-        cam: v(5, 1, 8), look: v(0, 0, 0),
-        scenes: { tanker:0, cryo:0, regas:1, pipeline:0, kitchen:0, combustion:0 },
-        heroVis: 0,
-        // Marker spirals up from inlet (-3.6, -4.2) to outlet (3.6, 4.2)
-        markerStart: v(-3.6, -4.2, 0), markerEnd: v(3.6, 4.2, 0),
-        products: 0, starsOpacity: 0.05
-      },
-      { // 4 — Pipeline interior, traveled through.
-        bg: 0x040608, fog: 0.06, ambient: 0.3,
-        keyColor: 0x6cc5ff, rimColor: 0x4ea1ff, rimI: 1.7,
-        key: v(1,6,4), keyI: 1.2, env: 0.5, glow: [0x8fd0ff, 10, v(0, 0, -6)],
-        cam: v(0, 0, 4), look: v(0, 0, -10),
-        scenes: { tanker:0, cryo:0, regas:0, pipeline:1, kitchen:0, combustion:0 },
-        heroVis: 0,
-        // Marker travels Z+ → Z- (from far ahead to behind camera)
-        markerStart: v(0, 0, -36), markerEnd: v(0, 0, 36),
-        products: 0, starsOpacity: 0.0
-      },
-      { // 5 — Kitchen approach.
-        bg: 0x18120a, fog: 0.012, ambient: 0.3,
-        keyColor: 0xffd28a, rimColor: 0xff9c5a, rimI: 1.4,
-        key: v(6,5,6), keyI: 1.5, env: 0.3, glow: [0xffb871, 13, v(2.3, 1.2, -3.4)],
-        cam: v(2.5, 1.0, 4.5), look: v(0, -0.6, -4),
-        scenes: { tanker:0, cryo:0, regas:0, pipeline:0, kitchen:1, combustion:0 },
-        heroVis: 0,
-        // Marker: comes through gas meter on right wall, into burner cap
-        markerStart: v(6.2, 1.0, -1), markerEnd: v(0, -0.78, -4.5),
-        products: 0, starsOpacity: 0.0
-      },
-      { // 6 — Combustion. Camera dives into burner; molecule reforms briefly then dissolves into products.
-        bg: 0x05080f, fog: 0.03, ambient: 0.14,
-        keyColor: 0x6cc5ff, rimColor: 0x4ea1ff, rimI: 2.4,
-        key: v(3,6,6), keyI: 0.45, env: 0.16, glow: [0x3f8cff, 11, v(0, -0.2, -3.9)],
-        cam: v(0, -0.1, 1.6), look: v(0, -0.4, -4.5),
-        scenes: { tanker:0, cryo:0, regas:0, pipeline:0, kitchen:1, combustion:1 },
-        heroVis: 1, // molecule re-appears here at small scale (handled below)
-        markerStart: BURNER_POS.clone(), markerEnd: BURNER_POS.clone(),
-        products: 1, starsOpacity: 0.0
-      },
-      { // 7 — Outro
-        bg: 0x050608, fog: 0.04, ambient: 0.4,
-        keyColor: 0x88aaff, rimColor: 0x6cc5ff, rimI: 1.3,
-        key: v(4,6,6), keyI: 1.4, env: 1, glow: [0x6cc5ff, 0, v(0, 0, 0)],
-        cam: v(0, 0, 9), look: v(0, 0, 0),
-        scenes: { tanker:0, cryo:0, regas:0, pipeline:0, kitchen:0, combustion:0.4 },
-        heroVis: 0,
-        markerStart: v(0, 0, 0), markerEnd: v(0, 0, 0),
-        products: 0.6, starsOpacity: 0.5
+        cam: v(0, 0, 9), look: v(0, 0, 0), side: 0, far: 1, scene: null, heroVis: 0, starsOpacity: 0.5
       }
     ];
+    // How visible a scene is in state i. The kitchen stays on behind the reaction.
+    const sceneAt = (key, i) => +(states[i].scene === key || (key === "kitchen" && i === 6));
 
     const chapterLabels = [
       "00 · Origin",
@@ -2620,7 +1566,6 @@
        ============================================================ */
     const _v3 = new THREE.Vector3();
     const _vL = new THREE.Vector3();
-    const _vM = new THREE.Vector3();
     const _c1 = new THREE.Color();
     const _c2 = new THREE.Color();
     const _ce = new THREE.Color();
@@ -2629,11 +1574,12 @@
     const _heroDir = new THREE.Vector3();
     const _heroPerp = new THREE.Vector3();
     const _heroOff = new THREE.Vector3();
-    // Scene groups keyed the same way as states[n].scenes.
-    const sceneGroups = {
-      tanker: sceneTanker, cryo: sceneCryo, regas: sceneRegas,
-      pipeline: scenePipeline, kitchen: sceneKitchen, combustion: sceneCombustion
-    };
+    // Each scene's route, sampled evenly along its length.
+    const routes = Object.fromEntries(Object.entries(built).filter(([, b]) => b.path).map(([k, b]) => {
+      const c = new THREE.CurvePath();
+      for (let i = 1; i < b.path.length; i++) c.add(new THREE.LineCurve3(b.path[i - 1], b.path[i]));
+      return [k, c];
+    }));
 
     function lerp(a, b, t) { return a + (b - a) * t; }
     function lerpColor(out, a, b, t) {
@@ -2649,9 +1595,7 @@
     // when something that feeds it changed (scroll, resize, asset arrival,
     // context restore) or while the smoothing is still converging.
     let stateDirty = true;
-    // Un-bobbed camera height from the last applyState (tick's tanker bob is
-    // applied relative to this so skipping applyState can't accumulate drift).
-    let camBaseY = 0;
+    let combustionOp = 0;
 
     // Vibration mode picked per chapter — drives hydrogen displacement and
     // the lower-left ν(C–H) caption. Real frequencies, slowed ×10¹¹.
@@ -2718,9 +1662,16 @@
     function applyState(p) {
       const idx = Math.floor(p);
       const next = Math.min(idx + 1, states.length - 1);
-      const t = p - idx;
+      // Hold each scene while its text is being read; move on in between.
+      const raw = THREE.MathUtils.smoothstep(p - idx, 0.22, 0.78);
       const a = states[idx];
       const b = states[next];
+      // Between different places: dip to dark and cut, with a slight camera
+      // push. The kitchen and the burner are one place, so they blend.
+      const cut = a.scene !== b.scene && !(a.scene === "kitchen" && b.scene === "combustion");
+      const t = cut ? (raw < 0.5 ? 0 : 1) : raw;
+      const tCam = cut ? (raw < 0.5 ? raw * 0.16 : 1 - (1 - raw) * 0.16) : raw;
+      renderer.domElement.style.opacity = cut ? THREE.MathUtils.smoothstep(Math.abs(raw * 2 - 1), 0.02, 0.75) : 1;
 
       // Background + fog
       lerpColor(_ce, a.bg, b.bg, t);
@@ -2740,69 +1691,48 @@
       glowLight.intensity = lerp(a.glow[1], b.glow[1], t);
       glowLight.position.copy(a.glow[2]).lerp(b.glow[2], t);
       const env = lerp(a.env, b.env, t);
-      const potFade = 1 - Math.max(0, Math.min(1, (p - 5.35) * 2.6));
-      for (const part of sceneKitchen.userData.potParts) {
-        part.visible = potFade > 0.01;
-        part.traverse(o => { if (o.isMesh) o.material._fade = potFade; });
-      }
+      const potFade = 1 - THREE.MathUtils.smoothstep(p, 5.3, 5.6);
+      built.kitchen.pot.visible = potFade > 0.01;
+      built.kitchen.pot.traverse(o => { if (o.isMesh) o.material._fade = potFade; });
+      for (const st of built.kitchen.steam) st.userData.fade = potFade * lerp(sceneAt("kitchen", idx), sceneAt("kitchen", next), t);
 
       // Camera
-      _v3.copy(a.cam).lerp(b.cam, t);
+      const phone = camera.aspect < 0.75;
+      _v3.copy(a.cam).lerp(b.cam, tCam);
+      _vL.copy(a.look).lerp(b.look, tCam);
+      if (phone) _v3.sub(_vL).multiplyScalar(lerp(a.far, b.far, t)).add(_vL);
       camera.position.copy(_v3);
-      camBaseY = _v3.y;
-      _vL.copy(a.look).lerp(b.look, t);
       camera.lookAt(_vL);
+      // Slide the picture away from the text panel: sideways on wide screens,
+      // upwards on phones (where the panel sits at the bottom).
+      const W = window.innerWidth, H = window.innerHeight, side = lerp(a.side, b.side, t);
+      const wide = Math.max(0, Math.min(1, (camera.aspect - 0.9) / 0.5));
+      camera.setViewOffset(W, H, -side * W * 0.19 * wide, phone ? H * 0.27 * lerp(Math.abs(a.side), Math.abs(b.side), t) : 0, W, H);
 
       // Hero molecule visibility (full-scale only in chapter 0; small reform in chapter 6)
       const heroVis = lerp(a.heroVis, b.heroVis, t);
       heroMolecule.visible = heroVis > 0.001;
 
-      // Vibration mode + caption — pick by current chapter (idx).
-      // ch0 hero: symmetric stretch (the textbook "breathing" mode).
-      // ch3 regas: asymmetric stretch as the molecule warms re-entering gas.
-      // ch4 pipeline: bending mode while flowing through the artery.
-      // ch6 combustion: symmetric again, just before the bonds break.
-      // Other chapters: caption hidden, but molecule (in marker form)
-      // still pulses subtly.
-      let modeNow = "symmetric";
-      if (idx === 0) modeNow = "symmetric";
-      else if (idx === 3) modeNow = "asymmetric";
-      else if (idx === 4) modeNow = "bend";
-      else if (idx === 6) modeNow = "symmetric";
-      // Show the caption only when hero molecule is rendered (ch0 + ch6).
-      const showCap = heroVis > 0.4;
-      setVibMode(showCap ? modeNow : "off");
-      // Hero scale: full in ch0, small in ch6
-      let heroScale = 1.0;
-      if (idx >= 6) heroScale = 0.55;
-      else if (idx === 0) heroScale = lerp(1.0, 0.5, t); // shrink as we leave hero
-      else heroScale = 0.5;
-      heroMolecule.scale.setScalar(heroScale);
+      // The caption names the vibration on show (tick cycles through the modes).
+      if (heroVis <= 0.4) setVibMode("off"); else if (heroVibMode === "off") setVibMode("symmetric");
+      heroMolecule.scale.setScalar(idx === 0 ? lerp(0.8, 0.5, raw) : 0.5);
 
       const heroOpacity = heroVis;
       // Apply opacity to all hero materials (carbonMat/hMat are transparent
       // from construction so this takes effect without a recompile)
       carbonMat.opacity = heroOpacity;
       hMat.opacity = heroOpacity;
-      orbitals.forEach(o => o.material.opacity = heroOpacity * 0.55);
+      shellMat.uniforms.intensity.value = heroOpacity;
       cloudMat.opacity = heroOpacity * 0.75;
-      heroGlowMat.uniforms.intensity.value = heroOpacity * 0.55;
-      bondMat.uniforms.intensity.value = heroOpacity * 0.85;
+      bondMat.opacity = heroOpacity;
 
-      // For chapter 6, hero re-forms at burner location. Before that it sits
-      // at the origin — lifted on portrait phones, where the fixed vertical
-      // FOV makes it fill the width and the hero copy (pushed to the lower
-      // half on ≤720px) would otherwise overlap its lower hydrogens.
-      if (idx >= 5) {
-        heroMolecule.position.copy(BURNER_POS);
-      } else {
-        heroMolecule.position.set(0, camera.aspect < 0.75 ? 1.15 : 0, 0);
-      }
+      // Lifted: the hero copy takes the lower half.
+      heroMolecule.position.set(0, phone ? 1.15 : 1.5, 0);
 
       // Scene visibilities (fade via opacity helper)
       const sm = (key) => {
-        const g = sceneGroups[key];
-        const groupOp = lerp(a.scenes[key], b.scenes[key], t);
+        const g = built[key].group;
+        const groupOp = lerp(sceneAt(key, idx), sceneAt(key, next), t);
         g.visible = groupOp > 0.005;
         // Set opacity on traverse for materials that support it
         if (g.visible) {
@@ -2815,7 +1745,7 @@
             }
             if (child.isSprite) {
               const m = child.material;
-              if (m === sceneCombustion.userData.core.material) return; // driven by `products`
+              if (child === built.combustion.flash || built.kitchen.steam.includes(child)) return; // driven per frame
               if (m._origOpacity === undefined) m._origOpacity = m.opacity;
               m.opacity = m._origOpacity * op;
             }
@@ -2854,47 +1784,21 @@
           });
         }
       };
-      sm("tanker"); sm("cryo"); sm("regas"); sm("pipeline"); sm("kitchen"); sm("combustion");
+      for (const key in built) sm(key);
 
-      // Marker — interpolate between markerStart of current chapter and markerEnd of current chapter,
-      // using sub-progress t. This makes the marker travel through each scene as you scroll.
-      // Marker is hidden in chapter 0 and chapter 6 (where the molecule reforms).
-      const markerActive = idx >= 1 && idx <= 5;
-      markerGroup.visible = markerActive;
-      if (markerActive) {
-        // Use the *current* chapter's path; sub-progress is t (0..1 within this chapter)
-        const eased = easeInOut(Math.min(1, t * 1.05));
-        _vM.copy(a.markerStart).lerp(a.markerEnd, eased);
-        markerGroup.position.copy(_vM);
-        // Marker color/halo tint blends with chapter palette
-        lerpColor(_ce, a.rimColor, b.rimColor, t);
-        markerHaloMat.uniforms.glowColor.value.copy(_ce);
+      // Marker: follows the current scene's route from entry to exit.
+      const near = Math.round(p), route = routes[states[near].scene];
+      markerGroup.visible = !!route;
+      if (route) {
+        const u = THREE.MathUtils.clamp((p - near + 0.42) / 0.84, 0, 1);
+        markerGroup.position.copy(route.getPointAt(u));
+        markerGroup.scale.setScalar(near === 1 || near === 4 ? 1.0 : 1.25);
       }
 
       // Stars
       stars.material.opacity = lerp(a.starsOpacity, b.starsOpacity, t);
 
-      // Combustion product bloom — drives co2/water scale + shock + core
-      const products = lerp(a.products, b.products, t);
-      {
-        const u = sceneCombustion.userData;
-        u.co2.scale.setScalar(products * 1.2);
-        u.waters.forEach(w => w.scale.setScalar(products * 1.0));
-        u.shock.material.opacity = Math.sin(Math.min(1, products) * Math.PI) * 0.5;
-        u.shock.scale.setScalar(0.5 + products * 3);
-        u.core.material.opacity = products * 0.5;
-        // Hero hydrogens fly out as products bloom (chapter 6). Reuse a scratch
-        // vector instead of basePos.clone() to keep the loop allocation-free.
-        if (idx >= 5) {
-          const fly = products * 1.6;
-          hydrogens.forEach((h) => {
-            _heroDir.copy(h.basePos).normalize();
-            h.group.position.copy(h.basePos).addScaledVector(_heroDir, fly);
-          });
-        } else {
-          hydrogens.forEach(h => h.group.position.copy(h.basePos));
-        }
-      }
+      combustionOp = lerp(sceneAt("combustion", idx), sceneAt("combustion", next), t);
 
       // Topbar
       const fillPct = (p / (states.length - 1)) * 100;
@@ -2953,14 +1857,14 @@
         // ── Real C–H vibration, slowed ×10¹¹ ──
         // ν(C–H) ≈ 3000 cm⁻¹ ≈ 9.0×10¹³ Hz. Slowed by 10¹¹ → ~0.9 Hz visible
         // pulse. The bending mode (~1300 cm⁻¹) slows to ~0.39 Hz.
-        // Mode is picked by chapter (set via heroVibMode).
+        // The three modes take turns, eight seconds each.
+        if (heroVibMode !== "off") setVibMode(["symmetric", "asymmetric", "bend"][Math.floor(elapsed / 8) % 3]);
         const omegaStretch = 2 * Math.PI * 0.90; // rad/s, symmetric/asym stretch
         const omegaBend    = 2 * Math.PI * 0.39; // rad/s, bend
         const ampStretch = 0.055; // ~5.5% radial stretch
         const ampBend    = 0.045; // small angular nudge
         hydrogens.forEach((h, i) => {
-          // basePos modulation only when not in chapter-6 explosion
-          if (smoothProgress < 5.5) {
+          {
             _heroDir.copy(h.basePos).normalize();
             _heroOff.set(0, 0, 0);
             let stretch = 1.0;
@@ -2985,10 +1889,6 @@
           h.mesh.rotation.x = Math.sin(elapsed * 1.7 + i) * 0.5;
           h.mesh.rotation.y = Math.cos(elapsed * 1.4 + i) * 0.5;
         });
-        orbitals.forEach((o, i) => {
-          o.rotation.x += dt * (0.4 + i * 0.15) * (i % 2 === 0 ? 1 : -1);
-          o.rotation.y += dt * (0.3 + i * 0.1);
-        });
         const cArr = cloudGeo.attributes.position.array;
         for (let i = 0; i < cloudCount; i++) {
           const jitter = 0.04 * Math.sin(elapsed * 2.0 + i * 0.7);
@@ -2998,17 +1898,12 @@
           cArr[i*3+2] = cloudBase[i*3+2] * breath;
         }
         cloudGeo.attributes.position.needsUpdate = true;
-        bondMat.uniforms.time.value = elapsed;
+        shellMat.uniforms.time.value = elapsed;
       }
 
       /* Marker idle (always advance) */
       markerHaloMat.uniforms.intensity.value = 1.4 + Math.sin(elapsed * 3) * 0.4;
-      // 4 hydrogens orbit
-      markerHs.forEach((h, i) => {
-        const a = elapsed * 2.0 + i * Math.PI / 2;
-        const r = 0.12 + Math.sin(elapsed * 4 + i) * 0.02;
-        h.position.set(Math.cos(a) * r, Math.sin(a*0.9 + i) * r * 0.6, Math.sin(a) * r);
-      });
+      markerBody.rotation.set(elapsed * 0.9, elapsed * 1.3, 0);
       // Trail — ring buffer of pre-allocated Vector3s, no per-frame allocation.
       if (markerGroup.visible) {
         trailHistory[trailHead].copy(markerGroup.position);
@@ -3033,129 +1928,13 @@
         trailHead = 0;
       }
 
-      /* Tanker scene motion */
-      if (sceneTanker.visible) {
-        const u = sceneTanker.userData;
-        u.oceanMat.uniforms.time.value = elapsed;
-        u.beacons.forEach((b, i) => {
-          b.material.opacity = 0.5 + 0.5 * Math.sin(elapsed * 2.5 + i * 1.2);
-        });
-        // gentle camera bob (relative to the applyState height, not cumulative)
-        camera.position.y = camBaseY + Math.sin(elapsed * 0.4) * 0.0015;
-      }
-
-      /* Cryo scene motion */
-      if (sceneCryo.visible) {
-        const u = sceneCryo.userData;
-        u.liquidMat.uniforms.time.value = elapsed;
-        u.frostRings.forEach((r, i) => {
-          r.rotation.z += dt * 0.05 * (i % 2 === 0 ? 1 : -1);
-        });
-        // Vapor drift — slow upward + slight swirl
-        const vArr = u.vapor.geometry.attributes.position.array;
-        for (let i = 0; i < vArr.length / 3; i++) {
-          vArr[i*3+1] += dt * 0.4;
-          if (vArr[i*3+1] > u.tankH/2 - 1) vArr[i*3+1] = -u.tankH/2 + 3.0;
-          // tiny swirl around Y axis
-          const x = vArr[i*3], z = vArr[i*3+2];
-          const swirl = dt * 0.15;
-          vArr[i*3]   = x * Math.cos(swirl) - z * Math.sin(swirl);
-          vArr[i*3+2] = x * Math.sin(swirl) + z * Math.cos(swirl);
-        }
-        u.vapor.geometry.attributes.position.needsUpdate = true;
-      }
-
-      /* Regas scene motion */
-      if (sceneRegas.visible) {
-        const u = sceneRegas.userData;
-        u.coils.forEach((c, i) => { c.rotation.y += dt * (0.05 + i * 0.03); });
-        // Steam particles rise; reset when over top
-        const stArr = u.steam.geometry.attributes.position.array;
-        for (let i = 0; i < stArr.length / 3; i++) {
-          stArr[i*3+1] += dt * (0.6 + (i % 3) * 0.2);
-          if (stArr[i*3+1] > 4.5) {
-            stArr[i*3+1] = -4.5;
-          }
-        }
-        u.steam.geometry.attributes.position.needsUpdate = true;
-        // Expansion arrows pulse outward from center
-        const eArr = u.expansion.geometry.attributes.position.array;
-        for (let i = 0; i < eArr.length / 3; i++) {
-          const phase = (elapsed * 0.4 + i * 0.05) % 1;
-          const r = 0.5 + phase * 3.0;
-          eArr[i*3]   = u.eBase[i*3]   * r;
-          eArr[i*3+1] = u.eBase[i*3+1] * r;
-          eArr[i*3+2] = u.eBase[i*3+2] * r;
-        }
-        u.expansion.geometry.attributes.position.needsUpdate = true;
-      }
-
-      /* Pipeline motion */
-      if (scenePipeline.visible) {
-        const u = scenePipeline.userData;
-        u.pipeMat.uniforms.time.value = elapsed;
-        // Streak flow — toward camera (negative Z)
-        const sArr = u.streaks.geometry.attributes.position.array;
-        for (let i = 0; i < sArr.length / 3; i++) {
-          sArr[i*3+2] -= dt * 22;
-          if (sArr[i*3+2] < -40) sArr[i*3+2] += 80;
-        }
-        u.streaks.geometry.attributes.position.needsUpdate = true;
-      }
-
-      /* Kitchen motion */
-      if (sceneKitchen.visible) {
-        const u = sceneKitchen.userData;
-        u.stewMat.uniforms.time.value = elapsed;
-        // meter needle rotates slowly
-        u.meterNeedle.rotation.x = elapsed * 0.4;
-      }
-
-      /* Combustion: O2 dimers approach during early ch6 t, then shockwave */
-      if (sceneCombustion.visible) {
-        const u = sceneCombustion.userData;
-        // Overall combustion phase
-        const subT = Math.max(0, smoothProgress - 5.5); // 0..1.5 within ch6 region
-        u.o2Pairs.forEach((pair, i) => {
-          const angle = elapsed * 0.4 + i * Math.PI;
-          const approach = Math.max(0, 1 - subT * 1.5); // 1=far, 0=at center
-          const r = 0.6 + approach * 3.0;
-          pair.position.set(
-            Math.cos(angle) * r,
-            (i === 0 ? 0.4 : -0.4) + Math.sin(elapsed*0.6+i) * 0.1,
-            Math.sin(angle) * r
-          );
-          pair.rotation.y = elapsed * 1.2 + i;
-          // Center the pairs at the burner location in ch5/6
-          pair.position.add(BURNER_POS);
-        });
-        u.co2.position.copy(BURNER_POS);
-        u.co2.rotation.y = elapsed * 0.6;
-        u.waters.forEach((w, i) => {
-          const a = elapsed * 0.5 + (i * Math.PI);
-          const products = u.co2.scale.x;
-          const productR = products * 1.6;
-          w.position.set(
-            BURNER_POS.x + Math.cos(a) * productR,
-            BURNER_POS.y + Math.sin(a*0.7) * productR * 0.6,
-            BURNER_POS.z + Math.sin(a) * productR
-          );
-          w.rotation.y = elapsed * 0.8 * (i === 0 ? 1 : -1);
-          w.rotation.x = elapsed * 0.4;
-        });
-        u.core.position.copy(BURNER_POS);
-        u.core.scale.setScalar(0.8 + Math.sin(elapsed * 4) * 0.15);
-        u.shock.position.copy(BURNER_POS);
-        u.shock.rotation.x = -Math.PI / 2;
-      }
-
-      /* Kitchen flame plane visible only in chapter 6 */
-      const flameOp = (smoothProgress >= 5.5)
-        ? Math.min(1, (smoothProgress - 5.5) * 2.5) * Math.max(0, 1 - (smoothProgress - 6.4) * 1.5)
-        : 0;
-      if (sceneKitchen.userData.flamePlane) {
-        sceneKitchen.userData.flamePlane.material.uniforms.time.value = elapsed;
-        sceneKitchen.userData.flamePlane.material.uniforms.opacity.value = flameOp;
+      /* Scene motion */
+      for (const key in built) if (built[key].group.visible) built[key].update(elapsed, dt, reduceMotion);
+      if (built.combustion.group.visible) built.combustion.flash.material.opacity = built.combustion.flash.userData.k * combustionOp;
+      if (built.kitchen.group.visible) {
+        // Gas is lit as the camera reaches the burner.
+        built.kitchen.flameMat.uniforms.opacity.value = THREE.MathUtils.smoothstep(smoothProgress, 5.45, 5.7) * (1 - THREE.MathUtils.smoothstep(smoothProgress, 6.3, 6.7));
+        for (const st of built.kitchen.steam) st.material.opacity = st.userData.k * st.userData.fade * 0.07;
       }
 
       renderer.render(scene, camera);
@@ -3210,65 +1989,66 @@
     smoothProgress = scrollProgress;
     applyState(smoothProgress);
     tick();
-    // The loading overlay is released by loadManager.onLoad (or its 10s
-    // fallback) once the GLBs are in, so nothing pops in after the reveal.
+    hideLoading();
   </script>
 
   <script>
   /* ============================================================
      KOGAS data hotspots (FEATURE 1)
      Static seeded numbers — no live API calls.
-     Sources: KOGAS 통합 사업보고서 2024, MOTIE 에너지통계, EIA STEO 2024.
+     Sources (checked 2027-01-01): KOGAS unit converter (LNG 447.3 kg/m³, NG
+     0.7809 kg/Nm³, 10,200 kcal/Nm³), KOGAS supply status (5,346 km), KOGAS
+     live main-line pressure (5.2–5.9 MPa). Voyage = route length ÷ speed.
      ============================================================ */
   const HOTSPOT_DATA = {
     capacity: {
       eyebrow: "LNG 운반선 · Tanker capacity",
-      num: '약 <em>266,000</em>',
-      unit: "m³ · Q-Max class",
-      desc: "현대식 Q-Max LNG 운반선 한 척에 실리는 액화천연가스의 부피. 기체로 환산하면 약 1.6억 m³.",
-      src: "KOGAS 도입현황 · MOTIE 2024"
+      num: '약 <em>174,000</em>',
+      unit: "m³ · 요즘 표준 LNG 운반선",
+      desc: "요즘 새로 짓는 운반선의 표준 크기로, 기체로 바꾸면 약 1억 Nm³. 그림처럼 둥근 탱크를 얹은 모스형은 대개 12만–15만 m³이고, 가장 큰 Q-Max(막 구조 탱크)는 266,000 m³까지 싣는다.",
+      src: "선급·선사 공개 제원 · 환산 KOGAS"
     },
     voyage: {
       eyebrow: "항해 일수 · Typical voyage",
-      num: '<em>18–22</em>',
-      unit: "일 · Qatar / Australia → 인천",
-      desc: "Ras Laffan 또는 Gladstone에서 인천 LNG 인수기지까지. 평균 항속 19.5노트. 계절·기상에 따라 ±2일.",
-      src: "KOGAS 도입항로 · MOTIE 2024"
+      num: '약 <em>2주</em>',
+      unit: "카타르 라스라판 → 인천",
+      desc: "약 6,200해리를 평균 17–19.5노트로 달리면 13–15일. 호주 글래드스톤에서는 약 9–11일. 계절과 기상에 따라 달라진다.",
+      src: "항로 거리 ÷ 속력으로 계산한 값"
     },
     peakDemand: {
       eyebrow: "일일 가스 송출량 · Daily send-out",
-      num: '약 <em>1.7억</em>',
-      unit: "m³/일 · 연평균 환산",
-      desc: "연간 LNG 수입량 약 4,600만 톤을 기체로 환산해(1톤 ≈ 1,360 m³) 365일로 나눈 값. 발전·도시가스·산업용 합산. 한파 시 겨울 피크 송출량은 이보다 높다.",
-      src: "MOTIE · KOGAS 수입현황 2024 기준 환산"
+      num: '약 <em>1.6억</em>',
+      unit: "Nm³/일 · 연평균 환산",
+      desc: "연간 LNG 수입량 약 4,600만 톤을 기체로 환산해(1톤 ≈ 1,280 Nm³) 365일로 나눈 값. 발전·도시가스·산업용 합산. 한파 때의 피크 송출량은 이보다 높다.",
+      src: "수입량 기준 환산 · KOGAS 환산 계수"
     },
     mainPressure: {
       eyebrow: "주배관 운영 압력",
-      num: '약 <em>70</em>',
-      unit: "bar · 본관 송출 압력",
-      desc: "전국 5,000km 강관 본관의 일반 운영 압력. 도시 인입 정압소에서 0.4 MPa (중압) 또는 2.5 kPa (저압)로 단계적으로 감압.",
-      src: "KOGAS 공개 자료 기준"
+      num: '<em>52–59</em>',
+      unit: "bar · 2027-01-01 공개값",
+      desc: "가스공사가 공개하는 전국 주배관 압력(5.2–5.9 MPa). 정압기지에서 4–0.85 MPa로 낮춘 뒤, 도시가스사가 단계적으로 더 낮춰 가정에는 약 2 kPa로 공급한다.",
+      src: "KOGAS 주배관 압력정보 · 공급현황"
     },
     combustion: {
       eyebrow: "메탄 화염 온도",
       num: '약 <em>1,950</em>',
       unit: "°C · 단열 화염 온도",
-      desc: "CH₄ + 2O₂ → CO₂ + 2H₂O. 충분한 산소 공급 시 이론 단열 화염 온도. 일반 가정용 가스레인지의 푸른 불꽃 핵심부 온도.",
+      desc: "메탄이 공기와 딱 맞는 비율로 섞여 열을 잃지 않고 탈 때의 이론값. 실제 가스레인지 불꽃은 주변으로 열을 빼앗겨 이보다 낮다. 푸른빛은 타는 도중 잠깐 생기는 CH·C₂ 분자가 내는 빛이다.",
       src: "일반적인 메탄 연소 특성"
     },
     calorific: {
       eyebrow: "총 발열량 · Calorific value",
-      num: '약 <em>10,500</em>',
-      unit: "kcal/m³ · HHV 기준",
-      desc: "한국 도시가스 표준 총발열량 (43.96 MJ/N·m³). 도시가스 사용량 1m³ = 약 12.2 kWh의 열에너지.",
-      src: "KOGAS 가스 품질기준 2024"
+      num: '약 <em>10,200</em>',
+      unit: "kcal/Nm³ · 총발열량",
+      desc: "약 42.7 MJ/Nm³. 도시가스 1 Nm³에는 약 11.9 kWh의 열에너지가 들어 있다.",
+      src: "KOGAS 단위 환산 기준"
     },
     imports: {
       eyebrow: "한국 LNG 수입량 · 2024",
       num: '약 <em>46M</em>',
       unit: "톤 · 연간 수입",
-      desc: "세계 3위 LNG 수입국. 주요 수입처는 카타르(약 23%), 호주(20%), 미국(18%), 오만, 말레이시아 순.",
-      src: "MOTIE · KOGAS 수입현황 2024"
+      desc: "세계 3위 LNG 수입국. 호주, 카타르, 말레이시아, 미국, 오만 등에서 들여온다.",
+      src: "관세청·IGU 통계 2024"
     }
   };
 
@@ -3662,23 +2442,15 @@
       ctx.strokeStyle = color;
       ctx.lineWidth = 2;
       ctx.lineCap = "round";
-      // Helix tower — 3 stacked ellipses suggesting coils
-      for (let i = -2; i <= 2; i++) {
-        ctx.beginPath();
-        ctx.ellipse(0, i * s*0.18, s*0.35, s*0.08, 0, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-      // Side struts
-      drawHairline(ctx, -s*0.36, -s*0.5, -s*0.36, s*0.5, color, 2);
-      drawHairline(ctx,  s*0.36, -s*0.5,  s*0.36, s*0.5, color, 2);
-      // Steam wisps
+      // Open rack vaporizer: a panel of tubes between two headers, water below
+      for (let i = -3; i <= 3; i++) drawHairline(ctx, i * s*0.11, -s*0.42, i * s*0.11, s*0.36, color, 2);
+      drawHairline(ctx, -s*0.5, -s*0.42, s*0.62, -s*0.42, color, 3);
+      drawHairline(ctx, -s*0.62, s*0.36, s*0.5, s*0.36, color, 3);
       ctx.lineWidth = 1.4;
-      for (let i = -1; i <= 1; i++) {
-        ctx.beginPath();
-        ctx.moveTo(i * s*0.18, -s*0.55);
-        ctx.bezierCurveTo(i * s*0.18 + s*0.06, -s*0.7, i * s*0.18 - s*0.06, -s*0.85, i * s*0.18 + s*0.04, -s*0.95);
-        ctx.stroke();
-      }
+      ctx.beginPath();
+      ctx.moveTo(-s*0.55, s*0.58);
+      for (let i = 0; i < 5; i++) ctx.quadraticCurveTo(-s*0.55 + (i + 0.5) * s*0.22, s*(i % 2 ? 0.66 : 0.50), -s*0.55 + (i + 1) * s*0.22, s*0.58);
+      ctx.stroke();
       ctx.restore();
     }
 
@@ -3888,9 +2660,10 @@
       ctx.textAlign = "left";
       ctx.font = '300 76px "Noto Serif KR", serif';
       ctx.fillText("가스의", margin + 150, 220);
+      const titleW = ctx.measureText("가스의 ").width;
       ctx.fillStyle = PALETTE.accent;
       ctx.font = 'italic 300 76px "Noto Serif KR", serif';
-      ctx.fillText("여정", margin + 150 + 175, 220);
+      ctx.fillText("여정", margin + 150 + titleW, 220);
 
       ctx.fillStyle = PALETTE.inkDim;
       ctx.font = 'italic 300 24px "Inter", sans-serif';
@@ -3941,16 +2714,16 @@
       ctx.fillStyle = PALETTE.muted;
       ctx.font = '500 14px "JetBrains Mono", monospace';
       ctx.textAlign = "left";
-      ctx.fillText("DATA · KOGAS · MOTIE · EIA · 2024", margin, dataY);
+      ctx.fillText("DATA · KOGAS · PUBLIC SOURCES", margin, dataY);
 
       // ── Six data panels, 3×2 grid, with KOGAS numbers (FEATURE 1).
       const panels = [
-        { num: "266,000", unit: "m³",        kr: "탱커 1척 용량",    en: "Q-Max LNG carrier capacity",      src: "KOGAS, 2024" },
-        { num: "18–22",   unit: "일",         kr: "전형적 항해 일수",  en: "Qatar / Australia → Incheon",      src: "MOTIE, 2024" },
-        { num: "1.7억",   unit: "m³/일",     kr: "연평균 일일 송출량", en: "Avg daily send-out, from 46 Mt/yr", src: "MOTIE · KOGAS, 2024 (derived)" },
-        { num: "70",      unit: "bar",       kr: "주배관 운영 압력",  en: "Mainline operating pressure",     src: "KOGAS, 2024" },
-        { num: "1,950",   unit: "°C",        kr: "메탄 화염 온도",    en: "Adiabatic flame, CH₄ + 2O₂",      src: "Methane, stoichiometric" },
-        { num: "10,500",  unit: "kcal/m³",  kr: "총 발열량 (HHV)",  en: "Korean city-gas calorific value", src: "KOGAS, 2024" }
+        { num: "174,000", unit: "m³",        kr: "운반선 1척 용량",  en: "Standard modern LNG carrier",      src: "Published ship data" },
+        { num: "13–15",   unit: "일",         kr: "항해 일수",        en: "Ras Laffan, Qatar → Incheon",      src: "Distance ÷ speed" },
+        { num: "1.6억",   unit: "Nm³/일",     kr: "연평균 일일 송출량", en: "Avg daily send-out, from 46 Mt/yr", src: "46 Mt/yr × KOGAS factor" },
+        { num: "52–59",   unit: "bar",       kr: "주배관 압력",      en: "Main-line pressure, 1 Jan 2027",  src: "KOGAS, live data" },
+        { num: "1,950",   unit: "°C",        kr: "메탄 화염 온도",    en: "Adiabatic flame, methane in air", src: "Theoretical value" },
+        { num: "10,200",  unit: "kcal/Nm³", kr: "총발열량 (HHV)",   en: "Natural gas, KOGAS conversion",   src: "KOGAS" }
       ];
 
       const cols = 2;
@@ -4028,7 +2801,7 @@
 
       ctx.fillStyle = PALETTE.muted;
       ctx.font = 'italic 300 18px "Inter", sans-serif';
-      ctx.fillText("One molecule. Some twenty days. One bowl of stew.", W / 2, footY + 62);
+      ctx.fillText("One molecule. Two weeks at sea. One bowl of stew.", W / 2, footY + 62);
 
       ctx.fillStyle = PALETTE.muted;
       ctx.font = '500 12px "JetBrains Mono", monospace';
