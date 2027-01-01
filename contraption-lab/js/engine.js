@@ -471,51 +471,7 @@ export class Sim {
         }
       }
       else if (pl.partType === "laser") {
-        // Cast a beam from the emitter, reflecting off mirror-part edges, until it
-        // either hits a non-mirror DYNAMIC body (a trip — the beam is "blocked" and
-        // the linked gate opens) or exits the level bounds untouched. Static level
-        // geometry (walls, ramps, platforms) is intentionally transparent to the
-        // beam — only things the player can place/move can trip it.
-        const angle = f.angle || pl.angle || 0;
-        let origin = { x: f.position.x, y: f.position.y };
-        let dir = { x: Math.cos(angle), y: Math.sin(angle) };
-        const points = [origin];
-        let blocked = false;
-        const maxBounces = pl.maxBounces || 6;
-        const W = this.level.world.w, H = this.level.world.h;
-        const boundsEdges = [
-          [{ x: 0, y: 0 }, { x: W, y: 0 }], [{ x: W, y: 0 }, { x: W, y: H }],
-          [{ x: W, y: H }, { x: 0, y: H }], [{ x: 0, y: H }, { x: 0, y: 0 }],
-        ];
-        for (let bounce = 0; bounce < maxBounces; bounce++) {
-          let best = null, bestKind = null;
-          for (const b of this.bodies) {
-            if (b === f) continue;
-            const isMirror = b.plugin && b.plugin.partType === "mirror";
-            if (!isMirror && b.isStatic) continue; // only mirrors + dynamic bodies interact with the beam
-            if (b.circleRadius) {
-              const hit = rayCircleIntersect(origin, dir, b.position, b.circleRadius);
-              if (hit && (!best || hit.t < best.t)) { best = hit; bestKind = isMirror ? "mirror" : "body"; }
-            } else if (b.vertices) {
-              const vs = b.vertices;
-              for (let i = 0; i < vs.length; i++) {
-                const hit = raySegmentIntersect(origin, dir, vs[i], vs[(i + 1) % vs.length]);
-                if (hit && (!best || hit.t < best.t)) { best = hit; bestKind = isMirror ? "mirror" : "body"; }
-              }
-            }
-          }
-          for (const [a, c] of boundsEdges) {
-            const hit = raySegmentIntersect(origin, dir, a, c);
-            if (hit && (!best || hit.t < best.t)) { best = hit; bestKind = "bounds"; }
-          }
-          if (!best) break; // shouldn't happen (bounds always eventually hit), but never hang
-          points.push(best.point);
-          if (bestKind === "mirror") { origin = best.point; dir = reflect(dir, best.normal); continue; }
-          if (bestKind === "body") blocked = true;
-          break; // body hit or bounds hit both terminate the beam
-        }
-        pl._blocked = blocked;
-        pl._beamPoints = points;
+        const blocked = this._castLaser(f);
         const gate = this.bodies.find(o => o.plugin && o.plugin.partType === "gate" && o.plugin.id === pl.gate);
         if (gate) {
           const gp = gate.plugin;
@@ -601,6 +557,59 @@ export class Sim {
 
       } catch (_e) { /* a misfiring per-tick effect must not break the sim */ }
     }
+  }
+
+  // Refresh every laser's beam without running (the build view shows where it points).
+  aimLasers() { for (const b of this.bodies) if (b.plugin?.partType === "laser") this._castLaser(b); }
+
+  _castLaser(f) {
+    const pl = f.plugin;
+    // Cast a beam from the emitter, reflecting off mirror-part edges, until it
+    // either hits a non-mirror DYNAMIC body (a trip — the beam is "blocked" and
+    // the linked gate opens) or exits the level bounds untouched. Static level
+    // geometry (walls, ramps, platforms) is intentionally transparent to the
+    // beam — only things the player can place/move can trip it.
+    const angle = f.angle || pl.angle || 0;
+    let origin = { x: f.position.x, y: f.position.y };
+    let dir = { x: Math.cos(angle), y: Math.sin(angle) };
+    const points = [origin];
+    let blocked = false;
+    const maxBounces = pl.maxBounces || 6;
+    const W = this.level.world.w, H = this.level.world.h;
+    const boundsEdges = [
+      [{ x: 0, y: 0 }, { x: W, y: 0 }], [{ x: W, y: 0 }, { x: W, y: H }],
+      [{ x: W, y: H }, { x: 0, y: H }], [{ x: 0, y: H }, { x: 0, y: 0 }],
+    ];
+    for (let bounce = 0; bounce < maxBounces; bounce++) {
+      let best = null, bestKind = null;
+      for (const b of this.bodies) {
+        if (b === f) continue;
+        const isMirror = b.plugin && b.plugin.partType === "mirror";
+        if (!isMirror && b.isStatic) continue; // only mirrors + dynamic bodies interact with the beam
+        if (b.circleRadius) {
+          const hit = rayCircleIntersect(origin, dir, b.position, b.circleRadius);
+          if (hit && (!best || hit.t < best.t)) { best = hit; bestKind = isMirror ? "mirror" : "body"; }
+        } else if (b.vertices) {
+          const vs = b.vertices;
+          for (let i = 0; i < vs.length; i++) {
+            const hit = raySegmentIntersect(origin, dir, vs[i], vs[(i + 1) % vs.length]);
+            if (hit && (!best || hit.t < best.t)) { best = hit; bestKind = isMirror ? "mirror" : "body"; }
+          }
+        }
+      }
+      for (const [a, c] of boundsEdges) {
+        const hit = raySegmentIntersect(origin, dir, a, c);
+        if (hit && (!best || hit.t < best.t)) { best = hit; bestKind = "bounds"; }
+      }
+      if (!best) break; // shouldn't happen (bounds always eventually hit), but never hang
+      points.push(best.point);
+      if (bestKind === "mirror") { origin = best.point; dir = reflect(dir, best.normal); continue; }
+      if (bestKind === "body") blocked = true;
+      break; // body hit or bounds hit both terminate the beam
+    }
+    pl._blocked = blocked;
+    pl._beamPoints = points;
+    return blocked;
   }
 
   // One-shot TNT: decrement fuses, detonate at <=0 with a bounded radial impulse,

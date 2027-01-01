@@ -1,6 +1,5 @@
 import { OFFICIAL_LEVELS } from "./levels/official.js";
-import { DEMO_TRACK_D_LEVELS } from "./levels/demo-track-d.js";
-import { DEMO_TRACK_E_LEVELS } from "./levels/demo-track-e.js";
+import { LAB_LEVELS } from "./levels/lab.js";
 import { Sim, isRotatable } from "./engine.js";
 import { drawWorld, resizeCanvas } from "./render.js";
 import { worldToScreen, fitTransform } from "./geom.js";
@@ -32,11 +31,10 @@ if (new URLSearchParams(location.search).has("test")) {
   });
 }
 
-// Lab levels: one small proof-of-mechanic level per experimental part (Track D/E:
+// Lab levels: one small puzzle per special mechanic (
 // saw, one-way, zipline, laser+mirror, cheese+mouse, outlet+motor, cannon, vacuum,
 // scissors). Playable from the "Lab" band of the level menu; deliberately NOT part
 // of the 20-level official arc (no "Next" chaining, no level number).
-const LAB_LEVELS = [...DEMO_TRACK_D_LEVELS, ...DEMO_TRACK_E_LEVELS];
 const ALL_LEVELS = [...OFFICIAL_LEVELS, ...LAB_LEVELS];
 
 const $ = (id) => document.getElementById(id);
@@ -322,6 +320,7 @@ function viewOptions(nowTs) {
 }
 function draw(nowTs){
   if (!sim || !transform) return;
+  if (sim.state === "build") sim.aimLasers();
   const opts = viewOptions(nowTs);
   drawWorld(ctx, sim, transform, tokens(), opts);
   drawLoupe(opts);

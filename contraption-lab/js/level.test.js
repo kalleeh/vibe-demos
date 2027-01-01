@@ -499,15 +499,14 @@ export async function playCases() {
   const { conveyorDir } = await import("./parts.js");
   const { barFrame, drawPartArt } = await import("./part-art.js");
   const { OFFICIAL_LEVELS } = await import("./levels/official.js");
-  const { DEMO_TRACK_D_LEVELS } = await import("./levels/demo-track-d.js");
-  const { DEMO_TRACK_E_LEVELS } = await import("./levels/demo-track-e.js");
+  const { LAB_LEVELS } = await import("./levels/lab.js");
   const level = (fixed, inventory, ball = { x: 470, y: 100 }) => ({ schema: 1, world: { w: 1280, h: 720, gravity: 1 },
     goal: { type: "dwell", object: "ball", zone: { x: 1240, y: 40, w: 20, h: 20 }, ms: 400 }, fixed, start: [{ type: "ball", tag: "ball", ...ball }], inventory });
   const run = (sim, ms) => { while (sim.state === "running" && sim.elapsed < ms) sim.step(STEP_MS); return sim; };
   const placed = (type, angle = 0) => { const s = new Sim(level([], [{ type, count: 1 }])); s.addPlayerPart(type, 400, 400, angle); return s; };
   return [
     { name: "upright bars are drawn upright (every level)", fn: () => {
-        for (const l of [...OFFICIAL_LEVELS, ...DEMO_TRACK_D_LEVELS, ...DEMO_TRACK_E_LEVELS]) for (const b of new Sim(l).bodies) {
+        for (const l of [...OFFICIAL_LEVELS, ...LAB_LEVELS]) for (const b of new Sim(l).bodies) {
           if (b.vertices.length !== 4 || b.parts.length > 1) continue;
           const f = barFrame(b), c = Math.abs(Math.cos(f.angle)), s = Math.abs(Math.sin(f.angle));
           const w = f.len * c + f.thick * s, h = f.len * s + f.thick * c; // extent of what gets painted
@@ -535,6 +534,6 @@ export async function playCases() {
     { name: "a burning fuse keeps a resting ball's run alive", fn: () => {
         const s = new Sim(level([{ type: "wall", x: 470, y: 300, w: 300 }, { type: "tnt", x: 900, y: 600, fuseMs: 12000 }, { type: "wall", x: 900, y: 660 }], []));
         s.run(); run(s, 11000); if (s.state !== "running") throw new Error("ended early: " + s.lostReason); } },
-    { name: "drawPartArt leaves unknown parts to the sprites", fn: () => { if (drawPartArt(null, { plugin: { partType: "crate" } }, {}, {})) throw new Error("crate is a sprite"); } },
+    { name: "drawPartArt leaves unknown parts to the sprites", fn: () => { if (drawPartArt(null, { plugin: { partType: "gear" } }, {}, {})) throw new Error("gear is a sprite"); } },
   ].map(c => ({ name: c.name, fn: () => { globalThis.Matter = RealMatter; c.fn(); } }));
 }

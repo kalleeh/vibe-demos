@@ -14,6 +14,11 @@
 // Pass 3 — fixed timestep: the level is driven through Sim.advance(frameDt) at 8.333 /
 //          16.667 / 33.333 ms frame times (120/60/30 fps). advance() always steps the
 //          physics at STEP_MS, so all three must win.
+// Pass 4 — it is a puzzle: the level must not win with no parts, nor with any one part of
+//          the solution left out, and the inventory holds exactly what the solution uses.
+// Pass 5 — it is playable: every part can be dropped where the solution has it without
+//          landing on an earlier one, it still wins with any single part a grid cell off
+//          in enough directions, and the hint shows a part of the solution.
 import { createRequire } from "module";
 const require = createRequire(import.meta.url);
 globalThis.Matter = require("../vendor/matter.min.js");
@@ -21,10 +26,9 @@ const { Sim, STEP_MS } = await import("../js/engine.js");
 const { makePart } = await import("../js/parts.js");
 const { ROTATE_STEP, snapAngle, PLACE_GRID } = await import("../js/geom.js");
 const { OFFICIAL_LEVELS } = await import("../js/levels/official.js");
-const { DEMO_TRACK_D_LEVELS } = await import("../js/levels/demo-track-d.js");
-const { DEMO_TRACK_E_LEVELS } = await import("../js/levels/demo-track-e.js");
+const { LAB_LEVELS } = await import("../js/levels/lab.js");
 const { validateLevel } = await import("../js/level.js");
-import { SOLUTIONS, DEMO_SOLUTIONS, DEMO_SOLUTIONS_E } from "./solutions.mjs";
+import { SOLUTIONS, LAB_SOLUTIONS } from "./solutions.mjs";
 
 // Same default-angle lookup input.js uses when a tray part is first placed.
 function defaultAngleFor(type) {
@@ -82,6 +86,31 @@ function reachableSolution(solution) {
   return { solution: out };
 }
 
+const MOUSE_SLOP = 10;         // input.js: how near a part a mouse press still grabs it
+const MIN_NEIGHBOURS = 4;      // of the 8 cells around a solution position
+function puzzleProblem(level, solution) {
+  const wins = (parts) => verify(level, parts).won;
+  if (wins([])) return "pass4: wins with no parts";
+  const given = level.inventory.reduce((n, i) => n + i.count, 0);
+  if (given !== solution.length) return `pass4: gives ${given} parts, the solution uses ${solution.length}`;
+  if (level.par.parts !== solution.length) return `pass4: par ${level.par.parts}, the solution uses ${solution.length}`;
+  const sim = new Sim(level);
+  for (const [i, p] of solution.entries()) {
+    if (wins(solution.filter((_, j) => j !== i))) return `pass4: wins without the ${p.type}`;
+    if (sim.placedAt(p.x, p.y, MOUSE_SLOP) >= 0) return `pass5: the ${p.type} would land on an earlier part`;
+    sim.addPlayerPart(p.type, p.x, p.y, p.angle || 0);
+    let ok = 0;
+    for (const dx of [-PLACE_GRID, 0, PLACE_GRID]) for (const dy of [-PLACE_GRID, 0, PLACE_GRID]) {
+      if ((dx || dy) && wins(solution.map((q, j) => j === i ? { ...q, x: q.x + dx, y: q.y + dy } : q))) ok++;
+    }
+    if (ok < MIN_NEIGHBOURS) return `pass5: the ${p.type} only works in ${ok} of the 8 cells around it`;
+  }
+  const h = level.hint?.part;
+  if (!level.goalText || !level.hint?.text || !h) return "pass5: no goal line or hint";
+  if (!solution.some(p => p.type === h.type && p.x === h.x && p.y === h.y && (p.angle || 0) === (h.angle || 0))) return "pass5: the hint part is not in the solution";
+  return null;
+}
+
 const FRAME_DTS = [1000 / 120, 1000 / 60, 1000 / 30];
 let failures = 0;
 const fail = (msg) => { failures++; console.log("  ✗ " + msg); };
@@ -112,17 +141,19 @@ function runBand(name, levels, solutions, { rotationPass = true } = {}) {
     const bad = r3.findIndex(r => !r.won);
     if (bad >= 0) { fail(`${lvl.id} pass3 frameDt=${FRAME_DTS[bad].toFixed(3)}: ${r3[bad].reason}`); continue; }
 
+    const unplayable = puzzleProblem(lvl, sol);
+    if (unplayable) { fail(`${lvl.id} ${unplayable}`); continue; }
+
     console.log(`  ✓ ${lvl.id.padEnd(18)} won in ${(r1.ms / 1000).toFixed(2)}s  (dt-variants: ${r3.map(r => (r.ms / 1000).toFixed(2) + "s").join(" / ")})`);
   }
 }
 
 runBand("OFFICIAL", OFFICIAL_LEVELS, SOLUTIONS);
-runBand("LAB · Track D", DEMO_TRACK_D_LEVELS, DEMO_SOLUTIONS);
-runBand("LAB · Track E", DEMO_TRACK_E_LEVELS, DEMO_SOLUTIONS_E);
+runBand("LAB", LAB_LEVELS, LAB_SOLUTIONS);
 
 if (OFFICIAL_LEVELS.length !== 20) fail(`expected exactly 20 official levels, got ${OFFICIAL_LEVELS.length}`);
 
 console.log(failures === 0
-  ? `\nALL GREEN — ${OFFICIAL_LEVELS.length} official + ${DEMO_TRACK_D_LEVELS.length + DEMO_TRACK_E_LEVELS.length} lab levels solvable via the player path, with reachable rotations, at 120/60/30 fps.`
+  ? `\nALL GREEN — ${OFFICIAL_LEVELS.length} official + ${LAB_LEVELS.length} lab levels solvable via the player path, with reachable rotations, at 120/60/30 fps.`
   : `\n${failures} FAILURE(S)`);
 process.exit(failures === 0 ? 0 : 1);

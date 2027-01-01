@@ -286,6 +286,44 @@ export function drawRopes(ctx, bodies, t) {
 }
 
 // Draw `body` if this module owns its part type; false → the caller tries sprites.
+// Square solids, drawn edge to edge over the body.
+function drawSolid(ctx, body, t, paint) {
+  const { w, h } = bodyOwnSize(body), c = worldToScreen(body.position.x, body.position.y, t);
+  ctx.save();
+  ctx.translate(c.x, c.y); ctx.rotate(body.angle || 0); ctx.scale(t.scale, t.scale);
+  ctx.lineJoin = "round"; ctx.lineCap = "round";
+  paint(w, h);
+  ctx.restore();
+  return true;
+}
+const slab = (ctx, w, h, top, bottom, edge, lw) => {
+  const g = ctx.createLinearGradient(-w / 4, -h / 2, w / 4, h / 2); g.addColorStop(0, top); g.addColorStop(1, bottom);
+  ctx.fillStyle = g; ctx.strokeStyle = edge; ctx.lineWidth = lw;
+  ctx.beginPath(); ctx.rect(-w / 2 + lw / 2, -h / 2 + lw / 2, w - lw, h - lw); ctx.fill(); ctx.stroke();
+};
+const drawCrate = (ctx, body, t) => drawSolid(ctx, body, t, (w, h) => {
+  const f = Math.min(w, h) * 0.15, x = w / 2 - f, y = h / 2 - f;
+  slab(ctx, w, h, "#e6b478", "#a86d2c", "#3a2412", 2.5);
+  ctx.fillStyle = "rgba(70,40,12,.28)"; ctx.fillRect(-x, -y, 2 * x, 2 * y);
+  ctx.strokeStyle = "#3a2412"; ctx.lineWidth = f + 2; ctx.beginPath(); ctx.moveTo(-x, y); ctx.lineTo(x, -y); ctx.stroke();
+  ctx.strokeStyle = "#cf9a5c"; ctx.lineWidth = f - 1; ctx.stroke();
+  ctx.strokeStyle = "#3a2412"; ctx.lineWidth = 1.5; ctx.strokeRect(-x, -y, 2 * x, 2 * y);
+});
+const drawWeight = (ctx, body, t) => drawSolid(ctx, body, t, (w, h) => {
+  slab(ctx, w, h, "#8a98a8", "#2a323e", "#11161f", 3);
+  ctx.fillStyle = "rgba(255,255,255,.18)"; ctx.fillRect(-w / 2 + 5, -h / 2 + 5, w - 10, h * 0.12);
+  ctx.fillStyle = "#e8eef4"; ctx.font = `700 ${h * 0.42}px "Fredoka", sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("kg", 0, h * 0.07);
+});
+const drawTnt = (ctx, body, t) => drawSolid(ctx, body, t, (w, h) => {
+  ctx.strokeStyle = "#3a2412"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(0, -h / 2); ctx.quadraticCurveTo(2, -h / 2 - 9, 8, -h / 2 - 8); ctx.stroke();
+  ctx.fillStyle = "#ffb13a"; ctx.beginPath(); ctx.arc(9, -h / 2 - 8, 3, 0, TAU); ctx.fill();
+  slab(ctx, w, h, "#f0654b", "#b22a1b", "#7a1d12", 2.5);
+  ctx.fillStyle = "#f4e4c0"; ctx.fillRect(-w / 2 + 2, -h * 0.2, w - 4, h * 0.4);
+  ctx.fillStyle = "#7a1d12"; ctx.font = `700 ${h * 0.33}px "Fredoka", sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("TNT", 0, h * 0.02);
+});
+
 export function drawPartArt(ctx, body, t, opts = {}) {
   const part = body.plugin && body.plugin.partType;
   if (BAR_PARTS[part]) return drawBarPart(ctx, body, t, opts);
@@ -296,6 +334,9 @@ export function drawPartArt(ctx, body, t, opts = {}) {
     case "domino": return drawDomino(ctx, body, t);
     case "pinwheel": return drawPinwheel(ctx, body, t);
     case "fan": return drawFan(ctx, body, t, opts);
+    case "crate": return drawCrate(ctx, body, t);
+    case "weight": return drawWeight(ctx, body, t);
+    case "tnt": return drawTnt(ctx, body, t);
     case "ball": return drawBall(ctx, body, t, opts);
     case "rope": return true; // drawn together by drawRopes
   }
