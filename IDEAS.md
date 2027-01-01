@@ -39,7 +39,7 @@ Full-screen real-time aurora over a stylised fjord skyline. Mouse moves the wind
 - **Slug:** `aurora`
 - **Scope estimate:** medium. Risk: getting the shader to look genuinely beautiful, not cheesy.
 
-### 03 · Hangul Particle Type 🟢 shipped → [/hangul-particles/](./hangul-particles/)
+### 03 · Hangul Particle Type ⚪ shipped, deleted 2027-01-01
 
 Type Korean (or Roman) text and the glyphs assemble from ~50,000 GPU particles in 3D space. Each character explodes apart and reforms into the next as you type.
 
@@ -53,7 +53,7 @@ Type Korean (or Roman) text and the glyphs assemble from ~50,000 GPU particles i
 
 ## AI productivity — useful, not just pretty
 
-### 04 · 한방 Intake Companion 🟢 shipped → [/intake-companion/](./intake-companion/)
+### 04 · 한방 Intake Companion ⚪ shipped, deleted 2027-01-01
 
 Patient-intake assistant for Korean traditional medicine (한의원). The 한의사 dictates symptoms in real time — "요즘 잠을 잘 못 자고, 손발이 차고, 소화도 안 돼요" — and the screen renders a confident clinical brief.
 
@@ -207,9 +207,7 @@ Items the review/fix pass surfaced but deliberately left for a later session (ea
 - **kids-bookshelf** — the 0–2 catalog is thin (42 titles, 23 of them 동물, one 공룡). Add real 보드북 titles to `scripts/kids-bookshelf/sources/*.json`; the scorer now prefers exact-age books but can't invent them.
 - **contraption-lab** — `official-11`, `demo-saw-01`, `demo-circuit-01` win with zero parts placed (ball reaches the goal unaided); `demo-mouse-01` wins at 27.3 s of the 30 s limit. Redesign those four; see `contraption-lab/DESIGN.md`.
 - **starwars-homage** — the cue is now audible but is the repo's own synthesized pad. Real music needs a HyperFrames re-render (`npm i` in `composition/`, `npm run render`) with a licensed/original score.
-- **sweden-food-guide** — print-city mode's `display: revert !important` collapses `.grid` to one column, so the A4 spread prints single-column. Pre-existing.
 - **changwon-homes** — basemap tiles are cross-origin and not SW-cached ("offline" = shell + data + markers).
-- **intake-companion** — canned cases 삼령백출산 and 천마구등음 show no herb section because the atlas lacks images for their herbs (산약·의이인·천마·구등…). Add herb images, not map entries.
 - **korean-words** — Räkneord icon is 🧮 (Siffror already uses 🔢); confirm with the kids.
 - **kids-bookshelf** — the share hash includes the free-text note (`n=`) so links reproduce exactly; drop it if that feels like a privacy leak.
 - **clinic-admin** — `.demo-strip` "샘플로 시연" CTAs are `display:none !important` under `body.shell-v2` (`styles.css`), so samples only run via the welcome seed or palette; decide whether to restore or remove them. Tab 8 `.ics` SUMMARY still carries staff names (record export, like the XLSX); pseudonymise if wanted. OCR against real Tesseract is untested headless. Dead `.tab-btn` CSS rules remain in `styles.css`.

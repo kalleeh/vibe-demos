@@ -10,7 +10,7 @@ paths:
 
 Every demo (and the root studio landing) ships as an installable PWA. Each demo is its own scoped app — adding it to home screen caches only that demo's files and shows only its name/icon/theme. The root has its own thin shell that does NOT shadow demo subroutes.
 
-Reference implementations: `intake-companion/sw.js` (canonical demo SW), root `sw.js` (root SW with subpath exclusion), `korean-mbti/sw.js` and `kids-bookshelf/sw.js` (demo SWs that never intercept cross-origin requests — PocketBase, CDN imports).
+Reference implementations: `resonans/sw.js` (canonical demo SW), root `sw.js` (root SW with subpath exclusion), `korean-mbti/sw.js` and `kids-bookshelf/sw.js` (demo SWs that never intercept cross-origin requests — PocketBase, CDN imports).
 
 ## Per-demo files
 

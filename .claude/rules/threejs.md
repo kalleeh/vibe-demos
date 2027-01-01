@@ -2,7 +2,6 @@
 paths:
   - "molecule-journey/**"
   - "live-globe/**"
-  - "hangul-particles/**"
   - "apartment-walkthrough/**"
   - "truck-cab-study/**"
   - "flygverkstan/**"

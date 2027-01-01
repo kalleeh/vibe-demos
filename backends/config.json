@@ -1,5 +1,5 @@
 {
-  "_comment": "Registry of demos with PocketBase backends. Migrations live in <slug>/pb/pb_migrations/. sync-backends.sh reads this to converge the server.",
+  "_comment": "Registry of demos with PocketBase backends. Migrations live in <slug>/pb/pb_migrations/. sync-backends.sh reads this to converge the server. intake-companion and sweden-food-guide have no demo folder any more (deleted 2027-01-01) but keep their server data, so they stay listed.",
   "server": {
     "host": "pb-backends",
     "domain": "pb.gurum.se"
