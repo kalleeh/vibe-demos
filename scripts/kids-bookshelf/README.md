@@ -1,7 +1,7 @@
 # kids-bookshelf — catalog build pipeline
 
 Offline tooling that grows the `kids-bookshelf` book catalog (`kids-bookshelf/catalog.js`)
-from a small hand-verified seed (88 books) toward ~300-500 entries, **without fabricating
+from a small hand-verified seed (88 books; 428 rows now, 425 of them recommended), **without fabricating
 titles**. Fabrication is the #1 risk — it bit the original 88-book pass (6 miscredited/invented
 Korean titles were caught in review) — so the whole pipeline is built around auditable,
 documented source lists and a "leave it out when unsure" rule.
@@ -61,6 +61,12 @@ Row shape:
   When unsure, the title is **left out**. A smaller all-real list is far better than a padded
   one — the list is deliberately not stretched to hit a target number.
 
+### `sources/checked.json`
+
+Where each book was checked: one row per Korean book that is recommended (its Aladin page) and
+per English book added or given a new ISBN (its Open Library page), with the date. Add a row
+for every book you add or correct.
+
 ## The rule
 
 **Real titles only. No invented ISBNs. Omit when unsure.** Both source lists are
@@ -73,8 +79,11 @@ The build has one phase, run from the repo root:
 
 ```bash
 # Emit: merge the enriched rows in enriched.json with the existing verified catalog,
-# dedupe, and regenerate kids-bookshelf/catalog.js in place.
+# dedupe, and regenerate kids-bookshelf/catalog.js in place. Then run the check below.
 node scripts/kids-bookshelf/build-catalog.mjs emit
+
+# Check: every English ISBN must exist at Open Library under the same title (a few minutes).
+node scripts/kids-bookshelf/build-catalog.mjs check
 ```
 
 `enriched.json` holds the already-enriched rows (age band, tags, themes, cover, etc.). The

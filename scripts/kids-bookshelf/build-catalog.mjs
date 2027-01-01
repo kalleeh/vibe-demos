@@ -14,25 +14,31 @@ const LEVELS = ["보드북","그림책","책읽기","초기챕터북"];
 // same 0.7 for hand-appended books that omit `quality` — keep the two in sync.
 const DEFAULT_QUALITY = 0.7;
 
-// --- verification: sampled Open Library check for EN ISBNs (build-time integrity signal) ---
-// Any sampled ISBN that Open Library doesn't resolve (or that can't be fetched) FAILS the
-// build: an unresolvable ISBN is exactly the fabrication signal this pipeline exists to catch.
-async function verifySampleEN(entries, sampleSize){
-  const en = entries.filter(e=>e.lang==="en" && e.isbn);
-  const step = Math.max(1, Math.floor(en.length / sampleSize));
-  const sample = en.filter((_,i)=> i % step === 0).slice(0, sampleSize);
-  let ok=0; const bad=[];
-  for(const e of sample){
-    try{ const r = await fetch(`https://openlibrary.org/isbn/${encodeURIComponent(e.isbn)}.json`);
-      if(r.ok) ok++; else bad.push(`${e.title} (${e.isbn}) → ${r.status}`); }
-    catch(err){ bad.push(`${e.title} → ${err.message}`); }
+// --- verification: every English ISBN against Open Library ---
+// An ISBN that exists but belongs to another book puts the wrong cover on the card, so the
+// title has to match too. Anything unresolved or mismatched FAILS the build.
+const words = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f'’]/g,"").replace(/&/g," and ")
+  .split(/[^a-z0-9]+/).filter(w=>w && !["a","an","the"].includes(w));
+async function getJson(url){
+  for(let i=0;;i++){
+    const r = await fetch(url).catch(()=>null);
+    if(r && (r.ok || r.status===404)) return r.ok ? r.json() : null;
+    if(i===3) throw new Error(`Open Library unreachable: ${url}`);
+    await new Promise(k=>setTimeout(k, 1500*(i+1)));
   }
-  console.log(`OL sample check: ${ok}/${sample.length} resolved`);
-  if(bad.length){
-    console.error("OL sample check FAILED — unresolved ISBNs (fix the source row or add the title to sources/blocklist.json):\n  "+bad.join("\n  "));
-    process.exit(1);
-  }
-  return { ok, total: sample.length };
+}
+async function verifyEN(books){
+  const queue = books.filter(b=>b.lang==="en" && b.isbn && !b.off), total = queue.length, bad = [];
+  await Promise.all(Array.from({length:6}, async()=>{
+    for(let b; (b = queue.shift());){
+      const e = await getJson(`https://openlibrary.org/isbn/${b.isbn}.json`);
+      if(!e){ bad.push(`${b.title} (${b.isbn}): not found`); continue; }
+      const found = words(`${e.title} ${e.subtitle||""}`).join(""), want = words(b.title);
+      if(want.filter(w=>found.includes(w)).length < want.length/2) bad.push(`${b.title} (${b.isbn}): is "${e.title}"`);
+    }
+  }));
+  console.log(`Open Library check: ${total-bad.length}/${total} ISBNs match their title`);
+  if(bad.length){ console.error("FAILED, fix these rows:\n  "+bad.join("\n  ")); process.exit(1); }
 }
 
 // Human-approved exclusions. The model's `real`/`confidence` flags are advisory only —
@@ -89,10 +95,11 @@ function emitCatalog(){
   const dropped = enriched.length - kept.length;
 
   const seen = new Set(existing.map(b=>b.lang+"|"+b.title));
+  const ids = new Set(existing.map(b=>b.id)); // a retitled book keeps its id: never add it again
   const merged = [...existing];
   for(const e of kept){
     const k = e.lang+"|"+e.title;
-    if(seen.has(k)) continue; seen.add(k);
+    if(seen.has(k) || ids.has(e.id)) continue; seen.add(k); ids.add(e.id);
     const clean = sanitizeTags(e);
     merged.push({
       id: e.id, lang: e.lang, title: e.title, author: e.author, publisher: e.publisher || "",
@@ -104,13 +111,11 @@ function emitCatalog(){
       source: "curated"
     });
   }
-  // defensive id dedupe
-  const byId = new Set(); const final = [];
-  for(const b of merged){ if(byId.has(b.id)) continue; byId.add(b.id); final.push(b); }
+  const final = merged;
 
   const header = `/* 책친구 catalog — append-only book data. See CATALOG.md for the schema.
  * Generated/expanded by scripts/kids-bookshelf/build-catalog.mjs (node build-catalog.mjs emit).
- * Every field except titleRoman/isbn is required. quality (0-1) = build-time prior. */\n`;
+ * Every field except titleRoman/isbn/topics/off is required. quality (0-1) = build-time prior. */\n`;
   const body = `window.THEME_VOCAB = ${JSON.stringify(THEME_VOCAB)};\n`
     + `window.MOOD_VOCAB  = ${JSON.stringify(MOOD_VOCAB)};\n`
     + `window.BOOKS = ${JSON.stringify(final, null, 1)};\n`;
@@ -120,10 +125,10 @@ function emitCatalog(){
 }
 
 // entry-point switch
-if (process.argv[2] === "emit") {
-  const enriched = JSON.parse(fs.readFileSync(path.join(HERE,"enriched.json"),"utf8"));
-  verifySampleEN(enriched, 25).then(()=>{ emitCatalog(); }).catch(e=>{ console.error(e); process.exit(1); });
-} else {
-  console.error("usage: node build-catalog.mjs emit");
+const cmd = process.argv[2];
+if (cmd === "check") await verifyEN(loadExistingCatalog());
+else if (cmd === "emit") { emitCatalog(); await verifyEN(loadExistingCatalog()); }
+else {
+  console.error("usage: node build-catalog.mjs emit | check");
   process.exit(1);
 }
