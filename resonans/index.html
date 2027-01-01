@@ -36,7 +36,8 @@
       --bloom:    #c97e60;
       --bloom-2:  #6b8a76;
       --line:     rgba(42, 38, 29, 0.16);
-      --muted:    rgba(42, 38, 29, 0.55);
+      --muted:    rgba(42, 38, 29, 0.74);
+      --bloom-ink: #a3512f; /* bloom, dark enough to read on paper */
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
@@ -73,14 +74,18 @@
     .stage {
       position: fixed; inset: 0;
       display: flex; flex-direction: column;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
       z-index: 1;
     }
     canvas#sketch {
-      flex: 1;
+      flex: 1 1 0;
+      min-height: 0; /* a canvas otherwise keeps its own proportions and pushes the footer off the screen */
       width: 100%;
       display: block;
       cursor: crosshair;
     }
+
+    canvas#sketch:focus-visible { outline: 1.5px dashed var(--bloom-ink); outline-offset: -7px; }
 
     /* ── Topbar (kicker, mode chips, hint) ─────────────────────────── */
     .topbar {
@@ -99,7 +104,7 @@
     }
     .brand em {
       font-style: italic;
-      color: var(--bloom);
+      color: var(--bloom-ink);
     }
     .kicker {
       font-family: "JetBrains Mono", monospace;
@@ -126,6 +131,9 @@
       border-bottom: 1.5px dashed transparent;
       transition: color 160ms, border-color 160ms;
     }
+    .mode-chip svg { display: block; width: 30px; height: 9px; margin: 3px auto 0; overflow: visible; }
+    .mode-chip path { fill: none; stroke: rgba(42, 38, 29, 0.42); stroke-width: 1.1; stroke-dasharray: 1.5 2; }
+    .mode-chip.done path { stroke: var(--ink); stroke-width: 1.8; stroke-dasharray: none; }
     .mode-chip:hover { color: var(--ink); }
     .mode-chip.active {
       color: var(--ink);
@@ -211,17 +219,34 @@
     .toggle {
       appearance: none; border: none; background: none;
       font-family: inherit; font-size: inherit; letter-spacing: inherit;
-      color: var(--muted); cursor: pointer; padding: 0;
+      color: var(--muted); cursor: pointer; padding: 8px 0 4px;
       border-bottom: 1px dashed var(--line);
     }
     .toggle:hover { color: var(--ink); }
+
+    /* The page just inked invites to the next one. */
+    .next {
+      position: absolute; z-index: 2;
+      left: 32px; top: calc(var(--topbar-h, 76px) + 14px);
+      appearance: none; border: none; background: none;
+      min-height: 44px; padding: 6px;
+      font-family: "Caveat", cursive;
+      font-size: 27px; text-align: left; line-height: 1.1;
+      color: var(--ink);
+      transform: rotate(-1.2deg);
+      cursor: pointer;
+      animation: next-in 900ms ease-out;
+    }
+    .next span { color: var(--bloom-ink); border-bottom: 1.5px dashed var(--bloom); }
+    .next:hover span { color: var(--ink); }
+    @keyframes next-in { from { opacity: 0; } to { opacity: 1; } }
 
     /* ── Notebook overlay text (mode label, hand-written) ──────────── */
     .label-block {
       position: absolute; pointer-events: none;
       /* --topbar-h is measured in resize() so the label always sits just
          below the real header, even after font swap or chip wrap. */
-      top: calc(var(--topbar-h, 76px) + 4px); right: 38px;
+      top: calc(var(--topbar-h, 76px) + 4px); right: calc(38px + env(safe-area-inset-right));
       font-family: "Caveat", cursive;
       color: var(--ink-soft);
       transform: rotate(2deg);
@@ -317,6 +342,18 @@
       color: var(--ink-soft);
       margin: 4px 0 18px;
     }
+    .page-head {
+      font-family: "Caveat", cursive;
+      font-size: 22px; font-weight: 600; color: var(--ink);
+      margin: 0 0 8px;
+    }
+    .own-page {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
+      margin: 0 0 22px;
+    }
+    .own-page .slot { text-align: center; font-family: "JetBrains Mono", monospace; font-size: 10px; color: var(--muted); }
+    .own-page canvas { display: block; width: 100%; height: 48px; margin-bottom: 4px; }
+    .own-page .slot b { display: block; font-weight: 500; color: var(--ink); }
     .gallery-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
@@ -383,6 +420,7 @@
       .footer .lock .pip.lit { box-shadow: none; }
       .gw-skel .cell { animation: none; }
       .gallery-overlay { -webkit-backdrop-filter: none; backdrop-filter: none; }
+      .next { animation: none; }
     }
 
     @media (max-width: 640px) {
@@ -391,13 +429,48 @@
     }
 
     @media (max-width: 640px) {
-      .topbar { padding: 14px 18px 4px; gap: 8px; }
-      .footer { padding: 6px 18px 18px; flex-wrap: wrap; gap: 10px; }
+      .topbar { padding: 12px 18px 4px; gap: 4px 14px; }
+      .topbar .modes { order: 1; width: 100%; justify-content: space-between; }
+      .scene-toggle, .back { min-height: 44px; display: inline-flex; align-items: center; border-bottom: none; }
+      .footer { padding: 6px 18px 14px; flex-wrap: wrap; gap: 4px 16px; }
+      .footer .hint { width: 100%; min-height: 46px; line-height: 1.15; }
+      .footer .spacer { display: none; }
+      .footer .lock { margin-right: auto; }
+      .toggle { min-height: 44px; border-bottom: none; text-decoration: underline dashed 1px; text-underline-offset: 6px; }
       .kicker, .pitch-bar { display: none; }
-      .mode-chip { min-height: 44px; padding: 8px 10px; }
+      .mode-chip { min-height: 44px; padding: 8px 8px; }
       .label-block { right: 18px; }
-      .scene-label { left: 18px; top: calc(var(--topbar-h, 76px) + 54px); }
+      .next { left: 14px; max-width: 62vw; }
+      .scene-label { left: 18px; font-size: 19px; }
     }
+    @media (max-width: 360px) { .mode-chip { padding: 8px 2px; letter-spacing: 0.02em; } }
+    /* A phone held sideways: one slim row above, one below. */
+    @media (max-height: 480px) {
+      .topbar { padding: 4px 18px 0; flex-wrap: nowrap; gap: 14px; }
+      .topbar .modes { flex-wrap: nowrap; order: 0; width: auto; }
+      .kicker { display: none; }
+      .brand { font-size: 27px; }
+      .mode-chip { min-height: 44px; }
+      .scene-toggle, .back { min-height: 44px; display: inline-flex; align-items: center; border-bottom: none; white-space: nowrap; }
+      .footer { padding: 0 18px 4px; flex-wrap: nowrap; }
+      .footer .hint { font-size: 18px; line-height: 1.05; width: auto; min-height: 0; }
+      .toggle { min-height: 40px; white-space: nowrap; border-bottom: none; text-decoration: underline dashed 1px; text-underline-offset: 6px; }
+      .lock { white-space: nowrap; }
+      .label-block .n { font-size: 46px; }
+      .label-block .t { display: none; }
+      .next { top: calc(var(--topbar-h, 50px) + 2px); font-size: 23px; }
+      .scene-label { top: calc(var(--topbar-h, 50px) + 6px); font-size: 19px; }
+    }
+    @media (max-height: 480px) and (max-width: 740px) {
+      .topbar { gap: 8px; }
+      .topbar .spacer { display: none; }
+      .topbar .modes { flex: 1; justify-content: space-between; gap: 0; }
+      .brand { font-size: 23px; }
+      .mode-chip { padding: 8px 2px; letter-spacing: 0; }
+      .scene-toggle, .back { letter-spacing: 0.04em; }
+      .footer { gap: 12px; letter-spacing: 0.06em; }
+    }
+    body.plate .label-block { display: none; }
   </style>
 </head>
 <body>
@@ -406,21 +479,23 @@
       <span class="brand"><em>Reso</em>nans</span>
       <span class="kicker">Sketchbook · Wave Physics</span>
       <span class="spacer"></span>
-      <nav class="modes" aria-label="Mode selector">
-        <button class="mode-chip active" data-mode="1">n=1</button>
-        <button class="mode-chip"        data-mode="2">n=2</button>
-        <button class="mode-chip"        data-mode="3">n=3</button>
-        <button class="mode-chip"        data-mode="4">n=4</button>
-        <button class="mode-chip"        data-mode="5">n=5</button>
-        <button class="mode-chip voice"  data-mode="voice" id="voiceChip">🎤 voice</button>
+      <nav class="modes" aria-label="Pages">
+        <button class="mode-chip active" data-mode="1" aria-pressed="true">n=1<svg viewBox="0 0 30 9" aria-hidden="true"><path d="M0.0 4.5 L0.8 4.2 L1.5 3.9 L2.2 3.7 L3.0 3.4 L3.8 3.1 L4.5 2.9 L5.2 2.6 L6.0 2.4 L6.8 2.2 L7.5 2.0 L8.2 1.8 L9.0 1.6 L9.8 1.4 L10.5 1.3 L11.2 1.2 L12.0 1.1 L12.8 1.0 L13.5 0.9 L14.2 0.9 L15.0 0.9 L15.8 0.9 L16.5 0.9 L17.2 1.0 L18.0 1.1 L18.8 1.2 L19.5 1.3 L20.2 1.4 L21.0 1.6 L21.8 1.8 L22.5 2.0 L23.2 2.2 L24.0 2.4 L24.8 2.6 L25.5 2.9 L26.2 3.1 L27.0 3.4 L27.8 3.7 L28.5 3.9 L29.2 4.2 L30.0 4.5"/></svg></button>
+        <button class="mode-chip" data-mode="2" aria-pressed="false">n=2<svg viewBox="0 0 30 9" aria-hidden="true"><path d="M0.0 4.5 L0.8 3.9 L1.5 3.4 L2.2 2.9 L3.0 2.4 L3.8 2.0 L4.5 1.6 L5.2 1.3 L6.0 1.1 L6.8 0.9 L7.5 0.9 L8.2 0.9 L9.0 1.1 L9.8 1.3 L10.5 1.6 L11.2 2.0 L12.0 2.4 L12.8 2.9 L13.5 3.4 L14.2 3.9 L15.0 4.5 L15.8 5.1 L16.5 5.6 L17.2 6.1 L18.0 6.6 L18.8 7.0 L19.5 7.4 L20.2 7.7 L21.0 7.9 L21.8 8.1 L22.5 8.1 L23.2 8.1 L24.0 7.9 L24.8 7.7 L25.5 7.4 L26.2 7.0 L27.0 6.6 L27.8 6.1 L28.5 5.6 L29.2 5.1 L30.0 4.5"/></svg></button>
+        <button class="mode-chip" data-mode="3" aria-pressed="false">n=3<svg viewBox="0 0 30 9" aria-hidden="true"><path d="M0.0 4.5 L0.8 3.7 L1.5 2.9 L2.2 2.2 L3.0 1.6 L3.8 1.2 L4.5 0.9 L5.2 0.9 L6.0 1.1 L6.8 1.4 L7.5 2.0 L8.2 2.6 L9.0 3.4 L9.8 4.2 L10.5 5.1 L11.2 5.9 L12.0 6.6 L12.8 7.2 L13.5 7.7 L14.2 8.0 L15.0 8.1 L15.8 8.0 L16.5 7.7 L17.2 7.2 L18.0 6.6 L18.8 5.9 L19.5 5.1 L20.2 4.2 L21.0 3.4 L21.8 2.6 L22.5 2.0 L23.2 1.4 L24.0 1.1 L24.8 0.9 L25.5 0.9 L26.2 1.2 L27.0 1.6 L27.8 2.2 L28.5 2.9 L29.2 3.7 L30.0 4.5"/></svg></button>
+        <button class="mode-chip" data-mode="4" aria-pressed="false">n=4<svg viewBox="0 0 30 9" aria-hidden="true"><path d="M0.0 4.5 L0.8 3.4 L1.5 2.4 L2.2 1.6 L3.0 1.1 L3.8 0.9 L4.5 1.1 L5.2 1.6 L6.0 2.4 L6.8 3.4 L7.5 4.5 L8.2 5.6 L9.0 6.6 L9.8 7.4 L10.5 7.9 L11.2 8.1 L12.0 7.9 L12.8 7.4 L13.5 6.6 L14.2 5.6 L15.0 4.5 L15.8 3.4 L16.5 2.4 L17.2 1.6 L18.0 1.1 L18.8 0.9 L19.5 1.1 L20.2 1.6 L21.0 2.4 L21.8 3.4 L22.5 4.5 L23.2 5.6 L24.0 6.6 L24.8 7.4 L25.5 7.9 L26.2 8.1 L27.0 7.9 L27.8 7.4 L28.5 6.6 L29.2 5.6 L30.0 4.5"/></svg></button>
+        <button class="mode-chip" data-mode="5" aria-pressed="false">n=5<svg viewBox="0 0 30 9" aria-hidden="true"><path d="M0.0 4.5 L0.8 3.1 L1.5 2.0 L2.2 1.2 L3.0 0.9 L3.8 1.2 L4.5 2.0 L5.2 3.1 L6.0 4.5 L6.8 5.9 L7.5 7.0 L8.2 7.8 L9.0 8.1 L9.8 7.8 L10.5 7.0 L11.2 5.9 L12.0 4.5 L12.8 3.1 L13.5 2.0 L14.2 1.2 L15.0 0.9 L15.8 1.2 L16.5 2.0 L17.2 3.1 L18.0 4.5 L18.8 5.9 L19.5 7.0 L20.2 7.8 L21.0 8.1 L21.8 7.8 L22.5 7.0 L23.2 5.9 L24.0 4.5 L24.8 3.1 L25.5 2.0 L26.2 1.2 L27.0 0.9 L27.8 1.2 L28.5 2.0 L29.2 3.1 L30.0 4.5"/></svg></button>
+        <button class="mode-chip" data-mode="free" aria-pressed="false">free<svg viewBox="0 0 30 9" aria-hidden="true"><path d="M0 4.5 C3 0 6 1 8 5 S13 8 15 4 S20 1 22 5 S27 7 30 4.5"/></svg></button>
+        <!-- Voice mode is hidden: its pitch detection hears the wrong note too often. Remove `hidden` once detectPitch() is repaired. -->
+        <button class="mode-chip voice" data-mode="voice" id="voiceChip" hidden>🎤 voice</button>
       </nav>
       <span class="pitch-bar" id="pitchBar"><span class="hz" id="pitchHz">— Hz</span><span class="nm" id="pitchNm">n?</span></span>
-      <button class="scene-toggle" id="sceneToggle" aria-pressed="false">Chladni 2D</button>
+      <button class="scene-toggle" id="sceneToggle" aria-pressed="false">Plate</button>
       <a class="back" href="../">← Studio</a>
     </header>
 
     <canvas id="sketch" tabindex="0" role="application"
-            aria-label="Vibrating string sketch — press Space to pluck the centre, Left/Right arrows to pluck off-centre"
+            aria-label="Vibrating string. Space taps the chosen mark, Left and Right choose another mark. Tap again each time the ring closes."
             aria-keyshortcuts="Space ArrowLeft ArrowRight"></canvas>
 
     <div class="label-block" aria-hidden="true">
@@ -428,14 +503,16 @@
       <span class="t" id="modeName">— first harmonic</span>
     </div>
 
-    <div class="scene-label" id="sceneLabel" aria-hidden="true">Chladni 진동판 — n=2,3</div>
+    <div class="scene-label" id="sceneLabel" aria-hidden="true"></div>
+
+    <button class="next" id="nextBtn" hidden></button>
 
     <footer class="footer">
-      <span class="hint" id="hint">tap on the ↓ marks with the beat dot — the line will fill in</span>
+      <span class="hint" id="hint" role="status">tap when the ring closes</span>
       <span class="spacer" style="flex:1"></span>
-      <span class="lock"><span class="pip" id="lockPip"></span><span id="lockText">searching</span></span>
+      <span class="lock"><span class="pip" id="lockPip"></span><span id="lockText">quiet</span></span>
       <button class="toggle" id="muteBtn" aria-pressed="false">sound · on</button>
-      <button class="toggle gallery-open" id="galleryOpenBtn">others' resonances</button>
+      <button class="toggle gallery-open" id="galleryOpenBtn">sketchbook</button>
     </footer>
   </div>
 
@@ -443,13 +520,14 @@
   <div class="gallery-overlay" id="galleryOverlay" aria-hidden="true">
     <div class="gallery-sheet" role="dialog" aria-modal="true" aria-labelledby="galleryTitle">
       <header class="gallery-head">
-        <span class="gallery-title" id="galleryTitle">다른 사람들의 공명</span>
-        <span class="gallery-sub">others' resonances · a quiet sketchbook</span>
-        <button class="gallery-close" id="galleryCloseBtn" aria-label="close">close</button>
+        <span class="gallery-title" id="galleryTitle">The sketchbook</span>
+        <button class="gallery-close" id="galleryCloseBtn">close</button>
       </header>
-      <p class="gallery-note">
-        every locked standing wave is kept here — no scores, no ranking.
-        just the shapes people inked in, and when.
+      <h2 class="page-head">your page</h2>
+      <div class="own-page" id="ownPage"></div>
+      <h2 class="page-head" id="othersHead">others' resonances</h2>
+      <p class="gallery-note" id="othersNote">
+        standing waves other people inked in, and when. no names, no scores, no ranking.
       </p>
       <div class="gallery-grid" id="galleryGrid"></div>
       <div class="gallery-status" id="galleryStatus"><span class="dot">○</span> <span id="galleryStatusText">your own</span></div>
@@ -467,16 +545,14 @@
   <script>
     /* ============================================================
        RESONANS
-       Real 1D wave physics on a fixed-end string. Tap to inject a
-       gaussian pulse at the cursor. Pulses propagate, reflect, and
-       interfere. When the spectral content of the string locks onto
-       a target eigenmode (n=1..5), the pencil line inks itself in
-       and a soft sine tone rises with the lock confidence.
+       Real 1D wave physics on a fixed-end string. Each tap pushes the
+       string where it lands; pushes add up when they arrive in time
+       with a standing wave (n=1..5). A ring closes on the marks when
+       it is time to tap, and the pencil line inks itself in, outward
+       from the marks, while the wave is clear and wide enough.
 
-       Three optional layers on top:
-       • voice mode — mic pitch detection drives target + pluck
-       • Chladni 2D — alternate scene, sand-grain visualization
-       • spectral bar chart — modal coefficients n=1..8 in a corner
+       Also here: a free page with nothing to match, a Chladni plate,
+       and a small chart of which waves the string holds.
 
        No score, no timer, no fail. Sketchbook calm.
        ============================================================ */
@@ -490,148 +566,220 @@
     let reduceMotion = reduceMotionMQ.matches;
     reduceMotionMQ.addEventListener("change", e => { reduceMotion = e.matches; });
 
-    // ── String state ──────────────────────────────────────────────
+    // ── String ────────────────────────────────────────────────────
     const N = 220;                  // grid points along string
     const u  = new Float32Array(N); // displacement
     const uP = new Float32Array(N); // previous step
     const uN = new Float32Array(N); // next step
     const C2 = 0.30;                // wave-speed^2 (kept under CFL = 1)
-    const damping = 0.0028;         // gentle decay
-    // Fixed simulation rate. The string always advances SIM_HZ steps per
-    // wall-clock second regardless of display refresh (30/60/120 Hz), so
-    // the resonant period — and the beat cue derived from it — is the
-    // same on every device.
+    const damping = 0.0014;         // gentle decay (a wave fades over ~6 s)
+    // Fixed simulation rate. The string, the beat and the ink all advance in
+    // these steps, so the game plays the same at 30, 60 or 120 Hz.
     const SIM_HZ = 240;
     const SIM_STEP_MS = 1000 / SIM_HZ;
+    const ANALYSE_EVERY = 4;        // steps between two looks at the string
 
-    // Fixed boundaries
+    let mode = 1;
+    let free = false;      // the free page: no target shape, nothing to match
+    let voiceMode = false; // mic pitch picks the mode (hidden, see #voiceChip)
+
+    // A light finger rests on the still points of the chosen mode, as string
+    // players do for flageolet notes: waves that need those points to move die
+    // away, the chosen one passes untouched.
+    const FINGER = 0.05;
+    let fingers = [];
+    let hushSteps = 0;     // after turning a page the old wave is calmed
+
     function step() {
+      const loss = hushSteps > 0 ? 0.03 : damping;
+      if (hushSteps > 0) hushSteps--;
       for (let i = 1; i < N - 1; i++) {
-        uN[i] = (2 - 2*C2 - damping) * u[i]
-              - (1 - damping) * uP[i]
+        uN[i] = (2 - 2*C2 - loss) * u[i]
+              - (1 - loss) * uP[i]
               + C2 * (u[i+1] + u[i-1]);
       }
       uN[0] = 0; uN[N-1] = 0;
+      for (const f of fingers) {
+        for (let i = f - 2; i <= f + 2; i++) uN[i] -= FINGER * (uN[i] - u[i]);
+      }
       uP.set(u); u.set(uN);
     }
 
+    // Gaussian velocity kick: u moves, uP does not, so the next step sees
+    // momentum rather than a static bump.
     function pluck(idx, amplitude = 1.0, width = 6) {
-      // Gaussian VELOCITY kick. Adding to u but NOT uP means the next
-      // step sees finite-diff velocity (u - uP) ≠ 0 — so we're injecting
-      // momentum, not a static displacement. With u and uP both bumped
-      // by the same amount (the previous design), every pluck started
-      // with zero velocity and could only weakly couple into standing
-      // modes. With the velocity kick, energy accumulates cleanly when
-      // taps are timed at the resonant period.
       for (let i = 1; i < N - 1; i++) {
         const d = i - idx;
-        const g = Math.exp(-(d*d) / (2*width*width));
-        u[i] += amplitude * g * 0.55;
+        u[i] += amplitude * Math.exp(-(d*d) / (2*width*width));
       }
     }
 
-    // ── Mode targets ──────────────────────────────────────────────
-    const MODE_NAMES = {
-      1: "first harmonic — fundamental",
-      2: "second harmonic — octave",
-      3: "third harmonic — perfect fifth",
-      4: "fourth harmonic — second octave",
-      5: "fifth harmonic — major third"
-    };
-    let mode = 1;
-    let voiceMode = false; // when true, mic pitch chooses the active mode
-
-    // Sine targets sampled to grid (fixed boundaries)
-    function targetShape(n) {
-      const t = new Float32Array(N);
-      for (let i = 0; i < N; i++) {
-        t[i] = Math.sin((n * Math.PI * i) / (N - 1));
-      }
-      return t;
+    // ── Modes ─────────────────────────────────────────────────────
+    const NUM_MODES = 8;   // measured; 1..5 can be chosen
+    const SINES = [null];
+    for (let n = 1; n <= NUM_MODES; n++) {
+      SINES.push(Float32Array.from({ length: N }, (_, i) => Math.sin(n * Math.PI * i / (N - 1))));
     }
-    let target = targetShape(mode);
+    // Radians per step of mode n on this grid, and its period in ms.
+    function modeOmega(n) {
+      return 2 * Math.asin(Math.sqrt(C2) * Math.sin(n * Math.PI / (2 * (N - 1))));
+    }
+    function modePeriodMs(n) { return 2 * Math.PI / modeOmega(n) * SIM_STEP_MS; }
+    const PERIOD = [0, 1, 2, 3, 4, 5].map((n) => n && modePeriodMs(n));
 
-    // Project string onto modes 1..NUM_MODES → coefficients.
-    // Standing-wave amplitude in that mode. Use squared sum across modes
-    // as the energy normalizer so the lock score is invariant to scale.
-    const NUM_MODES = 8;
-    function modeEnergies() {
-      // Compute modal coefficients via direct sine projection.
-      const coefs = new Float64Array(NUM_MODES + 1); // index 0 unused
-      let totalE = 1e-9;
+    // Taps are sized so that steady tapping on the beat settles at FULL for
+    // every mode, and shaped narrow enough to fit inside one lobe.
+    const FULL = 1.5;
+    function tapWidth(n) { return Math.min(22, 70 / n); }
+    const TAP_AMP = [0];
+    for (let n = 1; n <= 5; n++) {
+      const w = tapWidth(n), c = (N - 1) / (2 * n);
+      let k = 0;
+      for (let i = 1; i < N - 1; i++) k += SINES[n][i] * Math.exp(-((i - c) ** 2) / (2*w*w));
+      const perKick = k * 2 / (N - 1) / modeOmega(n);
+      const kept = Math.exp(-damping / 2 * modePeriodMs(n) / SIM_STEP_MS);
+      TAP_AMP.push(FULL * (1 - kept) / perKick);
+    }
+
+    function setTarget(n) {
+      mode = n;
+      fingers = [];
+      if (!free) for (let k = 1; k < n; k++) fingers.push(Math.round(k * (N - 1) / n));
+      hushSteps = 150;
+      ink = 0; inked = false;
+      cuePhase = 0.6; cueHeld = true; demoMark = 1;
+    }
+
+    // ── The beat, and the ink ─────────────────────────────────────
+    const modeAmp  = new Float64Array(NUM_MODES + 1); // swing of each mode
+    const modeCoef = new Float64Array(NUM_MODES + 1); // where it is right now
+    const GOAL = 1.0;      // swing at which the wave fills its outline
+    let cuePhase = 0;      // 0..1, a tap belongs at 0
+    let cueHeld = true;    // nobody has tapped this page yet: the first tap sets the beat
+    let demo = true;       // until then the string is nudged softly on the beat
+    let demoMark = 1;
+    let quality = 0;       // 0..1, how well the string matches right now
+    let ink = 0;           // 0..1, how far the ink has spread
+    let inked = false;     // the line is fully inked
+    let onInked = null;    // called once when that happens
+
+    const clamp01 = (v) => Math.min(1, Math.max(0, v));
+
+    // Look at position AND speed: a standing wave passes through flat twice per
+    // swing, and it is no less there when it does.
+    function analyse(ms) {
       for (let n = 1; n <= NUM_MODES; n++) {
-        let c = 0;
-        for (let i = 1; i < N - 1; i++) {
-          c += u[i] * Math.sin((n * Math.PI * i) / (N - 1));
+        const s = SINES[n];
+        let c = 0, v = 0;
+        for (let i = 1; i < N - 1; i++) { c += u[i] * s[i]; v += (u[i] - uP[i]) * s[i]; }
+        c *= 2 / (N - 1); v *= 2 / (N - 1) / modeOmega(n);
+        modeCoef[n] = c;
+        modeAmp[n] = Math.hypot(c, v);
+        if (n === mode) {
+          // The best moment to push is when the wave swings through flat on its
+          // way out. Lean the beat towards that moment, the more so the more
+          // wave there is.
+          const real = Math.atan2(c, v) / (2 * Math.PI);
+          const off = ((real - cuePhase) % 1 + 1.5) % 1 - 0.5;
+          cuePhase += off * clamp01(modeAmp[n] / GOAL) * (1 - Math.exp(-ms / 400));
+          cuePhase = ((cuePhase % 1) + 1) % 1;
         }
-        c *= 2 / (N - 1);
-        coefs[n] = c;
-        totalE += c * c;
       }
-      return { coefs, totalE };
+      if (free) return;
+      let rival = 1e-6;
+      for (let n = 1; n <= NUM_MODES; n++) {
+        if (n !== mode) rival = Math.max(rival, modeAmp[n] * Math.sqrt(n / mode));
+      }
+      const clear = clamp01((modeAmp[mode] / rival - 1.1) / 0.9);
+      const large = clamp01((modeAmp[mode] / GOAL - 0.5) / 0.35);
+      quality = clear * large;
+      // Ink spreads over about three seconds of a good wave, and fades slowly.
+      ink = clamp01(ink + ms * (quality / 3000 - (1 - quality) / (inked ? 12000 : 9000)));
+      if (!inked && ink >= 1) { inked = true; if (onInked) onInked(mode); }
+      else if (inked && ink < 0.3) inked = false;
     }
 
-    // Lock confidence in [0..1]. Reward DOMINANCE of the target mode
-    // over its neighbours — that's what visually reads as "the right
-    // shape" and is achievable with a few well-timed plucks. Strict
-    // energy-purity is too punitive: even a perfect center pluck only
-    // puts ~30-40% of its energy into n=1 (the rest leaks to n=3, 5...).
-    let lockEMA = 0;
-    let targetCoefEMA = 0;   // smoothed magnitude of the target-mode coefficient
-    let lastCoefs = null;     // shared with the spectral bar renderer
-    let sustainedMs = 0;     // ms spent continuously above lock threshold
-    let latchUntil = 0;       // ms timestamp; while now < latchUntil, treat as "still locked"
-    function updateLock() {
-      const { coefs } = modeEnergies();
-      lastCoefs = coefs;
-      const targetMag = Math.abs(coefs[mode]);
-      // Largest competitor magnitude across n=1..5 (the modes the player
-      // can actually pick). Ignore high modes that are never targets.
-      let rivalMag = 1e-6;
-      for (let n = 1; n <= 5; n++) {
-        if (n === mode) continue;
-        const m = Math.abs(coefs[n]);
-        if (m > rivalMag) rivalMag = m;
+    let simAcc = 0;        // ms of simulation owed but not yet stepped
+    let stepCount = 0;
+    function advance(ms) {
+      simAcc += ms;
+      while (simAcc >= SIM_STEP_MS) {
+        step();
+        simAcc -= SIM_STEP_MS;
+        cuePhase += SIM_STEP_MS / PERIOD[mode];
+        if (cuePhase >= 1) {
+          cuePhase -= 1;
+          if (cueHeld && demo && !free) pushLobe((demoMark - 0.5) / mode, TAP_AMP[mode] * 0.28);
+        }
+        if (++stepCount % ANALYSE_EVERY === 0) analyse(ANALYSE_EVERY * SIM_STEP_MS);
       }
-      // Dominance: how much bigger the target is vs. the next one.
-      // 0 → equal, 1 → target is ≥3x its rival.
-      const dominance = Math.min(1, Math.max(0, (targetMag / rivalMag - 1) / 2));
-      // Require the string to actually be moving so a still string
-      // doesn't accidentally read as "locked". Floor lowered from 0.06
-      // → 0.04 so quiet, well-shaped plucks register sooner.
-      const alive = Math.min(1, targetMag / 0.04);
-      const inst = dominance * alive;
-      // EMA at 0.10 (was 0.06) — half-life ~7 frames, so a brief good
-      // rhythm is felt within ~0.25s instead of vanishing into smoothing.
-      lockEMA += (inst - lockEMA) * 0.10;
-      targetCoefEMA += (targetMag - targetCoefEMA) * 0.08;
-      return { lockEMA, coefs, targetMag };
     }
 
-    // ── Audio (Web Audio sine + gentle pluck) ─────────────────────
+    // Push each lobe the way it moves, so every mark works on the same beat.
+    function pushLobe(frac, amp) {
+      const dir = Math.sin(mode * Math.PI * frac) < 0 ? -1 : 1;
+      pluck(frac * (N - 1), dir * amp, tapWidth(mode));
+    }
+
+    // One tap at `frac` (0..1) along the string. Returns how far off the beat
+    // it was, in beats (-0.5..0.5, negative = early), or null for a first tap.
+    function tapString(frac, strength = 1) {
+      const idx = frac * (N - 1);
+      let peak = 0;
+      for (let i = 0; i < N; i++) peak = Math.max(peak, Math.abs(u[i]));
+      // A string already swinging wide gives less: it never leaves the page.
+      const room = clamp01((2.2 - peak) / 0.7);
+      const amp = TAP_AMP[free ? 2 : mode] * (0.9 + 0.2 * Math.random()) * strength * room;
+      hushSteps = 0;
+      if (free) pluck(idx, amp, 14); else pushLobe(frac, amp);
+      if (cueHeld) { cueHeld = false; cuePhase = 0; return null; }
+      const off = ((cuePhase + 0.5) % 1) - 0.5;
+      // A tap well off the beat smudges the ink a little.
+      if (Math.abs(off) > 0.25) ink = Math.max(0, ink - 0.12);
+      return off;
+    }
+
+    // ── Audio ─────────────────────────────────────────────────────
     let audioCtx = null;
-    let masterGain = null;   // every voice goes through here
-    let resOsc = null;       // resonance drone
-    let resGain = null;
+    let masterGain = null; // every voice goes through here
+    let drones = [];       // one soft tone per mode, louder as it is inked
     let muted = false;
+
+    // A real harmonic series, so everything inked in rings as one chord.
+    const BASE_HZ = 164.8;
+    const MODE_HZ = { 1: BASE_HZ, 2: BASE_HZ * 2, 3: BASE_HZ * 3, 4: BASE_HZ * 4, 5: BASE_HZ * 5 };
+
+    function wave(partials) {
+      const imag = new Float32Array(partials.length + 1);
+      partials.forEach((p, k) => { imag[k + 1] = p; });
+      return audioCtx.createPeriodicWave(new Float32Array(imag.length), imag, { disableNormalization: true });
+    }
+
+    function buildAudio(ctx) {
+      audioCtx = ctx;
+      masterGain = ctx.createGain();
+      masterGain.gain.value = 0.8;
+      // Catches the sum when many taps and the chord overlap.
+      const soft = ctx.createDynamicsCompressor();
+      soft.threshold.value = -14; soft.ratio.value = 6;
+      masterGain.connect(soft); soft.connect(ctx.destination);
+      // Overtones let the low notes carry on a phone speaker.
+      const shape = wave([0.55, 0.42, 0.32, 0.18, 0.09]);
+      drones = [1, 2, 3, 4, 5].map((n) => {
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.setPeriodicWave(shape);
+        osc.frequency.value = MODE_HZ[n];
+        gain.gain.value = 0;
+        osc.connect(gain); gain.connect(masterGain); osc.start();
+        return { gain, level: 0 };
+      });
+    }
 
     function ensureAudio() {
       if (!audioCtx) {
         const Ctx = window.AudioContext || window.webkitAudioContext;
         if (!Ctx) return;
-        audioCtx = new Ctx();
-        masterGain = audioCtx.createGain();
-        masterGain.gain.value = 0.65;
-        masterGain.connect(audioCtx.destination);
-
-        // Drone for the locked mode
-        resOsc = audioCtx.createOscillator();
-        resOsc.type = "sine";
-        resGain = audioCtx.createGain();
-        resGain.gain.value = 0;
-        resOsc.connect(resGain);
-        resGain.connect(masterGain);
-        resOsc.start();
+        buildAudio(new Ctx());
       }
       // Browsers create the context in `suspended` state until a user
       // gesture explicitly resumes it; iOS Safari is strict here.
@@ -640,49 +788,48 @@
       }
     }
 
-    // Map mode 1..5 to a pleasing pentatonic-feeling pitch ladder.
-    const MODE_HZ = { 1: 196.0, 2: 261.6, 3: 329.6, 4: 392.0, 5: 523.3 };
-
-    // Resonant period of the simulation, in ms. Time for a wave pulse
-    // to traverse the string twice (round trip). At SIM_HZ = 240 steps/s
-    // and c² = 0.30, n=1 ≈ 3.3s, n=5 ≈ 0.67s — independent of frame rate.
-    function modePeriodMs(n) {
-      const cWave = Math.sqrt(C2);
-      const stepsPerTraversal = (N - 1) / cWave;
-      const stepsPerPeriod = (2 * stepsPerTraversal) / n;
-      return stepsPerPeriod * SIM_STEP_MS;
-    }
-    // One-line player hint: how often to tap, in seconds.
-    function tempoHint(n) {
-      const sec = modePeriodMs(n) / 1000;
-      const where = n === 1 ? "near the middle" : `on the ${n} ↓ marks`;
-      if (sec >= 1.2) return `tap ${where} every ~${sec.toFixed(1)}s — slow and steady`;
-      if (sec >= 0.7) return `tap ${where} every ~${sec.toFixed(1)}s — medium beat`;
-      return `tap ${where} every ~${sec.toFixed(2)}s — quick, rhythmic`;
+    function note(hz, shape, level, seconds, delay = 0) {
+      if (!audioCtx || muted) return;
+      const t = audioCtx.currentTime + delay;
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.setPeriodicWave(shape);
+      o.frequency.value = hz;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(level, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + seconds);
+      o.connect(g); g.connect(masterGain);
+      o.start(t); o.stop(t + seconds + 0.02);
     }
 
-    function setDronePitch() {
-      if (!resOsc) return;
-      resOsc.frequency.exponentialRampToValueAtTime(
-        MODE_HZ[mode],
-        audioCtx.currentTime + 0.25
-      );
+    // The string answers as a string does: overtone k is as loud as the
+    // tapped point lets it be, so a mark sounds round and a still point thin.
+    function pluckSound(frac) {
+      const n = free ? 1 : mode;
+      const partials = [];
+      for (let k = 1; k <= 9; k++) {
+        partials.push((0.22 + 0.78 * Math.abs(Math.sin(k * n * Math.PI * frac))) / Math.pow(k, 1.35));
+      }
+      note(MODE_HZ[n], wave(partials), 0.55, 1.1);
     }
 
-    function pluckSound(amplitude = 0.35) {
-      if (!audioCtx || !masterGain || muted) return;
-      const o = audioCtx.createOscillator();
-      const g = audioCtx.createGain();
-      const lp = audioCtx.createBiquadFilter();
-      lp.type = "lowpass";
-      lp.frequency.value = 1800;
-      o.type = "triangle";
-      o.frequency.value = MODE_HZ[mode] * 2;
-      g.gain.setValueAtTime(amplitude, audioCtx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.6);
-      o.connect(lp); lp.connect(g); g.connect(masterGain);
-      o.start();
-      o.stop(audioCtx.currentTime + 0.62);
+    // Everything inked so far, from the bottom up.
+    function chord() {
+      const shape = wave([0.9, 0.2, 0.08]);
+      Object.keys(inkedOn).map(Number).sort().forEach((n, i) => note(MODE_HZ[n], shape, 0.15, 3.2, 0.1 + i * 0.16));
+    }
+
+    function updateDrones() {
+      if (!audioCtx) return;
+      for (let n = 1; n <= 5; n++) {
+        let v = 0;
+        if (!muted && free) v = 0.07 * clamp01(modeAmp[n] - 0.12);
+        else if (!muted && n === mode) v = 0.13 * ink;
+        const d = drones[n - 1];
+        if (Math.abs(v - d.level) > 0.002 || (v === 0 && d.level !== 0)) {
+          d.level = v;
+          d.gain.gain.setTargetAtTime(v, audioCtx.currentTime, 0.18);
+        }
+      }
     }
 
     // ── Mic input + pitch detection ───────────────────────────────
@@ -815,15 +962,12 @@
         // Settle into the smoothed mode index
         const m = Math.max(1, Math.min(5, Math.round(micModeEMA)));
         if (m !== mode) {
-          mode = m;
-          target = targetShape(mode);
+          setTarget(m);
           syncModeUI();
-          if (audioCtx) setDronePitch();
         }
         // Pluck position and amplitude scale with RMS
         const amp = Math.min(1.4, 0.25 + micRMS * 8.0);
-        const pos = Math.floor(N * 0.5 + (Math.random() - 0.5) * N * 0.4);
-        pluck(pos, amp, 5);
+        tapString(0.3 + Math.random() * 0.4, amp);
       }
     }
 
@@ -833,24 +977,27 @@
     let stringW = 0;
     let leftX = 0, rightX = 0;
     let viewW = 0, viewH = 0;
+    let waveScale = 90;   // pixels per unit of swing
+    const SWING_MAX = 2.3; // the drawn line never goes further than this
     const stageEl = document.querySelector(".stage");
     const topbarEl = document.querySelector(".topbar");
     function resize() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
-      // Publish the real header height so absolutely-positioned labels
-      // sit below it whatever the chips wrapped to.
-      stageEl.style.setProperty("--topbar-h", topbarEl.offsetHeight + "px");
+      // Publish where the header really ends so the absolutely-positioned
+      // labels sit below it whatever the chips wrapped to.
+      stageEl.style.setProperty("--topbar-h", topbarEl.offsetTop + topbarEl.offsetHeight + "px");
       const r = canvas.getBoundingClientRect();
       canvas.width  = Math.floor(r.width * dpr);
       canvas.height = Math.floor(r.height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       viewW = r.width;
       viewH = r.height;
-      stringY = r.height * 0.55;
+      stringY = r.height * 0.52;
       const sidePad = Math.max(36, Math.min(r.width, r.height) * 0.08);
-      leftX = sidePad;
+      leftX  = sidePad;
       rightX = r.width - sidePad;
       stringW = rightX - leftX;
+      waveScale = Math.min(130, stringW * 0.3, (viewH - stringY - 8) / SWING_MAX);
     }
     window.addEventListener("resize", resize);
     // The canvas is flex:1 under a wrapping header — it reflows on font
@@ -860,6 +1007,7 @@
     }
 
     function gridX(i) { return leftX + (i / (N - 1)) * stringW; }
+    function markFrac(k) { return (k - 0.5) / mode; } // k = 1..mode
 
     // Hand-drawn line: multi-pass jitter strokes for a graphite feel.
     function strokePath(coords, opts) {
@@ -869,7 +1017,7 @@
       ctx.strokeStyle = color;
       ctx.lineWidth = lineWidth;
       for (let p = 0; p < passes; p++) {
-        ctx.globalAlpha = alpha * (0.55 + 0.45 * Math.random());
+        ctx.globalAlpha = alpha * (reduceMotion ? 0.9 : 0.55 + 0.45 * Math.random());
         ctx.beginPath();
         for (let i = 0; i < coords.length; i++) {
           const [x, y] = coords[i];
@@ -883,76 +1031,151 @@
       ctx.globalAlpha = 1;
     }
 
-    // Build the displaced curve once per frame
+    // Height of the line at grid point i, easing off before the page edge.
+    function lineY(i) {
+      const d = Math.abs(u[i]), knee = SWING_MAX - 0.6;
+      const shown = d <= knee ? d : knee + 0.6 * Math.tanh((d - knee) / 0.6);
+      return stringY - Math.sign(u[i]) * shown * waveScale;
+    }
     const curveCoords = new Array(N);
-    function buildCurve(scaleAmp) {
-      for (let i = 0; i < N; i++) {
-        curveCoords[i] = [gridX(i), stringY - u[i] * scaleAmp];
-      }
+    function buildCurve() {
+      for (let i = 0; i < N; i++) curveCoords[i] = [gridX(i), lineY(i)];
     }
 
-    // Watercolor blooms at antinodes when locked
-    function drawBlooms(lock) {
-      // Threshold lifted from 0.18 → 0.15 so blooms start to bleed in
-      // just before the pip lights at 0.25 — gives a "warming" visual
-      // cue on the page itself, not just in the footer.
-      if (lock < 0.15) return;
-      const a = Math.min(1, (lock - 0.15) / 0.30);
+    // The inked parts of the line: they start at the marks and grow towards
+    // the still points until they meet.
+    function drawInk() {
+      if (ink < 0.02) return;
+      const swell = celebrate(700);
+      let run = [];
+      const flush = () => {
+        if (run.length > 1) strokePath(run, {
+          color: "rgba(30, 26, 18, 1)", alpha: 1,
+          jitter: reduceMotion ? 0.2 : 0.7,
+          passes: reduceMotion ? 1 : 3, lineWidth: 2.6 + 1.6 * swell
+        });
+        run = [];
+      };
+      for (let i = 0; i < N; i++) {
+        const lobe = (i / (N - 1)) * mode;
+        const fromMark = Math.abs((lobe % 1) - 0.5) * 2;
+        if (fromMark <= ink * 1.02) run.push(curveCoords[i]); else flush();
+      }
+      flush();
+    }
+
+    // Watercolour at the marks: a hint while warming, a wide bloom when the
+    // line has just been inked in.
+    let celebrateAt = -1e9;
+    function celebrate(ms) { // 1 → 0 over `ms` after the ink closed
+      return Math.max(0, 1 - (performance.now() - celebrateAt) / ms);
+    }
+    function drawBlooms(now) {
+      const swell = celebrate(2600);
+      const a = Math.max(ink, swell);
+      if (a < 0.05) return;
       ctx.save();
       ctx.globalCompositeOperation = "multiply";
-      for (let n = 1; n <= mode; n++) {
-        const xi = (n - 0.5) / mode;
-        const i = Math.floor(xi * (N - 1));
-        const x = gridX(i);
-        const y = stringY - u[i] * 90;
-        const r = 28 + 36 * a + (reduceMotion ? 0 : 8 * Math.sin(performance.now() * 0.001 + n));
+      for (let k = 1; k <= mode; k++) {
+        const x = leftX + markFrac(k) * stringW;
+        const y = lineY(Math.round(markFrac(k) * (N - 1)));
+        const r = 22 + 46 * ink
+                + (reduceMotion ? 30 * (swell > 0) : 90 * swell * (1 - swell) * 2 + 5 * Math.sin(now * 0.001 + k));
         const grd = ctx.createRadialGradient(x, y, 0, x, y, r);
-        grd.addColorStop(0,   `rgba(201, 126, 96, ${0.18 * a})`);
-        grd.addColorStop(0.6, `rgba(201, 126, 96, ${0.06 * a})`);
-        grd.addColorStop(1,   `rgba(201, 126, 96, 0)`);
+        const tint = 0.3 * a;
+        grd.addColorStop(0, `rgba(201, 126, 96, ${tint})`);
+        grd.addColorStop(0.6, `rgba(201, 126, 96, ${tint * 0.4})`);
+        grd.addColorStop(1, "rgba(201, 126, 96, 0)");
         ctx.fillStyle = grd;
         ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
       }
       ctx.restore();
     }
 
-    // Ghost target line (faint dashed sine of current mode).
-    // Drawn with the SAME amplitude scale as the live curve, and sized
-    // to whatever modal energy the player has built up — so the live
-    // line can literally lay over the ghost when the shape locks in.
-    // A small floor keeps the ghost visible before the first pluck.
-    function drawTarget(curveAmp) {
-      // Floor raised 0.18 → 0.45 so the ghost is clearly visible BEFORE
-      // the player has built any energy — they can see what to aim for.
-      const tAmp = curveAmp * (Math.max(0.45, targetCoefEMA * 1.6));
-      // Sign: lock onto the sign of the current target coefficient so
-      // the ghost flips with the player's pluck instead of fighting it.
-      const sign = (targetCoefEMA > 1e-4 && lastCoefs)
-        ? Math.sign(lastCoefs[mode]) || 1
-        : 1;
+    // The outline to fill: how far this wave should swing, both ways.
+    function drawTarget() {
       ctx.save();
-      ctx.strokeStyle = "rgba(107, 138, 118, 0.55)";
-      ctx.setLineDash([1, 6]);
+      const edge = (side) => {
+        for (let i = 0; i < N; i += 2) {
+          ctx.lineTo(gridX(i), stringY - side * SINES[mode][i] * GOAL * waveScale);
+        }
+        ctx.lineTo(rightX, stringY);
+      };
+      ctx.fillStyle = "rgba(107, 138, 118, 0.09)";
+      ctx.strokeStyle = "rgba(70, 102, 82, 0.9)";
       ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      for (let i = 0; i < N; i++) {
-        const x = gridX(i);
-        const y = stringY - sign * target[i] * tAmp;
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      ctx.lineCap = "round";
+      for (const side of [1, -1]) {
+        ctx.beginPath(); ctx.moveTo(leftX, stringY); edge(side);
+        ctx.setLineDash([]); ctx.fill();
+        ctx.setLineDash([1, 6]); ctx.stroke();
       }
-      ctx.stroke();
       ctx.restore();
     }
-    // Build standing-wave coordinates for a ghost line (mode n, amplitude amp).
-    // Returns array of [x, y] coords matching curveCoords format.
-    function ghostCoords(n, amp) {
-      const coords = new Array(N);
-      for (let i = 0; i < N; i++) {
-        const x = gridX(i);
-        const y = stringY - Math.sin((n * Math.PI * i) / (N - 1)) * amp;
-        coords[i] = [x, y];
+
+    // Marks: where to tap, and a ring that closes when it is time.
+    let activeMark = 1;
+    function drawMarks() {
+      const gap = stringW / mode;
+      const far = Math.min(40, gap * 0.46), near = 9;
+      const beat = Math.exp(-5 * cuePhase);      // flash as the ring closes
+      ctx.save();
+      for (let k = 1; k <= mode; k++) {
+        const x = leftX + markFrac(k) * stringW;
+        const on = k === activeMark;
+        ctx.globalAlpha = on ? 1 : 0.5;
+        ctx.strokeStyle = ctx.fillStyle = "#a3512f";
+        ctx.lineWidth = on ? 1.8 : 1.3;
+        ctx.beginPath(); ctx.arc(x, stringY, near, 0, Math.PI * 2); ctx.stroke();
+        if (beat > 0.05) {
+          ctx.globalAlpha *= 0.75 * beat;
+          ctx.beginPath(); ctx.arc(x, stringY, near, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = on ? 1 : 0.5;
+        }
+        ctx.beginPath();
+        if (reduceMotion) {
+          // No moving ring: an arc fills up in place instead.
+          ctx.arc(x, stringY, near + 5, -Math.PI / 2, -Math.PI / 2 + cuePhase * Math.PI * 2);
+        } else {
+          ctx.globalAlpha *= 0.25 + 0.75 * cuePhase;
+          ctx.arc(x, stringY, far + (near - far) * cuePhase, 0, Math.PI * 2);
+        }
+        ctx.stroke();
       }
-      return coords;
+      ctx.restore();
+    }
+
+    // Handwriting on the page: the first invitation, and a word after each tap.
+    let everTapped = false;
+    let word = null; // { text, x, at }
+    function drawWords(now) {
+      ctx.save();
+      ctx.textAlign = "center";
+      if (!everTapped) {
+        const x = leftX + markFrac(activeMark) * stringW;
+        ctx.fillStyle = "#2a261d";
+        ctx.font = '600 32px "Caveat", cursive';
+        // Inside the outline where there is room, above it where there is not.
+        const up = waveScale > 84 ? 54 : waveScale + 10;
+        ctx.fillText(free ? "tap anywhere" : "tap here", x, stringY - up);
+      } else if (word) {
+        const age = (now - word.at) / 1300;
+        if (age >= 1) word = null;
+        else {
+          ctx.globalAlpha = Math.min(1, 2.5 * (1 - age));
+          ctx.fillStyle = word.good ? "#a3512f" : "#4a4234";
+          ctx.font = '600 23px "Caveat", cursive';
+          const half = ctx.measureText(word.text).width / 2 + 6;
+          const x = Math.min(viewW - half, Math.max(half, word.x));
+          const y = stringY + 58 + (reduceMotion ? 0 : 6 * age);
+          // A rim of paper keeps the word readable over the lines.
+          ctx.strokeStyle = "rgba(244, 236, 214, 0.9)";
+          ctx.lineWidth = 5; ctx.lineJoin = "round";
+          ctx.strokeText(word.text, x, y);
+          ctx.fillText(word.text, x, y);
+        }
+      }
+      ctx.restore();
     }
 
     // Bird perched on the right peg
@@ -985,160 +1208,28 @@
       ctx.restore();
     }
 
-    // Antinode hints — subtle dashed verticals at each (k-0.5)/n on the
-    // string showing the player WHERE to tap for the active mode. A
-    // small "↓" arrow above each marks the spot. Without this, picking
-    // the right tempo doesn't help — every mode has nodes where taps
-    // can't excite that mode at all (physically correct but invisible).
-    function drawAntinodeHints() {
-      ctx.save();
-      ctx.strokeStyle = "rgba(201, 126, 96, 0.32)";
-      ctx.lineWidth = 1.0;
-      ctx.setLineDash([2, 5]);
-      ctx.fillStyle = "rgba(201, 126, 96, 0.55)";
-      ctx.font = '13px "Caveat", cursive';
-      ctx.textAlign = "center";
-      for (let k = 1; k <= mode; k++) {
-        const xRel = (k - 0.5) / mode;
-        const x = leftX + xRel * stringW;
-        // Vertical dashed line ±28 px around the string
-        ctx.beginPath();
-        ctx.moveTo(x, stringY - 28);
-        ctx.lineTo(x, stringY + 28);
-        ctx.stroke();
-        // Small "↓" cap above so it reads as a target
-        ctx.fillText("↓", x, stringY - 34);
-      }
-      ctx.setLineDash([]);
-      ctx.restore();
-    }
-
-    // Tempo cue — a pulsing graphite dot above the string that beats at
-    // the resonant period of the active mode. Gives the player a clear
-    // visual rhythm to tap with. Renders only in the 1D string scene.
-    function drawTempoCue(now) {
-      const periodMs = modePeriodMs(mode);
-      // Phase in [0..1) over the resonance period.
-      const phase = ((now % periodMs) / periodMs);
-      // Sharp beat curve: bright pulse on downbeat, fading to dim.
-      // exp(-k * phase) gives a clean decay shape.
-      const pulse = Math.exp(-3.5 * phase);
-      const x = leftX + 18;
-      const y = stringY - 56;
-      ctx.save();
-      // Faint period bar — a dashed arc that fills as the period elapses
-      ctx.strokeStyle = "rgba(42, 38, 29, 0.22)";
-      ctx.lineWidth = 1.2;
-      ctx.setLineDash([2, 4]);
-      ctx.beginPath();
-      ctx.arc(x, y, 14, -Math.PI / 2, -Math.PI / 2 + phase * Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      // The pulsing dot itself
-      const r = 4 + 5 * pulse;
-      const a = 0.30 + 0.55 * pulse;
-      ctx.fillStyle = `rgba(201, 126, 96, ${a.toFixed(3)})`;
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-      // Hand-written "beat" caption, fades on each pulse
-      ctx.fillStyle = `rgba(42, 38, 29, ${(0.40 + 0.20 * pulse).toFixed(3)})`;
-      ctx.font = '13px "Caveat", cursive';
-      ctx.textBaseline = "middle";
-      ctx.fillText("beat", x + 22, y);
-      ctx.restore();
-    }
-
-    // Rival-leak counter-shape — Tier D. Draws the dominant non-target
-    // mode as a faint dashed sine, scaled by its actual coefficient. The
-    // player sees what is fighting their target instead of just a number
-    // on a chart. Skipped if no rival has any energy.
-    function drawRivalLeak(curveAmp) {
-      if (!lastCoefs) return;
-      let rivalN = 0, rivalC = 0;
-      for (let n = 1; n <= 5; n++) {
-        if (n === mode) continue;
-        const m = Math.abs(lastCoefs[n]);
-        if (m > rivalC) { rivalC = m; rivalN = n; }
-      }
-      if (rivalN === 0 || rivalC < 0.02) return;
-      const sign = Math.sign(lastCoefs[rivalN]) || 1;
-      // Render small — 70% the height of the live curve at that coef —
-      // and grayer than the green ghost so it reads as "interference".
-      const tAmp = curveAmp * rivalC * 1.2;
-      ctx.save();
-      ctx.strokeStyle = "rgba(160, 120, 100, 0.35)";
-      ctx.setLineDash([2, 5]);
-      ctx.lineWidth = 1.1;
-      ctx.beginPath();
-      for (let i = 0; i < N; i++) {
-        const x = gridX(i);
-        const y = stringY - sign * Math.sin((rivalN * Math.PI * i) / (N - 1)) * tAmp;
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      }
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // Draw faint, drifting ghost lines of others' locked waves — ambient presence only.
-    // NO counts, NO names, NO ranking. Fetch-on-open only, NO realtime.
-    // The "others" list is recomputed only when the module script swaps in
-    // a new records array — not every frame.
+    // Once you have inked a wave yourself, a few waves of other people show
+    // through the paper. Presence only: no names, no counts.
     let ghostSrc = null;
     let ghostOthers = [];
     function drawGhostLines(now) {
-      const ghostWaves = window.__resonansGhostWaves || [];
-      if (!ghostWaves || ghostWaves.length === 0) return;
-      if (ghostWaves !== ghostSrc) {
-        ghostSrc = ghostWaves;
-        // Filter out own waves (ghost lines are "others", not self-echo).
-        // playerId is in module scope, so compare against localStorage directly.
+      const waves = window.__resonansGhostWaves || [];
+      if (waves !== ghostSrc) {
+        ghostSrc = waves;
         let me = null;
         try { me = localStorage.getItem("vibe.resonans.player-id"); } catch (e) {}
-        ghostOthers = ghostWaves.filter(r => r.player_id !== me);
+        ghostOthers = waves.filter(r => r.player_id !== me).slice(0, 5);
       }
-      const others = ghostOthers;
-      if (others.length === 0) return;
-
-      ctx.save();
-      // Render oldest-to-newest so newest ghosts draw on top (faintest to most visible).
-      for (let i = others.length - 1; i >= 0; i--) {
-        const r = others[i];
+      if (!inkedThisVisit.size) return;
+      ghostOthers.forEach((r, i) => {
         const n = Math.max(1, Math.min(5, Math.round(r.mode || 1)));
-        // Clamp to ~2 (not 5) so a stray high-amplitude record can't draw a giant
-        // spike; stored amplitudes land ~1.5-2, matching the live curve's 90px scale.
-        const amp = Math.max(0, Math.min(2, +(r.amplitude || 0))) * 90;
-
-        // Fade opacity based on age: recent = more visible, old = near-invisible.
-        // Parse created (space-separated; Safari NaN gotcha).
-        const createdMs = Date.parse((r.created || "").replace(" ", "T"));
-        const ageMs = Date.now() - (isNaN(createdMs) ? 0 : createdMs);
-        const ageFade = Math.max(0, Math.min(1, 1 - ageMs / (14 * 86400 * 1000))); // fade over 14 days
-
-        // Slow horizontal drift (phase offset based on record id or index).
-        const driftPhase = (now * 0.00005 + i * 0.3) % 1;
-        const driftX = reduceMotion ? 0 : driftPhase * stringW * 0.1 - stringW * 0.05;
-
-        // Base opacity: very faint (0.08-0.14 range), scaled by age.
-        let baseAlpha = (0.08 + ageFade * 0.06);
-        // Reduced-motion: even fainter or omit entirely.
-        if (reduceMotion) baseAlpha *= 0.5;
-        if (baseAlpha < 0.02) continue;
-
-        // Build coords and offset by drift.
-        const coords = ghostCoords(n, amp);
-        const driftedCoords = coords.map(([x, y]) => [x + driftX, y]);
-
-        // Draw with the same hand-drawn style as the main string, but single pass + faint.
-        strokePath(driftedCoords, {
-          color: "rgba(107, 138, 118, 0.55)", // same muted bloom-2 as the target ghost
-          alpha: baseAlpha,
-          jitter: reduceMotion ? 0.2 : 0.8,
-          passes: 1,
-          lineWidth: 1.2
+        const amp = Math.min(1.2, Math.max(0.3, +r.amplitude || 0)) * waveScale;
+        const sway = reduceMotion ? 0.6 : Math.sin(now * 0.0002 + i * 1.7);
+        strokePath(Array.from({ length: N }, (_, j) => [gridX(j), stringY - SINES[n][j] * amp * sway]), {
+          color: "rgb(107, 138, 118)", alpha: 0.11,
+          jitter: reduceMotion ? 0 : 0.8, passes: 1, lineWidth: 1.2
         });
-      }
-      ctx.restore();
+      });
     }
 
     // Pegs at both ends
@@ -1152,70 +1243,35 @@
       ctx.beginPath(); ctx.ellipse(rightX, stringY+5, 4, 1.2, 0, 0, Math.PI*2); ctx.fill();
     }
 
-    // ── Spectral bar chart (modal coefficients n=1..NUM_MODES) ────
-    // Tucked into the bottom-left of the canvas. Each bar is a
-    // hand-drawn graphite rectangle with a couple of jitter passes.
-    // The active mode bar uses --bloom; rivals stay graphite.
+    // Which waves the string holds, n=1..8: a small side note.
     function drawSpectrum() {
-      if (!lastCoefs) return;
+      if (viewH < 340) return; // no room beside the string on a phone held sideways
       const padX = Math.max(20, Math.min(38, viewW * 0.04));
-      const padY = Math.max(80, Math.min(120, viewH * 0.18));
-      const baseY = viewH - padY;
-      const chartW = Math.min(220, viewW * 0.32);
-      const chartH = 70;
+      const baseY = viewH - 20;
+      const chartW = Math.min(170, viewW * 0.4);
+      const chartH = 44;
       const slot = chartW / NUM_MODES;
-      const barW = slot * 0.6;
-
-      // Find max coefficient magnitude as a relative scale; floor so the
-      // chart doesn't explode when the string is barely moving.
-      let maxMag = 0.04;
-      for (let n = 1; n <= NUM_MODES; n++) {
-        const m = Math.abs(lastCoefs[n]);
-        if (m > maxMag) maxMag = m;
-      }
-
+      const barW = slot * 0.55;
+      let max = 0.4;
+      for (let n = 1; n <= NUM_MODES; n++) max = Math.max(max, modeAmp[n]);
       ctx.save();
-      // Faint baseline + label
-      ctx.strokeStyle = "rgba(42, 38, 29, 0.30)";
+      ctx.strokeStyle = "rgba(42, 38, 29, 0.35)";
       ctx.setLineDash([2, 4]);
       ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(padX, baseY + 0.5);
-      ctx.lineTo(padX + chartW, baseY + 0.5);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      // Hand-written caption above the chart
-      ctx.fillStyle = "rgba(42, 38, 29, 0.55)";
-      ctx.font = '14px "Caveat", cursive';
-      ctx.textBaseline = "alphabetic";
-      ctx.fillText("modal energies", padX, baseY - chartH - 8);
-
+      ctx.beginPath(); ctx.moveTo(padX, baseY + 0.5); ctx.lineTo(padX + chartW, baseY + 0.5); ctx.stroke();
+      ctx.fillStyle = "rgba(42, 38, 29, 0.74)";
+      ctx.font = '16px "Caveat", cursive';
+      ctx.fillText("waves in the string", padX, baseY - chartH - 7);
+      ctx.font = '10px "JetBrains Mono", monospace';
+      ctx.textAlign = "center";
       for (let n = 1; n <= NUM_MODES; n++) {
-        const m = Math.abs(lastCoefs[n]);
-        const h = Math.min(chartH, (m / maxMag) * chartH);
-        const x = padX + (n - 1) * slot + (slot - barW) / 2;
-        const y = baseY - h;
-
-        const isActive = (n === mode);
-        const color = isActive ? "rgba(201, 126, 96, 0.85)" : "rgba(42, 38, 29, 0.55)";
-
-        // Two graphite passes for the sketch feel
-        const passes = reduceMotion ? 1 : 2;
-        for (let p = 0; p < passes; p++) {
-          ctx.globalAlpha = isActive ? 0.85 : 0.55;
-          ctx.fillStyle = color;
-          const j = reduceMotion ? 0 : 0.6;
-          const jx = (Math.random() - 0.5) * j;
-          const jy = (Math.random() - 0.5) * j;
-          ctx.fillRect(x + jx, y + jy, barW, h);
-        }
-        ctx.globalAlpha = 1;
-
-        // Tiny n label below
-        ctx.fillStyle = isActive ? "rgba(201, 126, 96, 0.85)" : "rgba(42, 38, 29, 0.45)";
-        ctx.font = '10px "JetBrains Mono", monospace';
-        ctx.fillText(String(n), x + barW / 2 - 3, baseY + 12);
+        const h = modeAmp[n] / max * chartH;
+        const x = padX + (n - 0.5) * slot;
+        const on = !free && n === mode;
+        ctx.fillStyle = on ? "rgba(201, 126, 96, 0.9)" : "rgba(42, 38, 29, 0.42)";
+        ctx.fillRect(x - barW / 2, baseY - h, barW, h);
+        ctx.fillStyle = on ? "#a3512f" : "rgba(42, 38, 29, 0.74)";
+        ctx.fillText(String(n), x, baseY + 13);
       }
       ctx.restore();
     }
@@ -1281,10 +1337,11 @@
       if (!sandInit) initSand();
       // Plate rectangle inside the canvas
       const margin = Math.max(28, Math.min(viewW, viewH) * 0.06);
-      const plateW = Math.min(viewW - margin * 2, viewH * 1.5);
+      const top = 52; // the handwritten label sits above the plate
+      const plateW = Math.min(viewW - margin * 2, (viewH - top - 14) * 1.5);
       const plateH = plateW * (2 / 3);
       const plateX = (viewW - plateW) / 2;
-      const plateY = Math.max(70, (viewH - plateH) / 2);
+      const plateY = top + (viewH - top - 14 - plateH) / 2;
 
       // Cream paper plate underlay (subtle inner shadow only — we keep
       // the page's grain visible through the plate)
@@ -1368,300 +1425,245 @@
       // Update scene label content
       const sl = document.getElementById("sceneLabel");
       const driving = modes.map(m => `(${m.p},${m.q})`).join(" + ");
-      sl.textContent = `Chladni 진동판 — n=${n}  ${driving}`;
+      sl.textContent = `Chladni plate, n=${n}  ${driving}`;
     }
 
     // ── Main loop ────────────────────────────────────────────────
     let scene = "string"; // "string" | "chladni"
     let lastT = performance.now();
-    let simAcc = 0; // ms of simulation owed but not yet stepped
     function frame(now) {
       // Clamp dt so a long tab-away doesn't spiral into thousands of steps.
       const dt = Math.min(50, Math.max(0, now - lastT));
       lastT = now;
+      if (scene === "string") advance(dt);
+      if (voiceMode || micActive) { processMic(dt); updatePitchUI(); }
 
-      // Always step the 1D string and update lock — so switching scenes
-      // or toggling voice mode doesn't lose continuity. Fixed timestep:
-      // accumulate wall-clock time and drain it in SIM_STEP_MS chunks.
-      simAcc += dt;
-      while (simAcc >= SIM_STEP_MS) { step(); simAcc -= SIM_STEP_MS; }
-      const { lockEMA, coefs } = updateLock();
-
-      // Mic processing (voice mode is the only consumer; we keep the
-      // analyser active whenever the mic is enabled so the pitch UI
-      // stays live as a passive readout, but plucks only fire when
-      // voiceMode is truly the active mode).
-      processMic(dt);
-      updatePitchUI();
-
-      // Render
       ctx.clearRect(0, 0, viewW, viewH);
-
       if (scene === "chladni") {
         drawChladni(now, dt);
       } else {
-        // curveAmp scales modal displacement (peak |u| ~1.5-2 in resonance
-        // with the calibrated pluck) to pixels. 90 reads bold without
-        // clipping at typical viewport heights.
-        const curveAmp = 90;
         drawGhostLines(now);
-        drawAntinodeHints();
-        drawTarget(curveAmp);
-        drawRivalLeak(curveAmp);
-        drawBlooms(lockEMA);
-        drawTempoCue(now);
-        buildCurve(curveAmp);
-
-        // Two strokes: a soft graphite "search" line that's always there,
-        // and an ink-in line whose alpha rises with lock confidence.
+        if (!free) { drawTarget(); drawBlooms(now); }
+        drawSpectrum();
+        buildCurve();
         strokePath(curveCoords, {
-          color: "rgba(42, 38, 29, 0.42)",
-          alpha: 0.55, jitter: reduceMotion ? 0.4 : 1.4,
-          passes: reduceMotion ? 1 : 2, lineWidth: 1.4
+          color: "rgba(42, 38, 29, 0.72)",
+          alpha: 0.9, jitter: reduceMotion ? 0.3 : 1.2,
+          passes: reduceMotion ? 1 : 2, lineWidth: 1.8
         });
-        // Ink alpha rises with lock; while latched (Tier E) we hold it
-        // near full so the player gets a clear "I did it" beat instead
-        // of seeing the line dissolve as energy decays.
-        const baseInk = Math.min(1, Math.max(0, (lockEMA - 0.06) / 0.20));
-        const inkAlpha = (now < latchUntil) ? Math.max(baseInk, 0.85) : baseInk;
-        if (inkAlpha > 0.01) {
-          strokePath(curveCoords, {
-            color: "rgba(42, 38, 29, 0.95)",
-            alpha: inkAlpha, jitter: reduceMotion ? 0.2 : 0.7,
-            passes: reduceMotion ? 1 : 3, lineWidth: 2.0
-          });
-        }
-
+        if (!free) { drawInk(); drawMarks(); }
         drawPegs();
-
-        // Bird bobs with the right end's neighbour displacement (always 0 at the end itself)
-        const bobIdx = N - 8;
-        drawBird(-u[bobIdx] * 24);
-      }
-
-      // Spectral bar chart in both scenes — gives the same visual
-      // "purity meter" no matter which view you're in.
-      drawSpectrum();
-
-      // Lock pip + drone. Threshold dropped 0.35 → 0.25 so the metric's
-      // achievable ceiling (~0.42 for a perfect standing wave) sits well
-      // above "locked" instead of barely scraping over it.
-      const pip = document.getElementById("lockPip");
-      const txt = document.getElementById("lockText");
-      // Tier E — sustained-lock celebration: once the player has held
-      // a real lock for ~1.5s, latch the "locked" state for a moment so
-      // the line stays visibly inked-in even as energy decays. Resets
-      // when lockEMA drops below the warming floor.
-      if (lockEMA > 0.25) {
-        sustainedMs += dt;
-        if (sustainedMs > 1500) {
-          const wasLatched = now < latchUntil;
-          latchUntil = now + 1500;
-          // Fire the "inked it in" hook exactly once per genuine new lock —
-          // the rising edge of the latch, not every sustained frame. The
-          // optional PB layer listens here to save a quiet artifact; the
-          // game never awaits it and works identically if it's absent.
-          if (!wasLatched && typeof window.__resonansOnLock === "function") {
-            try {
-              window.__resonansOnLock({ mode, amplitude: targetCoefEMA });
-            } catch (e) { /* the calm never breaks for a backend hiccup */ }
-          }
+        // The bird rides the end of the string, and hops when a wave is inked.
+        const hop = reduceMotion ? 0 : Math.abs(Math.sin(celebrate(1500) * Math.PI * 3)) * 15 * (celebrate(1500) > 0);
+        drawBird(-u[N - 8] * 24 - hop);
+        if (celebrate(2200) > 0) {
+          ctx.save();
+          ctx.globalAlpha = celebrate(2200);
+          ctx.fillStyle = "#2a261d";
+          ctx.font = '600 24px "Caveat", cursive';
+          ctx.fillText("♪", rightX + 6, stringY - 30 - (reduceMotion ? 0 : 22 * (1 - celebrate(2200))));
+          ctx.restore();
         }
-      } else if (lockEMA < 0.10) {
-        sustainedMs = 0;
+        drawWords(now);
       }
-      const latched = now < latchUntil;
-      if (lockEMA > 0.25 || latched) {
-        pip.classList.add("lit");
-        txt.textContent = latched && lockEMA <= 0.25
-          ? "holding · n=" + mode
-          : "locked · n=" + mode;
-      } else if (lockEMA > 0.10) {
-        pip.classList.remove("lit");
-        // Map [0.10, 0.25] → 0..100% so progress is visible.
-        const pct = Math.round(((lockEMA - 0.10) / 0.15) * 100);
-        txt.textContent = "warming · " + pct + "%";
-      } else {
-        pip.classList.remove("lit");
-        txt.textContent = "searching";
-      }
-      if (resGain && audioCtx) {
-        const tgt = muted ? 0 : Math.max(0, (lockEMA - 0.10)) * 0.22;
-        resGain.gain.setTargetAtTime(tgt, audioCtx.currentTime, 0.18);
-      }
-
+      updateStatus();
+      updateDrones();
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
 
-    // ── Pitch UI ──────────────────────────────────────────────────
+    const pipEl = document.getElementById("lockPip");
+    const lockTextEl = document.getElementById("lockText");
+    const modeNumEl = document.getElementById("modeNum");
+    function updateStatus() {
+      let text;
+      if (scene === "chladni") text = "";
+      else if (free) {
+        let top = 1;
+        for (let n = 2; n <= NUM_MODES; n++) if (modeAmp[n] > modeAmp[top]) top = n;
+        text = modeAmp[top] < 0.1 ? "quiet" : "mostly n=" + top;
+      }
+      else if (inked) text = "inked · n=" + mode;
+      else if (ink > 0.6) text = "nearly";
+      else if (ink > 0.03) text = "warming";
+      else text = modeAmp[mode] > 0.2 && everTapped ? "stirring" : "quiet";
+      if (lockTextEl.textContent !== text) lockTextEl.textContent = text;
+      pipEl.classList.toggle("lit", inked && !free && scene === "string");
+      pipEl.style.visibility = scene === "chladni" ? "hidden" : "";
+    }
+
+    // ── Pitch UI (voice mode only) ────────────────────────────────
     function updatePitchUI() {
       const bar = document.getElementById("pitchBar");
       const hzEl = document.getElementById("pitchHz");
       const nmEl = document.getElementById("pitchNm");
-      if (!micActive || micRMS < 0.012 || !micHzEMA) {
-        if (micActive) {
-          bar.classList.add("live");
-          hzEl.textContent = "— Hz";
-          nmEl.textContent = micDenied ? "denied" : "listening";
-        } else {
-          bar.classList.remove("live");
-        }
-        return;
-      }
-      bar.classList.add("live");
-      hzEl.textContent = micHzEMA.toFixed(0) + " Hz";
-      nmEl.textContent = "n=" + Math.max(1, Math.min(5, Math.round(micModeEMA)));
+      bar.classList.toggle("live", micActive);
+      if (!micActive) return;
+      const heard = micRMS >= 0.012 && micHzEMA;
+      hzEl.textContent = heard ? micHzEMA.toFixed(0) + " Hz" : "— Hz";
+      nmEl.textContent = heard ? "n=" + Math.max(1, Math.min(5, Math.round(micModeEMA))) : "listening";
     }
+
+    // ── What has been inked ───────────────────────────────────────
+    // inkedOn: { n: ISO date } kept on this device. Waves saved by earlier
+    // versions of the game count too.
+    const INKED_KEY = "vibe.resonans.inked";
+    let inkedOn = {};
+    try {
+      for (const r of JSON.parse(localStorage.getItem("vibe.resonans.locked") || "[]")) {
+        if (r && r.mode >= 1 && r.mode <= 5) inkedOn[Math.round(r.mode)] = r.created;
+      }
+    } catch (e) {}
+    try { Object.assign(inkedOn, JSON.parse(localStorage.getItem(INKED_KEY) || "{}")); } catch (e) {}
+    window.__resonansInked = () => inkedOn;
+    const inkedThisVisit = new Set();
+
+    const hintEl = document.getElementById("hint");
+    const nextBtn = document.getElementById("nextBtn");
+
+    onInked = function (n) {
+      celebrateAt = performance.now();
+      if (!inkedOn[n]) {
+        inkedOn[n] = new Date().toISOString();
+        try { localStorage.setItem(INKED_KEY, JSON.stringify(inkedOn)); } catch (e) {}
+      }
+      const again = inkedThisVisit.has(n);
+      inkedThisVisit.add(n);
+      chord();
+      syncModeUI();
+      hintEl.textContent = n === 1
+        ? "inked in. the whole string swings as one"
+        : `inked in. ${n} parts swing, the points between rest`;
+      nextBtn.innerHTML = n < 5
+        ? `<span>turn to n=${n + 1} →</span>`
+        : "<span>open the free page →</span>";
+      nextBtn.hidden = false;
+      // The optional sketchbook layer keeps one copy per wave and visit. The
+      // game never waits for it and works the same without it.
+      if (!again && typeof window.__resonansOnLock === "function") {
+        try { window.__resonansOnLock({ mode: n, amplitude: modeAmp[n] }); } catch (e) {}
+      }
+    };
 
     // ── Input ────────────────────────────────────────────────────
-    function pluckAtClient(clientX, clientY) {
-      const r = canvas.getBoundingClientRect();
-      const x = clientX - r.left;
-      const y = clientY - r.top;
-      // Generous tap zone — anywhere in roughly the middle 80% of the
-      // canvas counts as "on the string". The previous 80px / 18% band
-      // demanded too much accuracy on small screens.
-      if (Math.abs(y - stringY) > Math.max(200, r.height * 0.40)) return;
-      const tx = (x - leftX) / stringW;
-      if (tx <= 0.01 || tx >= 0.99) return;
-      const idx = Math.floor(tx * (N - 1));
-      // Amplitude + width calibrated to the velocity-kick pluck. Two
-      // tightly-coupled choices:
-      //   width=22 — the OLD width=5 was a near-impulse: modal energy
-      //   spread almost equally across n=1..5, so the lock metric saw
-      //   constant rivals fighting the target. width=22 puts ~60% of
-      //   energy in n=1, ~25% in n=3, drop-off after that — clean
-      //   single-mode coupling.
-      //   amp=0.04-0.06 — wider gaussian deposits more total energy per
-      //   tap, so we drop the per-tap amplitude. This keeps single-tap
-      //   peak |u| around 0.7 (~65 px) and resonant saturation near
-      //   1.8 (~165 px) — bold but never off-screen.
-      const amp = 0.04 + 0.02 * Math.random();
-      pluck(idx, amp, 22);
-      ensureAudio();
-      pluckSound(0.28);
-      // The first tap also wakes the drone & sets pitch
-      setDronePitch();
+    function beatHint() {
+      if (free) return "nothing to match here. tap anywhere and listen";
+      const sec = modePeriodMs(mode) / 1000;
+      const every = sec >= 1 ? sec.toFixed(1) : sec.toFixed(2);
+      return mode === 1
+        ? `tap when the ring closes, every ${every} s`
+        : `tap any mark as the rings close, every ${every} s`;
     }
 
-    // First-tap helper hint switches to the per-mode rhythm hint after
-    // the player has plucked at least once. Voice mode keeps its own.
-    let everPlucked = false;
+    function tapAt(frac) {
+      ensureAudio();
+      pluckSound(frac);
+      const off = tapString(frac);
+      if (!everTapped) everTapped = true;
+      if (free) return;
+      activeMark = Math.min(mode, Math.floor(frac * mode) + 1);
+      let text, good = false;
+      if (Math.abs(Math.sin(mode * Math.PI * frac)) < 0.5) text = "closer to a mark";
+      else if (off === null) text = "and again when the ring closes";
+      else if (Math.abs(off) <= 0.12) { text = "on the beat"; good = true; }
+      else if (Math.abs(off) > 0.25) text = "wait for the ring";
+      else text = off < 0 ? "a little early" : "a little late";
+      word = { text, good, x: leftX + frac * stringW, at: performance.now() };
+    }
+
     canvas.addEventListener("pointerdown", e => {
-      if (!everPlucked) {
-        everPlucked = true;
-        if (!voiceMode) {
-          document.getElementById("hint").textContent = tempoHint(mode);
-        }
-      }
-      // In Chladni scene, taps don't pluck — keep the canvas inert there.
-      if (scene !== "string") { ensureAudio(); return; }
       e.preventDefault();
-      pluckAtClient(e.clientX, e.clientY);
+      if (scene !== "string") return; // the plate is for looking
+      const r = canvas.getBoundingClientRect();
+      const frac = (e.clientX - r.left - leftX) / stringW;
+      if (frac <= 0.01 || frac >= 0.99) return;
+      tapAt(frac);
     }, { passive: false });
 
-    // Keyboard pluck — Space plucks centre, ←/→ pluck off-centre. Mirrors
-    // the pointer pluck math (same idx/amp/width) so the wave physics is
-    // identical regardless of input modality. Keeps repeating-key auto-fire
-    // (no `e.repeat` filter) so a held key sustains the rhythm.
+    // Keyboard: Space taps the chosen mark, ←/→ choose another one.
     const galleryOverlayEl = document.getElementById("galleryOverlay");
     window.addEventListener("keydown", e => {
       if (scene !== "string") return;
       // The gallery dialog owns the keyboard while it's open.
       if (galleryOverlayEl && galleryOverlayEl.classList.contains("live")) return;
-      // Don't hijack Space/Arrows when a control is focused — let the button,
-      // link, or input handle its native keyboard activation.
-      if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA"
-          || e.target.closest("button, a, [role=button], select"))) return;
-      let frac = -1;
-      if (e.code === "Space") frac = 0.5;
-      else if (e.code === "ArrowLeft")  frac = 0.30;
-      else if (e.code === "ArrowRight") frac = 0.70;
-      if (frac < 0) return;
-      e.preventDefault();
-      ensureAudio();
-      const idx = Math.floor(frac * (N - 1));
-      const amp = 0.04 + 0.02 * Math.random();
-      pluck(idx, amp, 22);
-      pluckSound(0.28);
-      setDronePitch();
+      // Leave Space and arrows to a focused button or link.
+      if (e.target && e.target.closest && e.target.closest("button, a")) return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        if (!e.repeat) tapAt(free ? 0.3 : markFrac(activeMark));
+      } else if (!free && (e.code === "ArrowLeft" || e.code === "ArrowRight")) {
+        e.preventDefault();
+        activeMark = Math.max(1, Math.min(mode, activeMark + (e.code === "ArrowLeft" ? -1 : 1)));
+        if (cueHeld) demoMark = activeMark;
+      }
     });
 
-    // Mode chips
+    // ── Pages ─────────────────────────────────────────────────────
+    const MODE_NAMES = { 1: "first harmonic", 2: "second harmonic", 3: "third harmonic", 4: "fourth harmonic", 5: "fifth harmonic" };
     function syncModeUI() {
-      document.querySelectorAll(".mode-chip").forEach(b => b.classList.remove("active"));
-      if (voiceMode) {
-        document.getElementById("voiceChip").classList.add("active");
-      } else {
-        const chip = document.querySelector(`.mode-chip[data-mode="${mode}"]`);
-        if (chip) chip.classList.add("active");
-      }
-      document.getElementById("modeNum").textContent = mode;
-      document.getElementById("modeName").textContent =
-        "— " + (MODE_NAMES[mode] || "").split("—")[0].trim();
-      // Tier F — show the player the actual rhythm that wins this mode.
-      // Voice mode has its own hint; don't overwrite it.
-      if (!voiceMode) {
-        document.getElementById("hint").textContent = tempoHint(mode);
-      }
+      const here = voiceMode ? "voice" : free ? "free" : String(mode);
+      document.querySelectorAll(".mode-chip").forEach(b => {
+        const on = b.dataset.mode === here;
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+        const n = +b.dataset.mode;
+        if (n && inkedOn[n]) { b.classList.add("done"); b.setAttribute("aria-label", `n=${n}, inked in`); }
+      });
+      modeNumEl.textContent = free ? "~" : mode;
+      document.getElementById("modeName").textContent = free ? "free page" : MODE_NAMES[mode];
+    }
+
+    function openPage(page) {
+      if (voiceMode) { voiceMode = false; disableMic(); updatePitchUI(); }
+      free = page === "free";
+      setTarget(free ? 1 : page);
+      activeMark = 1;
+      word = null;
+      celebrateAt = -1e9;
+      nextBtn.hidden = true;
+      syncModeUI();
+      hintEl.textContent = scene === "string" ? beatHint() : PLATE_HINT;
     }
 
     document.querySelectorAll(".mode-chip[data-mode]").forEach(btn => {
       const dm = btn.dataset.mode;
       if (dm === "voice") return; // handled separately
-      btn.addEventListener("click", () => {
-        // Picking a numeric mode exits voice mode
-        if (voiceMode) {
-          voiceMode = false;
-          disableMic();
-        }
-        mode = parseInt(dm, 10);
-        target = targetShape(mode);
-        syncModeUI();
-        lockEMA *= 0.5;
-        // Do NOT reset targetCoefEMA — keeping a non-zero floor lets
-        // the ghost line stay visible while the player switches modes.
-        sustainedMs = 0;
-        latchUntil = 0;
-        if (audioCtx) setDronePitch();
-      });
+      btn.addEventListener("click", () => openPage(dm === "free" ? "free" : +dm));
+    });
+    nextBtn.addEventListener("click", () => {
+      openPage(mode < 5 ? mode + 1 : "free");
+      canvas.focus({ preventScroll: true });
     });
 
     const voiceChip = document.getElementById("voiceChip");
     voiceChip.addEventListener("click", async () => {
       if (voiceChip.classList.contains("denied")) return;
-      if (voiceMode) {
-        // Toggle off — return to last numeric mode (n=1 default)
-        voiceMode = false;
-        disableMic();
-        syncModeUI();
-        const bar = document.getElementById("pitchBar");
-        bar.classList.remove("live");
-        return;
-      }
+      if (voiceMode) { openPage(mode); return; }
       const ok = await enableMic();
       if (!ok) {
         voiceChip.classList.add("denied");
-        document.getElementById("hint").textContent = "마이크 사용 거부됨 — fallback to tap";
+        hintEl.textContent = "no microphone, so tap instead";
         return;
       }
       voiceMode = true;
+      free = false;
       syncModeUI();
-      document.getElementById("hint").textContent =
-        "hum or sing — the string follows your pitch";
+      hintEl.textContent = "hum or sing: the string follows your pitch";
     });
 
-    // Scene toggle (1D string ↔ 2D Chladni)
+    // Scene toggle (string ↔ plate)
+    const PLATE_HINT = "sand on a shaking plate gathers where the plate stands still";
     const sceneBtn = document.getElementById("sceneToggle");
     sceneBtn.addEventListener("click", () => {
       scene = (scene === "string") ? "chladni" : "string";
-      sceneBtn.classList.toggle("active", scene === "chladni");
-      sceneBtn.textContent = (scene === "chladni") ? "1D string" : "Chladni 2D";
-      sceneBtn.setAttribute("aria-pressed", scene === "chladni" ? "true" : "false");
-      document.getElementById("sceneLabel").classList.toggle("live", scene === "chladni");
-      // Reset sand grains so the new pattern emerges fresh
-      if (scene === "chladni") initSand();
+      const plate = scene === "chladni";
+      sceneBtn.classList.toggle("active", plate);
+      sceneBtn.textContent = plate ? "String" : "Plate";
+      sceneBtn.setAttribute("aria-pressed", plate ? "true" : "false");
+      document.getElementById("sceneLabel").classList.toggle("live", plate);
+      document.body.classList.toggle("plate", plate);
+      if (plate) initSand(); // the new pattern emerges fresh
+      openPage(free ? "free" : mode);
     });
 
     // Mute
@@ -1677,16 +1679,7 @@
     // the audio graph to sleep so the drone doesn't hum in the background.
     let suspendedByUs = false;
     function releaseForBackground() {
-      if (voiceMode || micActive) {
-        voiceMode = false;
-        disableMic();
-        syncModeUI();
-        document.getElementById("pitchBar").classList.remove("live");
-      }
-      if (audioCtx && resGain) {
-        resGain.gain.cancelScheduledValues(audioCtx.currentTime);
-        resGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05);
-      }
+      if (voiceMode || micActive) openPage(mode);
       if (audioCtx && audioCtx.state === "running") {
         suspendedByUs = true;
         audioCtx.suspend().catch(() => {});
@@ -1708,11 +1701,9 @@
     window.addEventListener("pagehide", releaseForBackground);
 
     // Init
+    demo = !reduceMotion;
     resize();
-    document.getElementById("modeNum").textContent = mode;
-    document.getElementById("modeName").textContent = "— first harmonic";
-    document.getElementById("hint").textContent =
-      "tap on the ↓ marks with the beat dot — the line will fill in";
+    openPage(1);
   </script>
 
   <script type="module">
@@ -1840,7 +1831,7 @@
 
     // Draw a tiny hand-drawn standing wave of mode n into a small canvas —
     // the same sine the player inked in, in miniature.
-    function drawThumb(cv, n) {
+    function drawThumb(cv, n, empty = false) {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const w = cv.clientWidth || 100, h = cv.clientHeight || 44;
       cv.width = Math.floor(w * dpr); cv.height = Math.floor(h * dpr);
@@ -1849,12 +1840,14 @@
       c.clearRect(0, 0, w, h);
       const padX = 8, midY = h / 2, amp = h * 0.32;
       // soft graphite + an inked pass, lightly jittered for the sketch feel
-      const passes = [
+      const passes = empty ? [
+        { color: "rgba(42,38,29,0.35)", lw: 1, jit: 0, dash: [1.5, 4] },
+      ] : [
         { color: "rgba(42,38,29,0.30)", lw: 1.1, jit: 0.8 },
         { color: "rgba(42,38,29,0.90)", lw: 1.6, jit: 0.4 },
       ];
       for (const p of passes) {
-        c.strokeStyle = p.color; c.lineWidth = p.lw;
+        c.strokeStyle = p.color; c.lineWidth = p.lw; c.setLineDash(p.dash || []);
         c.lineCap = "round"; c.lineJoin = "round";
         c.beginPath();
         const steps = 60;
@@ -1878,6 +1871,9 @@
       const status = $g("galleryStatus");
       const statusText = $g("galleryStatusText");
       grid.innerHTML = "";
+      // Without the shared sketchbook these are your own earlier waves.
+      $g("othersHead").textContent = source === "shared" ? "others' resonances" : "your earlier resonances";
+      $g("othersNote").hidden = source !== "shared";
       status.classList.toggle("off", source !== "shared");
       status.querySelector(".dot").textContent = source === "shared" ? "●" : "○";
       statusText.textContent = source === "shared"
@@ -1888,7 +1884,7 @@
         const empty = document.createElement("p");
         empty.className = "gw-empty";
         empty.textContent = source === "shared"
-          ? "no resonances inked in yet — lock a standing wave and you'll be the first."
+          ? "nothing inked in yet — lock a standing wave and you'll be the first."
           : "no resonances yet — when you lock a wave, it'll be kept here, just for you.";
         grid.appendChild(empty);
         return;
@@ -1965,20 +1961,41 @@
 
     // ── Overlay open/close ──────────────────────────────────────────
     let galleryReturnFocus = null;
+    // Your page: one slot per harmonic, inked in once and kept.
+    function renderOwnPage() {
+      const page = $g("ownPage");
+      page.innerHTML = "";
+      const kept = window.__resonansInked ? window.__resonansInked() : {};
+      for (let n = 1; n <= 5; n++) {
+        const slot = document.createElement("div");
+        slot.className = "slot";
+        const cv = document.createElement("canvas");
+        const b = document.createElement("b");
+        b.textContent = "n=" + n;
+        slot.append(cv, b, kept[n] ? relTime(kept[n]) : "not yet");
+        page.appendChild(slot);
+        drawThumb(cv, n, !kept[n]);
+      }
+    }
+
+    const stage = document.querySelector(".stage");
     function openGallery() {
       const o = $g("galleryOverlay");
       if (!o) return;
+      stage.inert = true; // keep Tab and screen readers inside the dialog
       galleryReturnFocus = document.activeElement;
       o.classList.add("live");
       o.setAttribute("aria-hidden", "false");
       const closeBtn = $g("galleryCloseBtn");
       if (closeBtn) closeBtn.focus();
+      renderOwnPage();
       loadGallery();
     }
     function closeGallery() {
       const o = $g("galleryOverlay");
       if (!o) return;
       o.classList.remove("live");
+      stage.inert = false;
       o.setAttribute("aria-hidden", "true");
       if (galleryReturnFocus && typeof galleryReturnFocus.focus === "function") {
         galleryReturnFocus.focus();
