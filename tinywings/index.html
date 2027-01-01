@@ -1133,6 +1133,7 @@
         <div class="lb-note" id="lbSubmitNote" role="status" aria-live="polite"></div>
       </div>
       <div class="lb-note" id="lbEndNote" role="status" aria-live="polite"></div>
+      <div class="lb-note">today's hills · new at 00:00 utc</div>
       <button id="restartBtn">begin again</button>
     </div>
     <div class="lb-overlay" id="lbOverlay" role="dialog" aria-modal="true" aria-label="Leaderboard">
@@ -1198,8 +1199,9 @@
 
        Day cycle:
        - Each "day" lasts ~45s of in-game flight time. When it expires
-         the sky transitions and a new day begins, with a new seed,
-         palette, and hill profile.
+         the sky transitions and a new palette begins over the same hills.
+       - The hills themselves change once per calendar day (UTC), and are
+         the same for everyone that day. See courseSeedDay().
        - 4 palettes cycle: dawn → noon → dusk → night.
 
        Aesthetic:
@@ -1397,6 +1399,9 @@
       graceUntil: 0,           // post-tutorial grace: until this time, stall/stuck triggers don't end the run
       gameOver: false,
       muted: false,
+      bestAtStart: 0,          // best distance when this run began (ties are not a new best)
+      streak: 0,               // consecutive perfect launches
+      airSince: 0,             // step time the current flight began (feedback only)
 
       // Pause — see pauseGame/resumeGame. Physics and every wall-clock stamp
       // above freeze while any reason is held ("hidden" tab, "lb" overlay).
@@ -1414,6 +1419,7 @@
     try {
       const stored = parseInt(localStorage.getItem("vibe.tinywings.best") || "0", 10);
       if (Number.isFinite(stored) && stored > 0) G.bestDist = stored;
+      G.muted = localStorage.getItem("vibe.tinywings.muted") === "1";
     } catch (e) {}
 
     // ── Audio (web audio, gentle) ────────────────────────────────
@@ -1441,6 +1447,30 @@
       o.start(); o.stop(t + dur + 0.02);
     }
 
+    // Wind: looped noise through a bandpass, gain and pitch follow airspeed.
+    let wind = null;
+    function updateWind() {
+      if (!audio) return;
+      const on = !(G.muted || G.paused || G.gameOver || G.nightfall.active || G._tutorialFrozen);
+      if (!wind) {
+        if (!on) return;
+        const ac = audio.ctx;
+        const buf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        const src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
+        const filter = ac.createBiquadFilter(); filter.type = "bandpass"; filter.Q.value = 0.7;
+        const gain = ac.createGain(); gain.gain.value = 0;
+        src.connect(filter); filter.connect(gain); gain.connect(audio.master);
+        src.start();
+        wind = { filter, gain };
+      }
+      const k = Math.max(0, Math.min(1, (Math.hypot(G.vx, G.vy) - 250) / 900));
+      const t = audio.ctx.currentTime;
+      wind.gain.gain.setTargetAtTime(on ? k * k * (G.airborne ? 0.22 : 0.12) : 0, t, 0.12);
+      wind.filter.frequency.setTargetAtTime(260 + k * 900, t, 0.12);
+    }
+
     // ── Setup new day ────────────────────────────────────────────
     // Try many candidate seeds and pick one that gives a clean opening
     // glide AND stays clear of walls in the first km. We score by:
@@ -1448,8 +1478,34 @@
     //  (b) penalty for any uphill slope steeper than 0.55 in [200..2400]
     // The wall penalty is what was missing before — picker used to be
     // happy with seeds that buried a 60° wall right after the spawn.
+    // Which course to fly: whole days since 1970 in UTC, the same clock the
+    // weekly leaderboard uses. Return 1 here for the original fixed course.
+    function courseSeedDay() {
+      return Math.floor(Date.now() / 86_400_000);
+    }
+    let _course = null; // { day, seed, terrain }, picked once per calendar day
+    function dailyCourse() {
+      const day = courseSeedDay();
+      if (!_course || _course.day !== day) _course = Object.assign({ day }, chooseFriendlySeed(day));
+      return _course;
+    }
+    // How far (px) a bird that never dives rolls from the start before it
+    // stops. Same slope forces as surfing in physicsStep, at default tuning.
+    function coastDistance(t) {
+      const dt = 1 / 60;
+      let x = 260, v = 380;
+      while (v > 20 && x < 3200) {
+        const sl = t.slope(x), len = Math.sqrt(1 + sl * sl);
+        v += (Math.max(-280, Math.min(560, 1100 * sl / len)) - 0.18 * v) * dt;
+        x += v / len * dt;
+      }
+      return x - 200;
+    }
+    // Too short = dead start that no skill can save; too long = free ride.
+    // The original fixed course coasts about 1000 px.
+    const COAST_MIN = 800, COAST_MAX = 1500;
     function chooseFriendlySeed(dayN) {
-      const candidates = 24;
+      const candidates = 160;
       let best = null, bestScore = -Infinity;
       // Target a *mild* downhill at spawn (~0.15), not the steepest one
       // available. The old picker scored "as positive as possible" which
@@ -1480,6 +1536,8 @@
           if (sl > 0.55) walls += (sl - 0.55) * (sl - 0.55);
         }
         score -= walls * 4;
+        const coast = coastDistance(t);
+        score -= Math.max(0, COAST_MIN - coast, coast - COAST_MAX) / 100;
         if (score > bestScore) { bestScore = score; best = { seed: s, terrain: t }; }
       }
       return best;
@@ -1508,7 +1566,7 @@
     }
     function newDay(dayN) {
       G.day = dayN;
-      const pick = chooseFriendlySeed(dayN);
+      const pick = dailyCourse();
       G.seed = pick.seed;
       G.terrain = pick.terrain;
       G.paletteIdx = (dayN - 1) % PALETTES.length;
@@ -1527,6 +1585,9 @@
       G.perfectLaunch = false;
       G.boost = 0;
       G.perfectCount = 0;
+      G.bestAtStart = G.bestDist;
+      G.streak = 0;
+      G.airSince = performance.now();
       G.maxDistM = 0;
       G.flightStartX = 200;
       G.flightStartT = performance.now();
@@ -1555,6 +1616,7 @@
       G.transitioning = false;
       G.transitionEnd = 0;
       if (typeof trail !== "undefined") trail.length = 0;
+      if (typeof dust !== "undefined") { dust.length = 0; flourish = null; }
       newDay(1);
       G.nightBlots = [];
       { const r = mulberry32((G.seed ^ 0x51ed) >>> 0);
@@ -1597,6 +1659,7 @@
       // bird's downward velocity got cancelled out projecting onto an
       // uphill tangent — landing close-and-forward avoids that.
       G.by = G.terrain.h(G.bx) - 80;
+      if (typeof cam !== "undefined") { snapView(); cam.z = targetZoom(); }
       const ep = document.getElementById("endPanel");
       ep.classList.remove("live");
     }
@@ -1810,10 +1873,17 @@
     }, { passive: false });
     canvas.addEventListener("pointerup", () => { endPress(); });
     canvas.addEventListener("pointercancel", () => { endPress(); });
-    document.getElementById("muteBtn").addEventListener("click", e => {
+    const muteBtn = document.getElementById("muteBtn");
+    function syncMute() {
+      muteBtn.textContent = G.muted ? "sound · off" : "sound · on";
+      muteBtn.setAttribute("aria-pressed", G.muted ? "true" : "false");
+    }
+    syncMute();
+    muteBtn.addEventListener("click", () => {
       G.muted = !G.muted;
-      e.currentTarget.textContent = G.muted ? "sound · off" : "sound · on";
-      e.currentTarget.setAttribute("aria-pressed", G.muted ? "true" : "false");
+      try { localStorage.setItem("vibe.tinywings.muted", G.muted ? "1" : "0"); } catch (e) {}
+      syncMute();
+      updateWind();
     });
     // Restart needs to work in three environments at once: desktop
     // browsers (click), mobile browsers (pointerup/touchend), and iOS
@@ -1933,7 +2003,10 @@
       if (G.transitionEnd) G.transitionEnd += ms;
       if (G._perfectAt) G._perfectAt += ms;
       if (_offscreenCaptionUntil) _offscreenCaptionUntil += ms;
+      G.airSince += ms;
       for (const p of trail) p.t += ms;
+      for (const d of dust) d.t += ms;
+      if (flourish) flourish.t += ms;
     }
     const pauseCardEl = document.getElementById("pauseCard");
     function runLive() {
@@ -1947,6 +2020,7 @@
         // Drop any held press so the bird doesn't resume mid-dive.
         G.pressActive = false;
         G.pitchDown = false;
+        updateWind(); // frames stop in a hidden tab, so silence it here
       }
       if (reason === "hidden" && runLive()) pauseCardEl.classList.add("live");
     }
@@ -2011,8 +2085,10 @@
     function physIsDefault() {
       return Object.keys(PHYS_DEFAULTS).every(k => PHYS[k] === PHYS_DEFAULTS[k]);
     }
-    const STALL_ANGLE_DEG  = 55;  // landing angle above this = bonk
-    const PERFECT_ANGLE_DEG = 12; // launch within this angle of slope tangent = perfect
+    const STALL_ANGLE_DEG  = 55;  // landing angle above this = rough, earns no boost
+    const PERFECT_ANGLE_DEG = 12; // landing within this angle of the slope = smooth
+    const LAND_BOOST = { smooth: 0.26, ok: 0.18, rough: 0.10 };
+    const LANDING_FX_MS = 250;    // shorter hops land silently, without dust
 
     // ── Chasing-night constants ──────────────────────────────────
     // The night is a world-space front (NIGHT_X) advancing at a steady pace.
@@ -2171,6 +2247,10 @@
       return (now - G.lastProgressAt) >= NIGHT.STOP_MS;
     }
 
+    // Physics runs in fixed steps so a run plays the same on 60, 90 and
+    // 120 Hz screens. stepT is the wall-clock time of the current step.
+    const STEP_S = 1 / 120;
+    let stepT = performance.now();
     function physicsStep(dt) {
       if (G.gameOver) return;
       if (G.nightfall.active) return; // bird frozen during the nightfall animation
@@ -2224,7 +2304,7 @@
       // is what makes "only hold the screen to make the bird dive" work while
       // a quick tap stays a pure boost.
       if (G.pressActive && !G.pitchDown && G.airborne &&
-          (performance.now() - G.pressStartAt) >= HOLD_TAP_MS) {
+          (stepT - G.pressStartAt) >= HOLD_TAP_MS) {
         G.pitchDown = true;
       }
 
@@ -2245,12 +2325,20 @@
       // upward away from the slope. Otherwise it's airborne.
       const eps = 1.5;
       const wasAirborne = G.airborne;
+      let impactDeg = 0, flightMs = 0;
 
       if (G.by >= hillSurfaceY - eps) {
         // On or below the surface — push back up to surface and surf.
         // Note: `slope` here is dh/dx in canvas coords where positive y
         // = down. So slope > 0 means terrain DROPS (visual downhill),
         // slope < 0 means terrain RISES (visual uphill).
+        // Measure the landing angle now: the projection below aligns the
+        // velocity with the slope, after which every landing looks perfect.
+        if (wasAirborne) {
+          impactDeg = Math.abs(Math.atan2(G.vy, Math.max(1, Math.abs(G.vx))) - slopeAngle) * 180 / Math.PI;
+          flightMs = stepT - G.airSince;
+          if (flightMs > LANDING_FX_MS) landingFx(impactDeg, Math.hypot(G.vx, G.vy));
+        }
         G.by = hillSurfaceY;
         G.airborne = false;
         const tlen = Math.sqrt(1 + slope * slope);
@@ -2280,7 +2368,7 @@
         // real downhill (>0.05) = "compressed energy is available to spend."
         const recentlyDived =
           G.pitchDown ||
-          ((performance.now() - G.pitchReleasedAt) < 500 && G.pitchReleasedSlope > 0.05);
+          ((stepT - G.pitchReleasedAt) < 500 && G.pitchReleasedSlope > 0.05);
         if (cresting && launchEnergy && !G.pitchDown && recentlyDived) {
           G.airborne = true;
           // Preserve forward energy — the bird is *redirected* along
@@ -2341,18 +2429,19 @@
           // moment of RELEASE, not now. Old code checked |slope| < 0.15
           // at launch time, which is mathematically impossible here
           // and silently zeroed the perfect counter.
-          const justReleased = (performance.now() - G.pitchReleasedAt) < 500;
+          const justReleased = (stepT - G.pitchReleasedAt) < 500;
           const releasedOnDownhill = G.pitchReleasedSlope > 0.06;
           const releasedAtCrest = !G.pitchDown && justReleased && releasedOnDownhill;
           if (releasedAtCrest) {
             G.perfectLaunch = true;
-            G._perfectAt = performance.now(); // stamp so the halo can decay
+            G._perfectAt = stepT; // stamp so the halo can decay
             G.perfectCount++;
             G.boost = Math.min(1, G.boost + 0.35);
-            blip(440, 0.20, "sine", 0.16);
-            blip(660, 0.18, "sine", 0.10);
+            G.streak++;
+            perfectFx();
           } else {
             G.perfectLaunch = false;
+            G.streak = 0;
           }
         }
       } else {
@@ -2400,33 +2489,26 @@
       G.bx += G.vx * dt;
       G.by += G.vy * dt;
 
-      // Stall — if landing angle (vy/vx) too steep on collision, lose speed
+      if (!wasAirborne && G.airborne) G.airSince = stepT;
+
+      // Landing reward: the closer the flight path was to the slope, the more
+      // boost. A rough landing earns nothing, but is not punished further:
+      // the slope projection above already costs it speed.
       if (wasAirborne && !G.airborne) {
-        const landingAngle = Math.atan2(G.vy, Math.max(1, Math.abs(G.vx)));
-        const slopeAng = Math.atan(slope);
-        const relAngleDeg = Math.abs((landingAngle - slopeAng) * 180 / Math.PI);
-        if (relAngleDeg > STALL_ANGLE_DEG) {
-          // Hard landing — take a speed hit
-          G.vx *= 0.45;
-          G.vy = 0;
-          blip(140, 0.18, "sawtooth", 0.10);
+        if (impactDeg < PERFECT_ANGLE_DEG) {
+          G.boost = Math.min(1, G.boost + LAND_BOOST.smooth);
+          blip(520, 0.10, "sine", 0.08);
+        } else if (impactDeg < 32) {
+          G.boost = Math.min(1, G.boost + LAND_BOOST.ok);
+          blip(480, 0.08, "sine", 0.05);
+        } else if (impactDeg < STALL_ANGLE_DEG) {
+          G.boost = Math.min(1, G.boost + LAND_BOOST.rough);
         } else {
-          // Soft landing. A clean tangent-matched landing (<12°) charges a
-          // good chunk; a merely-okay landing (12°..32°) still charges a
-          // little, so ordinary gliding feeds the meter instead of giving
-          // nothing. Only perfect launches (+0.35) should fill it fast, but
-          // casual play shouldn't leave the meter near-empty all run.
-          if (relAngleDeg < PERFECT_ANGLE_DEG) {
-            G.boost = Math.min(1, G.boost + 0.18);
-            blip(520, 0.10, "sine", 0.08);
-          } else if (relAngleDeg < 32) {
-            G.boost = Math.min(1, G.boost + 0.07);
-            blip(480, 0.08, "sine", 0.05);
-          }
+          G.streak = 0;
         }
       }
 
-      // Boost is earned, not idled into. Soft landings (+0.10) and
+      // Boost is earned, not idled into. Landings (LAND_BOOST) and
       // perfect releases (+0.35) charge it; passive airtime does not.
       // Otherwise a do-nothing bird gets a forward kick handed to it.
       // (Boost / distance / best HUD writes live in frame(), once per frame,
@@ -2441,7 +2523,7 @@
       // Spawn warmup: don't run either path for the first 800 ms after
       // startGame so a bird placed on a slightly tricky opening seed has
       // time to accelerate before the watchdog even starts ticking.
-      const sinceStart = performance.now() - G.flightStartT;
+      const sinceStart = stepT - G.flightStartT;
       // Loss is suppressed during the tutorial and the post-tutorial grace
       // window. Two clean paths, both ending the run via the nightfall
       // sequence so every death reads as "the night caught you":
@@ -2449,7 +2531,7 @@
       //            stuck/no-progress/backslide counters) → instant loss, the
       //            front SURGES in to meet the stalled bird.
       //   Path 2 — NIGHT: the steady front catches a too-slow bird (bx<=nightX).
-      const now = performance.now();
+      const now = stepT;
       const lossArmed = !G.tutorial && now >= G.graceUntil;
       if (sinceStart > 800 && !G.nightfall.active) {
         if (checkStopped(now, lossArmed)) {
@@ -2466,17 +2548,17 @@
       // time out and the day counter doesn't run away.
       if (!G.tutorial) {
         if (!G.transitioning) {
-          const elapsed = performance.now() - G.dayStartT;
+          const elapsed = stepT - G.dayStartT;
           if (elapsed > G.dayDurMs) {
             G.transitioning = true;
-            G.transitionEnd = performance.now() + 1200;
+            G.transitionEnd = stepT + 1200;
             blip(330, 0.6, "sine", 0.10);
           }
-        } else if (performance.now() > G.transitionEnd) {
+        } else if (stepT > G.transitionEnd) {
           // Move to next day, keep flight going
           const newPaletteIdx = (G.paletteIdx + 1) % PALETTES.length;
           const nextDay = G.day + 1;
-          G.dayStartT = performance.now();
+          G.dayStartT = stepT;
           G.transitioning = false;
           G.day = nextDay;
           // Carry the bird across day boundaries — keep current terrain so
@@ -2542,7 +2624,7 @@
         // Push the front PAST the bird so the ink floods the whole screen.
         const k = Math.min(1, t / ENGULF);
         const e = k * k; // accelerate
-        G.nightX = G.bx + e * (viewW * 1.2); // well past the right edge in world px ≈ screen px
+        G.nightX = G.bx + e * (viewW / cam.z * 1.2); // well past the right edge
         if (t >= ENGULF) { nf.phase = "settle"; nf.startedAt = now; }
         return;
       }
@@ -2556,7 +2638,7 @@
       if (G.gameOver) return;
       G.gameOver = true;
       const distM = G.maxDistM;
-      const newBest = distM >= G.bestDist && distM > 0;
+      const newBest = distM > G.bestAtStart;
       const $ = (id) => document.getElementById(id);
       // Each setter is null-checked because previous versions of endRun
       // overwrote the .sub container's textContent which destroyed the
@@ -2579,12 +2661,94 @@
     // ── Rendering ─────────────────────────────────────────────────
     function pal() { return PALETTES[G.paletteIdx]; }
 
-    // World→screen: camera follows the bird with a soft lead.
-    function worldToScreen() {
-      const camX = G.bx - viewW * 0.32;
-      // by is positive-down with 0 at the baseline; we want lower y on
-      // screen for higher altitude. Sign-flip: screenY = baseY + by.
-      return { camX, baseY };
+    // ── Camera ────────────────────────────────────────────────────
+    // view = the bird's position interpolated between the last two physics
+    // steps. cam.z = world→screen scale: narrow screens start zoomed out so
+    // the hills ahead are readable, and speed or height zooms out further.
+    const view = { x: 200, y: 0, nightX: 0, px: 200, py: 0, pNight: 0 };
+    const cam = { z: 1, anchor: 0.32 };
+    const ZOOM_MIN = 0.42;
+    function snapView() {
+      view.x = view.px = G.bx;
+      view.y = view.py = G.by;
+      view.nightX = view.pNight = G.nightX;
+    }
+    function targetZoom() {
+      const base = Math.max(0.64, Math.min(1, viewW / 640));
+      if (reduceMotion) return base; // no camera movement
+      const k = Math.max(0, Math.min(1, (Math.abs(G.vx) - 420) / 680));
+      const bySpeed = base * (1 - 0.22 * k * k * (3 - 2 * k));
+      // Look a little ahead of the climb so the zoom leads the bird.
+      const height = -(G.by + Math.min(0, G.vy) * 0.25);
+      const fit = height > 0 ? (baseY - Math.min(90, baseY * 0.28)) / height : 1;
+      return Math.max(ZOOM_MIN, Math.min(bySpeed, fit));
+    }
+    function updateCamera(dt) {
+      cam.anchor = viewW < 520 ? 0.26 : 0.32;
+      const target = targetZoom();
+      const rate = target < cam.z ? 3.2 : 1.1; // out quickly, back in slowly
+      cam.z += (target - cam.z) * (1 - Math.exp(-rate * dt));
+    }
+    // World-x at the left edge of the screen.
+    function cameraX() { return view.x - viewW * cam.anchor / cam.z; }
+
+    // ── Paint cache ───────────────────────────────────────────────
+    // Gradients that only depend on the palette and canvas size. Soft discs
+    // are pre-rendered sprites; drawing one is far cheaper than building a
+    // radial gradient for each dapple on each frame.
+    const fadeOut = (c) => c.replace(/[\d.]+\)$/, "0)");
+    function softDisc(color) {
+      const c = document.createElement("canvas");
+      c.width = c.height = 128;
+      const g = c.getContext("2d");
+      const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+      grd.addColorStop(0, color);
+      grd.addColorStop(1, fadeOut(color));
+      g.fillStyle = grd;
+      g.fillRect(0, 0, 128, 128);
+      return c;
+    }
+    for (const p of PALETTES) {
+      p.sunDisc = softDisc(p.sun.color);
+      p.dappleDisc = softDisc(p.hill.dapple);
+      p.fringe = p.hill.top.replace(/[\d.]+\)$/, "0.30)");
+    }
+    // The sky wash and the parallax bands are painted once at device
+    // resolution, then copied 1:1 each frame. Recomputing the gradient and
+    // rescaling the sprites was most of the frame cost without a fast GPU.
+    let _sky = { p: null, w: 0, h: 0, img: null };
+    function skyImage(p) {
+      if (_sky.p !== p || _sky.w !== canvas.width || _sky.h !== canvas.height) {
+        const c = document.createElement("canvas");
+        c.width = canvas.width;
+        c.height = Math.ceil((baseY + 4) * dpr);
+        const g = c.getContext("2d");
+        g.scale(dpr, dpr);
+        const grd = g.createLinearGradient(0, 0, 0, baseY);
+        grd.addColorStop(0, p.sky[0]);
+        grd.addColorStop(0.75, p.sky[1]);
+        grd.addColorStop(1, "rgba(244, 236, 214, 0)");
+        g.fillStyle = grd;
+        g.fillRect(0, 0, viewW, baseY + 4);
+        _sky = { p, w: canvas.width, h: canvas.height, img: c };
+      }
+      return _sky.img;
+    }
+    const _bands = new Map(); // "asset height" → sprite scaled to device px
+    function bandImage(asset, drawW, drawH) {
+      const w = Math.max(1, Math.round(drawW * dpr)), h = Math.max(1, Math.round(drawH * dpr));
+      const key = asset.img.src + " " + w + "x" + h;
+      let c = _bands.get(key);
+      if (!c) {
+        if (_bands.size > 8) _bands.clear(); // old sizes after resizing
+        c = document.createElement("canvas");
+        c.width = w; c.height = h;
+        const g = c.getContext("2d");
+        g.imageSmoothingQuality = "high";
+        g.drawImage(asset.img, 0, 0, w, h);
+        _bands.set(key, c);
+      }
+      return c;
     }
 
     function drawSky() {
@@ -2593,12 +2757,8 @@
       // (baseY). Previously we drew only to baseY+60 leaving a strip of
       // bare paper at the very top of tall portraits. Anchor the band
       // stops in absolute pixels so the sky color reaches the top edge.
-      const grd = ctx.createLinearGradient(0, 0, 0, baseY);
-      grd.addColorStop(0, p.sky[0]);
-      grd.addColorStop(0.75, p.sky[1]);
-      grd.addColorStop(1, "rgba(244, 236, 214, 0)");
-      ctx.fillStyle = grd;
-      ctx.fillRect(0, 0, viewW, baseY + 4);
+      const wash = skyImage(p);
+      ctx.drawImage(wash, 0, 0, wash.width / dpr, wash.height / dpr);
 
       // Sun / moon — drifts across the sky as the day progresses.
       // Each palette gets a shifted arc segment so dawn = low east,
@@ -2617,11 +2777,7 @@
       const sunX = viewW * (arc.x0 + (arc.x1 - arc.x0) * ease);
       const sunY = baseY * (arc.y0 + (arc.y1 - arc.y0) * ease);
       const sunR = 36 + (p.name === "night" ? -8 : 0);
-      const sg = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, sunR);
-      sg.addColorStop(0, p.sun.color);
-      sg.addColorStop(1, p.sun.color.replace(/[\d.]+\)$/, "0)"));
-      ctx.fillStyle = sg;
-      ctx.beginPath(); ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2); ctx.fill();
+      ctx.drawImage(p.sunDisc, sunX - sunR, sunY - sunR, sunR * 2, sunR * 2);
 
       // Stars (night)
       if (p.name === "night") {
@@ -2644,9 +2800,10 @@
     function drawParallaxBand(asset, camX, parallax, yBottom, heightFrac, alpha) {
       if (!asset.ready) return;
       const img = asset.img;
-      const drawH = baseY * heightFrac;
-      const drawW = drawH * (img.width / img.height);
-      const yTop = yBottom - drawH;
+      const fullH = baseY * heightFrac;
+      const sprite = bandImage(asset, fullH * (img.width / img.height), fullH);
+      const drawH = sprite.height / dpr, drawW = sprite.width / dpr;
+      const yTop = Math.round((yBottom - drawH) * dpr) / dpr;
       // World-space scrolled offset; mod by drawW so it tiles seamlessly.
       const off = ((camX * parallax) % drawW + drawW) % drawW;
       ctx.save();
@@ -2654,8 +2811,8 @@
       // Multiply blend lets the cream paper show through the sprite's
       // own cream paper and only the graphite remains.
       ctx.globalCompositeOperation = "multiply";
-      for (let x = -off; x < viewW + drawW; x += drawW) {
-        ctx.drawImage(img, x, yTop, drawW, drawH);
+      for (let x = -off; x < viewW; x += drawW) {
+        ctx.drawImage(sprite, x, yTop, drawW, drawH);
       }
       ctx.restore();
     }
@@ -2734,19 +2891,21 @@
         Math.sin(wx * 0.041 + k * 1.7 + 1.3) * 0.6
       ) / 1.6;
     }
+    let _tx = new Float32Array(0), _ty = new Float32Array(0), _tw = new Float64Array(0); // reused per frame
     function drawTerrain(camX) {
       const p = pal();
       const hill = p.hill;
-      const stepPx = 4;
-      const samples = Math.ceil(viewW / stepPx) + 4;
-      const xs = new Array(samples), ys = new Array(samples);
-      const wxs = new Array(samples);
+      const z = cam.z;
+      const stepPx = 6;
+      const samples = Math.ceil(viewW / stepPx) + 3;
+      if (_tx.length < samples) { _tx = new Float32Array(samples); _ty = new Float32Array(samples); _tw = new Float64Array(samples); }
+      const xs = _tx, ys = _ty, wxs = _tw;
       for (let i = 0; i < samples; i++) {
         const sx = i * stepPx;
-        const wx = sx + camX;
+        const wx = camX + sx / z;
         xs[i] = sx;
         wxs[i] = wx;
-        ys[i] = baseY + G.terrain.h(wx);
+        ys[i] = baseY + G.terrain.h(wx) * z;
       }
 
       // ── Inset wash inside an irregular ridge ───────────────────────
@@ -2784,21 +2943,17 @@
       if (!reduceMotion) {
         const dappleStep = 110;             // every 110 world-px
         const wxStart = Math.floor(camX / dappleStep) * dappleStep - dappleStep;
-        const wxEnd = camX + viewW + dappleStep;
+        const wxEnd = camX + viewW / z + dappleStep;
         for (let wx = wxStart; wx <= wxEnd; wx += dappleStep) {
           // Stable per-bucket RNG (seeded by world-x bucket).
           const r = mulberry32(((wx | 0) * 0x9E3779B1 ^ G.seed) >>> 0);
-          const fx = (wx - camX) + (r() - 0.5) * dappleStep;
+          const fwx = wx + (r() - 0.5) * dappleStep;
+          const fx = (fwx - camX) * z;
           if (fx < -60 || fx > viewW + 60) continue;
-          const idx = Math.max(0, Math.min(samples - 1, Math.floor(fx / stepPx)));
-          const surfaceY = ys[idx];
+          const surfaceY = baseY + G.terrain.h(fwx) * z;
           const dy = surfaceY + 12 + r() * (viewH - surfaceY) * 0.7;
-          const dr = 22 + r() * 38;
-          const dg = ctx.createRadialGradient(fx, dy, 0, fx, dy, dr);
-          dg.addColorStop(0, hill.dapple);
-          dg.addColorStop(1, hill.dapple.replace(/[\d.]+\)$/, "0)"));
-          ctx.fillStyle = dg;
-          ctx.beginPath(); ctx.arc(fx, dy, dr, 0, Math.PI * 2); ctx.fill();
+          const dr = (22 + r() * 38) * z;
+          ctx.drawImage(p.dappleDisc, fx - dr, dy - dr, dr * 2, dr * 2);
         }
       }
       ctx.restore();
@@ -2809,7 +2964,7 @@
       // up against (or just past) the inked edge. Drawn under the ink.
       ctx.save();
       ctx.globalCompositeOperation = "multiply";
-      ctx.fillStyle = hill.top.replace(/[\d.]+\)$/, "0.30)");
+      ctx.fillStyle = p.fringe;
       ctx.beginPath();
       ctx.moveTo(0, viewH + 4);
       for (let i = 0; i < samples; i++) {
@@ -2865,6 +3020,8 @@
     function drawBird(sx, sy, angle, isFlapping, perfect, boosting) {
       ctx.save();
       ctx.translate(sx, sy);
+      const bs = 0.4 + 0.6 * cam.z; // shrinks less than the world, stays readable
+      ctx.scale(bs, bs);
       ctx.rotate(angle);
       const p = pal();
       // Bloom halo on perfect launch / boost
@@ -3022,7 +3179,7 @@
       // World window: a bit behind the bird so they see what they just
       // crossed too, and ~2400 px ahead to plan dives.
       const lookBack = 600, lookAhead = 2400;
-      const x0 = G.bx - lookBack;
+      const x0 = view.x - lookBack;
       const span = lookBack + lookAhead;
       const p = pal();
       miniCtx.clearRect(0, 0, w, h);
@@ -3036,39 +3193,29 @@
       // the strip height with a 0.7 padding so peaks don't clip.
       const cy = h * 0.55;
       const yScale = (h * 0.5) / 180;
-      miniCtx.beginPath();
-      const samples = w;
-      for (let i = 0; i <= samples; i++) {
-        const x = x0 + (i / samples) * span;
-        const y = cy + G.terrain.h(x) * yScale;
-        if (i === 0) miniCtx.moveTo(i, y);
-        else miniCtx.lineTo(i, y);
+      const ridge = new Path2D();
+      for (let i = 0; i <= w; i += 2) {
+        ridge.lineTo(i, cy + G.terrain.h(x0 + (i / w) * span) * yScale);
       }
-      miniCtx.lineTo(w, h);
-      miniCtx.lineTo(0, h);
-      miniCtx.closePath();
+      const ground = new Path2D(ridge);
+      ground.lineTo(w, h);
+      ground.lineTo(0, h);
+      ground.closePath();
       miniCtx.fillStyle = p.hill ? p.hill.mid : "rgba(102, 142, 90, 0.6)";
-      miniCtx.fill();
+      miniCtx.fill(ground);
 
       // Ridge line on top
-      miniCtx.beginPath();
-      for (let i = 0; i <= samples; i++) {
-        const x = x0 + (i / samples) * span;
-        const y = cy + G.terrain.h(x) * yScale;
-        if (i === 0) miniCtx.moveTo(i, y);
-        else miniCtx.lineTo(i, y);
-      }
       miniCtx.strokeStyle = p.ink;
       miniCtx.lineWidth = 1.0;
-      miniCtx.stroke();
+      miniCtx.stroke(ridge);
 
       // Bird marker — its world-x maps to lookBack within the strip.
       const birdSx = (lookBack / span) * w;
-      const birdSy = cy + G.by * yScale;
+      const birdSy = cy + view.y * yScale;
       // Tail line to ground beneath bird so altitude is legible
       miniCtx.beginPath();
       miniCtx.moveTo(birdSx, birdSy);
-      miniCtx.lineTo(birdSx, cy + G.terrain.h(G.bx) * yScale);
+      miniCtx.lineTo(birdSx, cy + G.terrain.h(view.x) * yScale);
       miniCtx.strokeStyle = "rgba(201, 126, 96, 0.55)";
       miniCtx.setLineDash([2, 2]);
       miniCtx.lineWidth = 1.0;
@@ -3172,36 +3319,109 @@
       maybeShowOffscreenCaption(px, py);
     }
 
-    // Trailing pencil streak when the bird is fast (boost or dive)
-    const trail = []; // ring buffer of recent positions
-    function pushTrail(sx, sy) {
-      trail.push({ x: sx, y: sy, t: performance.now() });
-      if (trail.length > 28) trail.shift();
+    // Trailing pencil streak when the bird is fast (boost or dive). Points
+    // are world positions, so the streak is left behind along the flight path.
+    const trail = [];
+    const TRAIL_MS = 600;
+    function pushTrail(now) {
+      const last = trail[trail.length - 1];
+      if (!last || now - last.t >= 16) trail.push({ x: view.x, y: view.y, t: now });
     }
-    function drawTrail() {
+    function drawTrail(camX, now) {
+      while (trail.length && now - trail[0].t > TRAIL_MS) trail.shift();
       if (trail.length < 4) return;
-      const now = performance.now();
+      const z = cam.z;
       ctx.save();
       ctx.lineCap = "round";
-      ctx.lineJoin = "round";
       ctx.strokeStyle = "rgba(42, 38, 29, 0.45)";
       const passes = reduceMotion ? 1 : 2;
       for (let pp = 0; pp < passes; pp++) {
-        ctx.beginPath();
         for (let i = 0; i < trail.length - 1; i++) {
           const a = trail[i], b = trail[i+1];
-          const age = (now - a.t) / 600;
-          if (age > 1) continue;
-          ctx.globalAlpha = (1 - age) * 0.55 * (0.6 + 0.4 * G.jrand());
-          ctx.lineWidth = (1 - age) * 1.4 + 0.4;
+          if (b.t - a.t > 80) continue; // gap between two separate streaks
+          const left = 1 - Math.max(0, now - a.t) / TRAIL_MS;
+          ctx.globalAlpha = left * 0.55 * (0.6 + 0.4 * G.jrand());
+          ctx.lineWidth = left * 1.4 + 0.4;
           ctx.beginPath();
-          ctx.moveTo(a.x + (G.jrand()-0.5)*0.8, a.y + (G.jrand()-0.5)*0.8);
-          ctx.lineTo(b.x, b.y);
+          ctx.moveTo((a.x - camX) * z + (G.jrand()-0.5)*0.8, baseY + a.y * z + (G.jrand()-0.5)*0.8);
+          ctx.lineTo((b.x - camX) * z, baseY + b.y * z);
           ctx.stroke();
         }
       }
-      ctx.globalAlpha = 1;
       ctx.restore();
+    }
+
+    // ── Landing dust + perfect-launch flourish ───────────────────
+    // Short pencil flecks in world space; cosmetic only, never read by physics.
+    const dust = [];
+    const DUST_MS = 520;
+    let flourish = null; // { x, y, t, n }
+    function landingFx(deg, speed) {
+      const rough = deg > STALL_ANGLE_DEG;
+      if (rough) blip(150, 0.16, "sine", 0.14);
+      if (reduceMotion) return;
+      const n = Math.round(3 + Math.min(1, deg / 60) * 9);
+      for (let i = 0; i < n; i++) {
+        dust.push({
+          x: G.bx + (Math.random() - 0.5) * 18, y: G.terrain.h(G.bx),
+          vx: speed * 0.12 + (Math.random() - 0.5) * 170,
+          vy: -30 - Math.random() * (rough ? 170 : 100),
+          len: 3 + Math.random() * 4, t: stepT,
+        });
+      }
+    }
+    const STREAK_SCALE = [0, 2, 4, 7, 9, 12, 14, 16]; // pentatonic steps above A4
+    function perfectFx() {
+      const f = 440 * Math.pow(2, STREAK_SCALE[Math.min(G.streak, STREAK_SCALE.length) - 1] / 12);
+      blip(f, 0.20, "sine", 0.16);
+      blip(f * 1.5, 0.18, "sine", 0.10);
+      flourish = { x: G.bx, y: G.by, t: stepT, n: G.streak };
+    }
+    function drawFx(camX, now) {
+      const z = cam.z, p = pal();
+      while (dust.length && now - dust[0].t > DUST_MS) dust.shift();
+      if (dust.length) {
+        ctx.save();
+        ctx.strokeStyle = p.ink;
+        ctx.lineWidth = 1.2;
+        ctx.lineCap = "round";
+        for (const d of dust) {
+          const s = Math.max(0, now - d.t) / 1000;
+          const vy = d.vy + 420 * s;
+          const x = (d.x + d.vx * s - camX) * z;
+          const y = baseY + (d.y + d.vy * s + 210 * s * s) * z;
+          const m = d.len * z / Math.max(1, Math.hypot(d.vx, vy));
+          ctx.globalAlpha = 0.6 * Math.max(0, 1 - s * 1000 / DUST_MS);
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x - d.vx * m, y - vy * m);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      if (flourish) {
+        const k = Math.max(0, now - flourish.t) / 900;
+        if (k >= 1) { flourish = null; return; }
+        const x = (flourish.x - camX) * z, y = baseY + flourish.y * z;
+        const grow = reduceMotion ? 1 : 1 - Math.pow(1 - k, 3);
+        ctx.save();
+        ctx.globalAlpha = 1 - k * k;
+        ctx.strokeStyle = ctx.fillStyle = "rgb(176, 84, 52)";
+        ctx.lineWidth = 1.6;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        for (let i = 0; i < 7; i++) { // little burst of pencil rays
+          const a = -Math.PI * (0.08 + 0.84 * i / 6);
+          const r0 = 16 + grow * 12, r1 = r0 + 7 * (1 - k * 0.5);
+          ctx.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0);
+          ctx.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1);
+        }
+        ctx.stroke();
+        ctx.font = "600 22px 'Caveat', cursive";
+        ctx.textAlign = "center";
+        ctx.fillText(flourish.n > 1 ? `perfect ×${flourish.n}` : "perfect", x, y - 46 - (reduceMotion ? 0 : grow * 10));
+        ctx.restore();
+      }
     }
 
     // Day-transition wash: white-ish flash then color settle
@@ -3217,7 +3437,7 @@
     // and undulates via time-driven sines (seamless — no per-frame jumps).
     // Blots drift with the edge; stars fade in by how engulfing the front is.
     function drawNight(camX, now) {
-      const edgeScreen = G.nightX - camX;
+      const edgeScreen = (view.nightX - camX) * cam.z;
       if (edgeScreen < -40) return; // front entirely off the left — nothing to draw
       const t = reduceMotion ? 0 : now / 1000; // reduced motion: static front, no wobble/bob
       const H = viewH;
@@ -3262,7 +3482,6 @@
         // lobes give a lumpy silhouette and an uneven, multi-cored interior —
         // an ink/watercolor blot rather than a gradient-edged circle.
         for (const lo of bl.lobes) {
-          const cx = bx + lo.dx, cy = by + lo.dy;
           // gentle breathing so the edge feels wet/alive (frozen when t=0 / reduced motion)
           const breathe = 1 + Math.sin(t * 0.8 + lo.wob) * 0.05;
           const N = lo.pts.length;
@@ -3271,9 +3490,11 @@
           for (let k = 0; k < N; k++) {
             const a = (k / N) * 6.283;
             const rr = lo.lr * lo.pts[k] * breathe;
-            vx.push(cx + Math.cos(a) * rr);
-            vy.push(cy + Math.sin(a) * rr * 0.86); // slightly squashed → less perfectly round
+            vx.push(Math.cos(a) * rr);
+            vy.push(Math.sin(a) * rr * 0.86); // slightly squashed → less perfectly round
           }
+          ctx.save();
+          ctx.translate(bx + lo.dx, by + lo.dy);
           ctx.beginPath();
           ctx.moveTo((vx[0] + vx[N - 1]) / 2, (vy[0] + vy[N - 1]) / 2);
           for (let k = 0; k < N; k++) {
@@ -3281,13 +3502,16 @@
             ctx.quadraticCurveTo(vx[k], vy[k], (vx[k] + vx[nk]) / 2, (vy[k] + vy[nk]) / 2);
           }
           ctx.closePath();
-          const gx = cx + lo.coreDx, gy = cy + lo.coreDy; // core pushed off-centre
-          const rg = ctx.createRadialGradient(gx, gy, 0, gx, gy, lo.lr * 1.25);
-          rg.addColorStop(0, `rgba(22, 25, 42, ${lo.alpha.toFixed(3)})`);
-          rg.addColorStop(0.6, `rgba(26, 30, 48, ${(lo.alpha * 0.6).toFixed(3)})`);
-          rg.addColorStop(1, "rgba(30, 34, 54, 0.0)"); // feathered bleed
-          ctx.fillStyle = rg;
+          if (!lo.ink) { // gradient in the lobe's own space, built once per run
+            const rg = ctx.createRadialGradient(lo.coreDx, lo.coreDy, 0, lo.coreDx, lo.coreDy, lo.lr * 1.25); // core pushed off-centre
+            rg.addColorStop(0, `rgba(22, 25, 42, ${lo.alpha.toFixed(3)})`);
+            rg.addColorStop(0.6, `rgba(26, 30, 48, ${(lo.alpha * 0.6).toFixed(3)})`);
+            rg.addColorStop(1, "rgba(30, 34, 54, 0.0)"); // feathered bleed
+            lo.ink = rg;
+          }
+          ctx.fillStyle = lo.ink;
           ctx.fill();
+          ctx.restore();
         }
       }
       const gapM = (G.bx - G.nightX) / 14;
@@ -3315,6 +3539,7 @@
     }
 
     let lastT = performance.now();
+    let stepAcc = 0; // seconds of simulation owed
     function frame(now) {
       let dt = 0;
       if (!G.paused) {
@@ -3330,31 +3555,40 @@
       G._wingPhase = (G._wingPhase || 0) + dt * (G.airborne ? 18 : 6);
 
       if (dt > 0) {
-        // Tick physics (clamped sub-steps for stability at low fps)
-        const sub = Math.max(1, Math.ceil(dt / 0.016));
-        const dts = dt / sub;
-        for (let i = 0; i < sub; i++) physicsStep(dts);
+        stepAcc += dt;
+        while (stepAcc >= STEP_S - 1e-9) {
+          stepAcc -= STEP_S;
+          stepT = now - stepAcc * 1000;
+          view.px = G.bx; view.py = G.by; view.pNight = G.nightX;
+          physicsStep(STEP_S);
+        }
 
         updateNightfall(now); // progresses the loss animation (physics is frozen meanwhile)
       }
+      const mix = Math.max(0, Math.min(1, stepAcc / STEP_S));
+      view.x = view.px + (G.bx - view.px) * mix;
+      view.y = view.py + (G.by - view.py) * mix;
+      view.nightX = G.nightfall.active ? G.nightX : view.pNight + (G.nightX - view.pNight) * mix;
+      updateCamera(dt);
+      updateWind();
       drawHud();
 
       // Render
       ctx.clearRect(0, 0, viewW, viewH);
       drawSky();
-      const { camX } = worldToScreen();
+      const camX = cameraX();
       drawClouds(camX);
       drawTerrain(camX);
 
       // Bird in screen-space
-      const sx = G.bx - camX;
-      const sy = baseY + G.by;
+      const sx = (view.x - camX) * cam.z;
+      const sy = baseY + view.y * cam.z;
       // Angle: airborne uses velocity, surfing uses slope
       let angle;
       if (G.airborne) {
         angle = Math.atan2(G.vy, Math.max(40, G.vx));
       } else {
-        angle = Math.atan(G.terrain.slope(G.bx));
+        angle = Math.atan(G.terrain.slope(view.x));
       }
       // Clamp angle so the bird doesn't fully invert visually
       angle = Math.max(-1.2, Math.min(1.2, angle));
@@ -3369,8 +3603,9 @@
       // is driven by a short timer rather than a held flag.
       const boostVisual = performance.now() < G.boostFlashUntil;
       if (!boostVisual) G.boostingNow = false;
-      if (boostVisual || G.vy > 380 || (G.pitchDown && !G.airborne && G.terrain && G.terrain.slope(G.bx) > 0.10)) pushTrail(sx, sy);
-      drawTrail();
+      if (boostVisual || G.vy > 380 || (G.pitchDown && !G.airborne && G.terrain && G.terrain.slope(G.bx) > 0.10)) pushTrail(now);
+      drawTrail(camX, now);
+      drawFx(camX, now);
 
       drawBird(sx, sy, angle, G.airborne, G.perfectLaunch, boostVisual);
       drawOffscreenIndicator(sx, sy);
