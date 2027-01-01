@@ -8,9 +8,12 @@
   <meta property="og:title" content="한방 진료 동반자 — Intake Companion">
   <meta property="og:description" content="Voice-in Korean symptoms, structured clinical brief.">
   <meta property="og:type" content="website">
+  <meta property="og:url" content="https://kalleeh.github.io/vibe-demos/intake-companion/">
+  <meta property="og:image" content="https://kalleeh.github.io/vibe-demos/thumbs/intake.jpg">
+  <meta name="twitter:card" content="summary_large_image">
 
   <link rel="icon" type="image/svg+xml" href="icon.svg">
-  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#f5efe2">
   <meta name="mobile-web-app-capable" content="yes">
@@ -1752,6 +1755,8 @@
       color: #444;
       margin-right: 6px;
     }
+    /* below 16px iOS zooms in on focus */
+    @media (pointer: coarse) { #phAge, #phMeds { font-size: 16px; } }
   </style>
 </head>
 <body>

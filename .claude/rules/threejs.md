@@ -40,14 +40,14 @@ scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture
 
 Why each line: `outputColorSpace = SRGBColorSpace` (else PBR colors render linear and wash out); `ACESFilmicToneMapping` (proper highlight rolloff, else bright spots clip to flat white); `setPixelRatio(min(dpr, 3))` (2 is visibly soft on retina); `RoomEnvironment` PMREM (the single biggest win — without an env map, metallic/shiny surfaces read matte gray). Skip the env map entirely when a demo has no PBR materials — `live-globe` and `hangul-particles` are pure `ShaderMaterial`/`PointsMaterial` scenes and dropped PMREM for that reason.
 
-Importmap needs the addons path:
+Vendor Three.js into the demo (`./vendor/`, as `molecule-journey/` does): the service workers skip cross-origin requests, so a CDN import leaves an installed demo blank offline. Importmap needs the addons path:
 
 ```html
 <script type="importmap">
   {
     "imports": {
-      "three":          "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-      "three/addons/":  "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      "three":          "./vendor/three.module.js",
+      "three/addons/":  "./vendor/addons/"
     }
   }
 </script>

@@ -22,7 +22,7 @@ export function mountAccountUI({ onAuthChange }) {
 
   function refresh() {
     const u = user();
-    btn.textContent = u ? (u.name || u.email) : "Sign in";
+    btn.querySelector(".navlabel").textContent = u ? (u.name || u.email) : "Sign in";
     logoutBtn.hidden = !u;
     name.hidden = !!u; email.hidden = !!u; pass.hidden = !!u;
     loginBtn.hidden = !!u; signupBtn.hidden = !!u;

@@ -6,7 +6,7 @@
 <title>창원 아파트 파인더 — Changwon Home Finder</title>
 
 <link rel="icon" type="image/svg+xml" href="icon.svg">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2f6f6b">
 <meta name="mobile-web-app-capable" content="yes">
@@ -144,6 +144,8 @@
     display:flex;flex-direction:column;
   }
   .panel.open{transform:translateX(0)}
+  html{overflow:hidden}   /* the closed panel sits off-screen; keep the page from scrolling to it */
+  @media (pointer:coarse){ select,input{font-size:16px !important} }   /* below 16px iOS zooms in on focus */
   .panel .grab{display:none}   /* mobile-only drag handle (shown in @media below) */
   .panel .ph{padding:16px 18px 12px;border-bottom:1px solid var(--line);position:relative}
   .panel .close{position:absolute;top:12px;right:12px;border:0;background:#fff;border:1px solid var(--line);

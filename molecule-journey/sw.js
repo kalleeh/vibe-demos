@@ -1,7 +1,11 @@
 /* molecule-journey — minimal offline shell SW */
-const CACHE = "vibe-molecule-journey-v13";
+const CACHE = "vibe-molecule-journey-v14";
 const SHELL = [
   "./", "./index.html", "./manifest.webmanifest", "./icon.svg",
+  "./vendor/three.module.js",
+  "./vendor/addons/environments/RoomEnvironment.js",
+  "./vendor/addons/loaders/GLTFLoader.js",
+  "./vendor/addons/utils/BufferGeometryUtils.js",
   "./assets/ship-cargo.glb",
   "./assets/kitchen-stove.glb",
   "./assets/pot-stew.glb",
@@ -20,6 +24,7 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET") return;
+  if (new URL(req.url).origin !== self.location.origin) return;
   if (req.mode === "navigate" || (req.headers.get("accept") || "").includes("text/html")) {
     e.respondWith(
       fetch(req).then(r => {

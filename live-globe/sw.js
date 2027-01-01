@@ -1,10 +1,12 @@
 /* live-globe — minimal offline shell SW */
-const CACHE = "vibe-live-globe-v12";
+const CACHE = "vibe-live-globe-v13";
 const SHELL = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./icon.svg",
+  "./vendor/three.module.js",
+  "./vendor/suncalc.js",
   "./textures/blackmarble.jpg",
   "./textures/earth_atmos_2048.jpg"
 ];

@@ -8,9 +8,12 @@
   <meta property="og:title" content="Seoul ⇄ Stockholm — Live Globe">
   <meta property="og:description" content="Two cities, one globe, in real time.">
   <meta property="og:type" content="website">
+  <meta property="og:url" content="https://kalleeh.github.io/vibe-demos/live-globe/">
+  <meta property="og:image" content="https://kalleeh.github.io/vibe-demos/thumbs/globe.jpg">
+  <meta name="twitter:card" content="summary_large_image">
 
   <link rel="icon" type="image/svg+xml" href="icon.svg">
-  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#04060d">
   <meta name="mobile-web-app-capable" content="yes">
@@ -786,6 +789,7 @@
       font-size: 13px;
       outline: none;
     }
+    @media (pointer: coarse) { .presence .p-form input { font-size: 16px; } } /* below 16px iOS zooms in on focus */
     .presence .p-form input:focus { border-color: var(--accent); }
     .presence .p-form input#pCity { flex: 0 0 42%; }
     .presence .p-form button {
@@ -1061,12 +1065,12 @@
   <script type="importmap">
     {
       "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+        "three": "./vendor/three.module.js"
       }
     }
   </script>
 
-  <script src="https://cdn.jsdelivr.net/npm/suncalc@1.9.0/suncalc.min.js"></script>
+  <script src="./vendor/suncalc.js"></script>
 
   <script type="module">
     import * as THREE from "three";

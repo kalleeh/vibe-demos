@@ -17,6 +17,7 @@ Reference implementations: `intake-companion/sw.js` (canonical demo SW), root `s
 Each `<slug>/` folder has, alongside `index.html`:
 - `manifest.webmanifest` — name, short_name, theme/background colors, `lang` (typically `"ko"`), `start_url: "./"`, `scope: "./"`, `display: "standalone"`, single SVG icon `purpose: "any maskable"`.
 - `icon.svg` — distinctive editorial glyph per demo (NOT a shared mark).
+- `apple-touch-icon.png` — 180×180, full-bleed square rendered from `icon.svg` (iOS ignores SVG touch icons and rounds the corners itself).
 - `sw.js` — scoped to the demo folder. Cache name `vibe-<slug>-v1`. **Network-first for HTML** (deploys propagate), **cache-first for assets** (instant repeat loads). Never intercept cross-origin requests at all — `if (new URL(req.url).origin !== self.location.origin) return;` — which keeps PocketBase (`*.pb.gurum.se`) and CDN modules out of the cache.
 
 ## Per-demo head tags
@@ -25,7 +26,7 @@ Inject inside `<head>`, after charset/viewport/title:
 
 ```html
 <link rel="icon" type="image/svg+xml" href="icon.svg">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="<demo theme color>">
 <meta name="mobile-web-app-capable" content="yes">
