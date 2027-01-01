@@ -13422,5 +13422,1369 @@ window.BOOKS = [
   },
   "source": "curated",
   "quality": 0.95
+ },
+ {
+  "id": "ko-truck-bujireon",
+  "lang": "ko",
+  "title": "트럭은 부지런해요",
+  "author": "바이런 바튼",
+  "publisher": "보물창고",
+  "isbn": "9788961700733",
+  "ages": [
+   "0-2",
+   "3-4"
+  ],
+  "level": "보드북",
+  "themes": [
+   "자동차",
+   "탈것",
+   "일상"
+  ],
+  "mood": [
+   "학습",
+   "잔잔한"
+  ],
+  "topics": [
+   "중장비"
+  ],
+  "blurb": "길 위의 트럭들이 저마다 부지런히 일해요. 굵은 선과 짧은 문장이라 차를 좋아하는 아기의 첫 책으로 좋아요.",
+  "readAloud": "트럭이 나올 때마다 \"부릉부릉\" 소리를 내며 가리켜 보세요.",
+  "cover": {
+   "emoji": "🚚",
+   "palette": [
+    "#ffd35c",
+    "#dff0ff"
+   ]
+  },
+  "source": "curated",
+  "quality": 0.8
+ },
+ {
+  "id": "ko-jal-jayo-dalnim",
+  "lang": "ko",
+  "title": "잘 자요, 달님",
+  "author": "마거릿 와이즈 브라운",
+  "publisher": "시공주니어",
+  "isbn": "9788952782885",
+  "ages": [
+   "0-2",
+   "3-4"
+  ],
+  "level": "그림책",
+  "themes": [
+   "잠자리",
+   "일상"
+  ],
+  "mood": [
+   "잔잔한",
+   "따뜻한"
+  ],
+  "topics": [
+   "토끼"
+  ],
+  "blurb": "초록빛 방에 누운 아기 토끼가 달님, 의자, 벙어리장갑에게 하나씩 잘 자라고 인사해요. 방이 조금씩 어두워지며 잠이 와요.",
+  "readAloud": "목소리를 점점 작게 하고, 우리 방 물건에도 \"잘 자\"라고 인사해 보세요.",
+  "cover": {
+   "emoji": "🌙",
+   "palette": [
+    "#2f6b4f",
+    "#ffe9a8"
+   ]
+  },
+  "source": "curated",
+  "quality": 0.8
+ },
+ {
+  "id": "ko-ttong-i-pungdeong",
+  "lang": "ko",
+  "title": "똥이 풍덩!",
+  "author": "알로나 프랑켈",
+  "publisher": "비룡소",
+  "isbn": "9788949180762",
+  "ages": [
+   "0-2",
+   "3-4"
+  ],
+  "level": "그림책",
+  "themes": [
+   "일상",
+   "가족"
+  ],
+  "mood": [
+   "학습",
+   "따뜻한"
+  ],
+  "topics": [
+   "배변",
+   "똥"
+  ],
+  "blurb": "기저귀를 차던 아이가 변기와 친해져 혼자 쓰게 되기까지를 차근차근 보여 줘요. 남자아이 편과 여자아이 편이 따로 있어요.",
+  "readAloud": "변기 옆에 두고, 책 속 아이처럼 천천히 앉아 보게 해 주세요.",
+  "cover": {
+   "emoji": "🚽",
+   "palette": [
+    "#bfe3f5",
+    "#fff3d6"
+   ]
+  },
+  "source": "curated",
+  "quality": 0.8
+ },
+ {
+  "id": "ko-gom-sanyang",
+  "lang": "ko",
+  "title": "곰 사냥을 떠나자",
+  "author": "마이클 로젠",
+  "publisher": "시공주니어",
+  "isbn": "9788952739896",
+  "ages": [
+   "0-2",
+   "3-4",
+   "5-6"
+  ],
+  "level": "보드북",
+  "themes": [
+   "모험",
+   "가족",
+   "동물",
+   "자연"
+  ],
+  "mood": [
+   "모험",
+   "웃긴"
+  ],
+  "topics": [
+   "곰"
+  ],
+  "blurb": "온 가족이 풀밭과 강과 진흙을 지나 곰을 찾으러 가요. 되풀이되는 말이 신나서 몸으로 따라 하게 돼요.",
+  "readAloud": "풀밭은 사각사각, 진흙은 처벅처벅, 걷는 시늉을 하며 읽어 보세요.",
+  "cover": {
+   "emoji": "🐻",
+   "palette": [
+    "#cfe8b0",
+    "#fff6dc"
+   ]
+  },
+  "source": "curated",
+  "quality": 0.8
+ },
+ {
+  "id": "ko-baegopeun-aebeolle",
+  "lang": "ko",
+  "title": "아주아주 배고픈 애벌레",
+  "author": "에릭 칼",
+  "publisher": "시공주니어",
+  "isbn": "9791165799892",
+  "ages": [
+   "0-2",
+   "3-4",
+   "5-6"
+  ],
+  "level": "그림책",
+  "themes": [
+   "동물",
+   "음식",
+   "자연",
+   "숫자/글자"
+  ],
+  "mood": [
+   "학습",
+   "따뜻한"
+  ],
+  "topics": [
+   "곤충"
+  ],
+  "blurb": "작은 애벌레가 월요일부터 날마다 사과, 자두, 배를 먹고 쑥쑥 자라 나비가 돼요. 요일과 숫자가 저절로 귀에 들어와요.",
+  "readAloud": "뚫린 구멍에 손가락을 넣으며 몇 개를 먹었는지 세어 보세요.",
+  "cover": {
+   "emoji": "🐛",
+   "palette": [
+    "#8cc63f",
+    "#fff3c9"
+   ]
+  },
+  "source": "curated",
+  "quality": 0.8
+ },
+ {
+  "id": "ko-allokdallok-dongmulwon",
+  "lang": "ko",
+  "title": "알록달록 동물원",
+  "author": "로이스 앨러트",
+  "publisher": "시공주니어",
+  "isbn": "9788952783202",
+  "ages": [
+   "0-2",
+   "3-4",
+   "5-6"
+  ],
+  "level": "그림책",
+  "themes": [
+   "동물",
+   "숫자/글자",
+   "그림그리기"
+  ],
+  "mood": [
+   "학습",
+   "웃긴"
+  ],
+  "blurb": "동그라미, 세모, 네모가 겹쳐 호랑이가 되고, 한 장 넘기면 쥐가 돼요. 모양이 하나씩 빠질 때마다 아홉 동물이 차례로 나타나요.",
+  "readAloud": "색종이를 동그라미, 세모로 오려 우리만의 동물을 만들어 보세요.",
+  "cover": {
+   "emoji": "🐯",
+   "palette": [
+    "#f26b3a",
+    "#ffe14d"
+   ]
+  },
+  "source": "curated",
+  "quality": 0.8
+ },
+ {
+  "id": "ko-himsen-jungjangbi",
+  "lang": "ko",
+  "title": "힘센 중장비",
+  "author": "베크 와드",
+  "publisher": "비룡소",
+  "isbn": "9788949181196",
+  "ages": [
+   "0-2",
+   "3-4"
+  ],
+  "level": "보드북",
+  "themes": [
+   "자동차",
+   "탈것"
+  ],
+  "mood": [
+   "학습"
+  ],
+  "topics": [
+   "중장비"
+  ],
+  "blurb": "레미콘, 크레인, 굴삭기, 불도저가 어떻게 움직이는지 날개를 들추고 탭을 당기며 알아봐요.",
+  "readAloud": "공사장을 지날 때 책에서 본 중장비를 함께 찾아보세요.",
+  "cover": {
+   "emoji": "🚜",
+   "palette": [
+    "#f7b733",
+    "#e9eef2"
+   ]
+  },
+  "source": "curated",
+  "quality": 0.8
+ },
+ {
+  "id": "ko-ibul-deopgi-jeone",
+  "lang": "ko",
+  "title": "이불을 덮기 전에",
+  "author": "김유진",
+  "publisher": "창비",
+  "isbn": "9788936455217",
+  "ages": [
+   "0-2",
+   "3-4"
+  ],
+  "level": "그림책",
+  "themes": [
+   "잠자리",
+   "감정",
+   "환상"
+  ],
+  "mood": [
+   "따뜻한",
+   "잔잔한"
+  ],
+  "blurb": "밤마다 자기 싫은 아이 곁에 체크무늬 잠옷을 입은 토닥이가 찾아와요. 하루 이야기를 들어 주고 이불 놀이를 하다 꿈속으로 떠나요.",
+  "readAloud": "이불을 덮어 주며 오늘 하루 가장 좋았던 일을 하나씩 말해 보세요.",
+  "cover": {
+   "emoji": "🛏️",
+   "palette": [
+    "#5b6fa8",
+    "#ffeec2"
+   ]
+  },
+  "source": "curated",
+  "quality": 0.8
+ },
+ {
+  "id": "ko-ibul-e-pok",
+  "lang": "ko",
+  "title": "이불에 폭!",
+  "author": "한얼",
+  "publisher": "책읽는곰",
+  "isbn": "9791158363734",
+  "ages": [
+   "0-2",
+   "3-4"
+  ],
+  "level": "보드북",
+  "themes": [
+   "잠자리",
+   "동물"
+  ],
+  "mood": [
+   "따뜻한",
+   "잔잔한"
+  ],
+  "blurb": "다람쥐는 낙엽 이불, 병아리는 짚 이불, 두더지는 흙 이불. 아기 동물들이 저마다 이불을 덮고 잠들어요. 이제 우리 아이 차례예요.",
+  "readAloud": "\"폭!\" 할 때마다 이불로 아이를 포근하게 감싸 주세요.",
+  "cover": {
+   "emoji": "🐿️",
+   "palette": [
+    "#f2c6a0",
+    "#fff7e6"
+   ]
+  },
+  "source": "curated",
+  "quality": 0.8
+ },
+ {
+  "id": "ko-ttarattatta-jadongcha",
+  "lang": "ko",
+  "title": "따라따따 자동차",
+  "author": "정은정",
+  "publisher": "책읽는곰",
+  "isbn": "9791158361877",
+  "ages": [
+   "0-2",
+   "3-4"
+  ],
+  "level": "보드북",
+  "themes": [
+   "자동차",
+   "모험",
+   "환상"
+  ],
+  "mood": [
+   "웃긴",
+   "모험"
+  ],
+  "blurb": "“따라따따 빵빵, 따라따따 뿡뿡!” 자동차가 땅속으로, 바닷속으로, 하늘 위로 달려요. 되풀이되는 구호를 따라 하는 말놀이 책이에요.",
+  "readAloud": "아이를 무릎에 앉히고 핸들을 돌리며 구호를 함께 외쳐 보세요.",
+  "cover": {
+   "emoji": "🚗",
+   "palette": [
+    "#ef6a5a",
+    "#d8f0ff"
+   ]
+  },
+  "source": "curated",
+  "quality": 0.8
+ },
+ {
+  "id": "ko-eorinijip-geurigi",
+  "lang": "ko",
+  "title": "어린이집 그리기 놀이",
+  "author": "김영명",
+  "publisher": "사계절",
+  "isbn": "9788958283454",
+  "ages": [
+   "0-2",
+   "3-4"
+  ],
+  "level": "그림책",
+  "themes": [
+   "일상",
+   "그림그리기",
+   "친구"
+  ],
+  "mood": [
+   "따뜻한",
+   "학습"
+  ],
+  "topics": [
+   "등원"
+  ],
+  "blurb": "어린이집에 곧 가거나 막 다니기 시작한 아이를 위한 책이에요. 친구들과 그림을 그리며 노는 모습을 미리 만나 봐요.",
+  "readAloud": "\"어린이집에 가면 무엇을 그리고 싶어?\" 하고 물어보세요.",
+  "cover": {
+   "emoji": "🖍️",
+   "palette": [
+    "#ffd1dc",
+    "#e5f6ff"
+   ]
+  },
+  "source": "curated",
+  "quality": 0.8
+ },
+ {
+  "id": "ko-udangtangtang-gongryong",
+  "lang": "ko",
+  "title": "우당탕탕 꼬마 공룡",
+  "author": "펠리시티 브룩스",
+  "publisher": "어스본코리아",
+  "isbn": "9791171200191",
+  "ages": [
+   "0-2"
+  ],
+  "level": "보드북",
+  "themes": [
+   "공룡",
+   "친구",
+   "가족"
+  ],
+  "mood": [
+   "웃긴",
+   "따뜻한"
+  ],
+  "blurb": "구멍에 손가락을 쏙 넣으면 손가락이 꼬마 공룡의 팔이 돼요. 트리케라톱스의 뿔을 만지고 친구와 첨벙첨벙 물놀이를 해요.",
+  "readAloud": "아이 손가락을 구멍에 넣어 주고 발을 쿵쿵 구르며 읽어 보세요.",
+  "cover": {
+   "emoji": "🦕",
+   "palette": [
+    "#8fce7a",
+    "#fff0d0"
+   ]
+  },
+  "source": "curated",
+  "quality": 0.8
+ },
+ {
+  "id": "ko-gongryong-ppyeoda",
+  "lang": "ko",
+  "title": "와! 공룡 뼈다",
+  "author": "바이런 바튼",
+  "publisher": "비룡소",
+  "isbn": "9788949110981",
+  "ages": [
+   "0-2",
+   "3-4",
+   "5-6"
+  ],
+  "level": "그림책",
+  "themes": [
+   "공룡",
+   "모험"
+  ],
+  "mood": [
+   "학습",
+   "모험"
+  ],
+  "blurb": "땅속에서 공룡 뼈를 찾아 파내고, 싸서 트럭에 싣고, 박물관에서 하나씩 맞춰요. 공룡 뼈가 어떻게 박물관에 왔는지 쉽게 알려 줘요.",
+  "readAloud": "블록을 이불 속에 숨겨 놓고 뼈 찾기 놀이를 해 보세요.",
+  "cover": {
+   "emoji": "🦴",
+   "palette": [
+    "#e8b04a",
+    "#dcefff"
+   ]
+  },
+  "source": "curated",
+  "quality": 0.8
+ },
+ {
+  "id": "ko-uju-bihaengsa",
+  "lang": "ko",
+  "title": "우주 비행사가 되고 싶어요",
+  "author": "바이런 바튼",
+  "publisher": "비룡소",
+  "isbn": "9788949111254",
+  "ages": [
+   "3-4",
+   "5-6"
+  ],
+  "level": "그림책",
+  "themes": [
+   "우주",
+   "일상"
+  ],
+  "mood": [
+   "학습",
+   "모험"
+  ],
+  "blurb": "우주 비행사가 우주선에서 어떻게 먹고 자고 일하는지 굵은 선과 짧은 글로 보여 줘요. 우주에 막 관심이 생긴 아이에게 잘 맞아요.",
+  "readAloud": "우주에서처럼 천천히 걸으며 밥 먹는 시늉을 해 보세요.",
+  "cover": {
+   "emoji": "🧑‍🚀",
+   "palette": [
+    "#27407a",
+    "#ffe27a"
+   ]
+  },
+  "source": "curated",
+  "quality": 0.8
+ },
+ {
+  "id": "ko-peter-ui-uija",
+  "lang": "ko",
+  "title": "피터의 의자",
+  "author": "에즈라 잭 키츠",
+  "publisher": "시공주니어",
+  "isbn": "9788972592006",
+  "ages": [
+   "3-4",
+   "5-6"
+  ],
+  "level": "그림책",
+  "themes": [
+   "가족",
+   "감정",
+   "일상"
+  ],
+  "mood": [
+   "따뜻한",
+   "잔잔한"
+  ],
+  "topics": [
+   "새동생"
+  ],
+  "blurb": "새로 태어난 동생에게 내 것을 하나씩 내주게 된 피터가 작은 의자만은 들고 나가요. 그런데 앉아 보니 이제 의자가 너무 작아요.",
+  "readAloud": "아이가 아기 때 쓰던 물건을 꺼내 보며 얼마나 자랐는지 이야기해 보세요.",
+  "cover": {
+   "emoji": "🪑",
+   "palette": [
+    "#f2a0a8",
+    "#dff0d8"
+   ]
+  },
+  "source": "curated",
+  "quality": 0.8
+ },
+ {
+  "id": "ko-dongsaeng-taeeonal",
+  "lang": "ko",
+  "title": "동생이 태어날 거야",
+  "author": "존 버닝햄",
+  "publisher": "웅진주니어",
+  "isbn": "9788901107615",
+  "ages": [
+   "3-4",
+   "5-6"
+  ],
+  "level": "그림책",
+  "themes": [
+   "가족",
+   "감정",
+   "환상"
+  ],
+  "mood": [
+   "따뜻한",
+   "잔잔한"
+  ],
+  "topics": [
+   "새동생"
+  ],
+  "blurb": "엄마 배 속에 동생이 있어요. 아이는 동생이 요리사가 될까, 선원이 될까 상상하며 기대했다가 걱정했다가 해요. 동생을 기다리는 열 달을 담았어요.",
+  "readAloud": "\"동생은 커서 무엇이 될까?\" 하고 번갈아 상상해 보세요.",
+  "cover": {
+   "emoji": "👶",
+   "palette": [
+    "#f7d9a8",
+    "#e3eefc"
+   ]
+  },
+  "source": "curated",
+  "quality": 0.8
+ },
+ {
+  "id": "ko-danggeun-yuchiwon",
+  "lang": "ko",
+  "title": "당근 유치원",
+  "author": "안녕달",
+  "publisher": "창비",
+  "isbn": "9788936455484",
+  "ages": [
+   "3-4",
+   "5-6"
+  ],
+  "level": "그림책",
+  "themes": [
+   "일상",
+   "감정",
+   "동물",
+   "친구"
+  ],
+  "mood": [
+   "따뜻한",
+   "웃긴"
+  ],
+  "topics": [
+   "등원",
+   "토끼"
+  ],
+  "blurb": "새 유치원에 간 아기 토끼는 덩치도 목소리도 큰 곰 선생님이 낯설어요. 조금씩 마음을 열다 보니 유치원이 좋아져요.",
+  "readAloud": "유치원에 가기 전날 읽고 \"우리 선생님은 어떤 동물을 닮았을까?\" 이야기해 보세요.",
+  "cover": {
+   "emoji": "🥕",
+   "palette": [
+    "#f58f3c",
+    "#fff4df"
+   ]
+  },
+  "source": "curated",
+  "quality": 0.8
+ },
+ {
+  "id": "ko-nan-tomato",
+  "lang": "ko",
+  "title": "난 토마토 절대 안 먹어",
+  "author": "로렌 차일드",
+  "publisher": "국민서관",
+  "isbn": "9788911020003",
+  "ages": [
+   "3-4",
+   "5-6"
+  ],
+  "level": "그림책",
+  "themes": [
+   "음식",
+   "가족",
+   "유머"
+  ],
+  "mood": [
+   "웃긴"
+  ],
+  "topics": [
+   "편식"
+  ],
+  "blurb": "당근은 ‘오렌지뽕가지뽕’, 으깬 감자는 ‘구름보푸라기’! 오빠가 새 이름을 붙여 주자 안 먹겠다던 동생이 한 입씩 먹기 시작해요.",
+  "readAloud": "저녁 반찬에 엉뚱한 이름을 함께 지어 주세요.",
+  "cover": {
+   "emoji": "🍅",
+   "palette": [
+    "#e4523f",
+    "#fdf1d0"
+   ]
+  },
+  "source": "curated",
+  "quality": 0.8
+ },
+ {
+  "id": "ko-sophie-hwanamyeon",
+  "lang": "ko",
+  "title": "소피가 화나면, 정말 정말 화나면",
+  "author": "몰리 뱅",
+  "publisher": "책읽는곰",
+  "isbn": "9788993242935",
+  "ages": [
+   "3-4",
+   "5-6"
+  ],
+  "level": "그림책",
+  "themes": [
+   "감정",
+   "가족",
+   "자연"
+  ],
+  "mood": [
+   "잔잔한",
+   "따뜻한"
+  ],
+  "topics": [
+   "화"
+  ],
+  "blurb": "언니에게 고릴라 인형을 빼앗긴 소피의 화가 폭발해요. 밖으로 달려 나가 나무에 오르고 바다를 바라보다 마음이 가라앉으면 집으로 돌아와요.",
+  "readAloud": "\"너는 화가 나면 어떻게 해?\" 하고 마음을 가라앉히는 방법을 함께 찾아보세요.",
+  "cover": {
+   "emoji": "🌋",
+   "palette": [
+    "#d83a2b",
+    "#ffd24a"
+   ]
+  },
+  "source": "curated",
+  "quality": 0.8
+ },
+ {
+  "id": "ko-mureup-ttakji",
+  "lang": "ko",
+  "title": "무릎딱지",
+  "author": "샤를로트 문드리크",
+  "publisher": "한울림어린이",
+  "isbn": "9788991871670",
+  "ages": [
+   "5-6",
+   "7-9"
+  ],
+  "level": "그림책",
+  "themes": [
+   "감정",
+   "가족"
+  ],
+  "mood": [
+   "잔잔한"
+  ],
+  "topics": [
+   "이별"
+  ],
+  "blurb": "엄마를 잃은 아이가 슬픔과 화를 지나, 엄마가 마음속에 있다는 걸 알게 돼요. 죽음을 겪은 아이와 천천히 읽을 수 있는 책이에요.",
+  "readAloud": "첫 문장부터 엄마의 죽음이 나와요. 어른이 먼저 읽고, 아이 곁에서 읽어 주세요.",
+  "cover": {
+   "emoji": "🩹",
+   "palette": [
+    "#c8322f",
+    "#ffe3d3"
+   ]
+  },
+  "source": "curated",
+  "quality": 0.8
+ },
+ {
+  "id": "ko-nun-oneun-nal",
+  "lang": "ko",
+  "title": "눈 오는 날",
+  "author": "에즈라 잭 키츠",
+  "publisher": "비룡소",
+  "isbn": "9788949110172",
+  "ages": [
+   "3-4",
+   "5-6"
+  ],
+  "level": "그림책",
+  "themes": [
+   "일상",
+   "자연"
+  ],
+  "mood": [
+   "잔잔한",
+   "따뜻한"
+  ],
+  "topics": [
+   "눈"
+  ],
+  "blurb": "아침에 눈을 뜨니 온 세상이 하얘요. 피터가 발자국을 찍고 눈덩이를 주머니에 넣으며 눈 오는 날을 실컷 즐겨요.",
+  "readAloud": "눈 밟는 소리를 \"뽀드득\" 하고 함께 내 보세요.",
+  "cover": {
+   "emoji": "❄️",
+   "palette": [
+    "#cfe6f7",
+    "#e8503a"
+   ]
+  },
+  "source": "curated",
+  "quality": 0.8
+ },
+ {
+  "id": "ko-kkaman-crepas",
+  "lang": "ko",
+  "title": "까만 크레파스",
+  "author": "나카야 미와",
+  "publisher": "웅진주니어",
+  "isbn": "9788901036373",
+  "ages": [
+   "3-4",
+   "5-6"
+  ],
+  "level": "그림책",
+  "themes": [
+   "그림그리기",
+   "친구",
+   "감정"
+  ],
+  "mood": [
+   "따뜻한",
+   "웃긴"
+  ],
+  "blurb": "친구들이 그림을 망친다며 끼워 주지 않던 까만 크레파스. 엉망이 된 도화지를 까맣게 칠하고 샤프가 슥슥 긁자 멋진 그림이 나타나요.",
+  "readAloud": "크레파스로 알록달록 칠한 뒤 까맣게 덮고 긁어 그리는 놀이를 해 보세요.",
+  "cover": {
+   "emoji": "🖤",
+   "palette": [
+    "#2b2b33",
+    "#ffd95e"
+   ]
+  },
+  "source": "curated",
+  "quality": 0.8
+ },
+ {
+  "id": "ko-bureungbureung-joha",
+  "lang": "ko",
+  "title": "부릉부릉 자동차가 좋아",
+  "author": "리처드 스캐리",
+  "publisher": "보물창고",
+  "isbn": "9788961700023",
+  "ages": [
+   "3-4",
+   "5-6"
+  ],
+  "level": "그림책",
+  "themes": [
+   "자동차",
+   "탈것",
+   "유머"
+  ],
+  "mood": [
+   "웃긴",
+   "학습"
+  ],
+  "topics": [
+   "중장비"
+  ],
+  "blurb": "돼지 가족의 여행길에 연필 자동차, 바나나 자동차, 치즈 자동차까지 온갖 차가 쏟아져 나와요. 어느 쪽을 펴도 볼거리가 가득해요.",
+  "readAloud": "페이지마다 숨은 풍뎅이 노랑이를 먼저 찾는 사람이 이기는 놀이를 해 보세요.",
+  "cover": {
+   "emoji": "🚕",
+   "palette": [
+    "#f5c542",
+    "#cfe9ff"
+   ]
+  },
+  "source": "curated",
+  "quality": 0.8
+ },
+ {
+  "id": "ko-geopjaengi-billy",
+  "lang": "ko",
+  "title": "겁쟁이 빌리",
+  "author": "앤서니 브라운",
+  "publisher": "비룡소",
+  "isbn": "9788949111636",
+  "ages": [
+   "3-4",
+   "5-6",
+   "7-9"
+  ],
+  "level": "그림책",
+  "themes": [
+   "감정",
+   "잠자리",
+   "가족"
+  ],
+  "mood": [
+   "따뜻한",
+   "잔잔한"
+  ],
+  "topics": [
+   "걱정"
+  ],
+  "blurb": "모자도 구름도 비도 걱정인 빌리에게 할머니가 걱정 인형을 줘요. 자기 전에 걱정을 하나씩 말하고 베개 밑에 넣으면 인형이 대신 걱정해 줘요.",
+  "readAloud": "자기 전에 걱정 하나를 인형에게 말하고 베개 밑에 넣어 보세요.",
+  "cover": {
+   "emoji": "🪆",
+   "palette": [
+    "#6b8fc9",
+    "#ffe6b3"
+   ]
+  },
+  "source": "curated",
+  "quality": 0.8
+ },
+ {
+  "id": "ko-kkumeul-meokneun-yojeong",
+  "lang": "ko",
+  "title": "꿈을 먹는 요정",
+  "author": "미하엘 엔데",
+  "publisher": "시공주니어",
+  "isbn": "9788952783226",
+  "ages": [
+   "5-6",
+   "7-9"
+  ],
+  "level": "그림책",
+  "themes": [
+   "잠자리",
+   "환상",
+   "공주",
+   "모험"
+  ],
+  "mood": [
+   "따뜻한",
+   "모험"
+  ],
+  "blurb": "잠을 가장 잘 자는 사람이 왕이 되는 단잠나라에서, 단꿈 공주는 밤마다 무서운 꿈을 꿔요. 왕은 공주를 도울 방법을 찾아 직접 길을 떠나요.",
+  "readAloud": "무서운 꿈을 꾼 날 읽고, 꿈을 먹는 요정을 부르는 말을 함께 지어 보세요.",
+  "cover": {
+   "emoji": "😴",
+   "palette": [
+    "#3e4a89",
+    "#f4d6ff"
+   ]
+  },
+  "source": "curated",
+  "quality": 0.8
+ },
+ {
+  "id": "ko-nae-meotdaero-gongju",
+  "lang": "ko",
+  "title": "내 멋대로 공주",
+  "author": "배빗 콜",
+  "publisher": "비룡소",
+  "isbn": "9788949111391",
+  "ages": [
+   "5-6",
+   "7-9"
+  ],
+  "level": "그림책",
+  "themes": [
+   "공주",
+   "유머",
+   "모험"
+  ],
+  "mood": [
+   "웃긴"
+  ],
+  "blurb": "결혼하기 싫은 공주가 찾아오는 왕자들을 하나씩 거뜬히 물리쳐요. 오토바이를 타고 달리는, 자기 일은 자기가 정하는 공주예요.",
+  "readAloud": "\"내가 공주라면 어떤 시험을 낼까?\" 하고 이야기해 보세요.",
+  "cover": {
+   "emoji": "👑",
+   "palette": [
+    "#e86fa0",
+    "#fff0b8"
+   ]
+  },
+  "source": "curated",
+  "quality": 0.8
+ },
+ {
+  "id": "ko-chuldong-119",
+  "lang": "ko",
+  "title": "출동 119! 우리가 간다",
+  "author": "김종민",
+  "publisher": "사계절",
+  "isbn": "9788958285427",
+  "ages": [
+   "5-6",
+   "7-9"
+  ],
+  "level": "그림책",
+  "themes": [
+   "일상",
+   "자동차"
+  ],
+  "mood": [
+   "학습",
+   "모험"
+  ],
+  "topics": [
+   "소방차"
+  ],
+  "blurb": "구조대원의 하루를 따라가며 소방서와 소방차, 장비를 구석구석 둘러봐요. 작가가 소방관들과 지내며 직접 보고 그렸어요.",
+  "readAloud": "그림 속 소방차 종류를 찾아보고, 119에 전화하는 법을 연습해 보세요.",
+  "cover": {
+   "emoji": "🚒",
+   "palette": [
+    "#d9372a",
+    "#f3f3f3"
+   ]
+  },
+  "source": "curated",
+  "quality": 0.8
+ },
+ {
+  "id": "ko-teullyeodo-gwaenchana",
+  "lang": "ko",
+  "title": "틀려도 괜찮아",
+  "author": "마키타 신지",
+  "publisher": "토토북",
+  "isbn": "9788990611260",
+  "ages": [
+   "5-6",
+   "7-9"
+  ],
+  "level": "그림책",
+  "themes": [
+   "일상",
+   "감정",
+   "친구"
+  ],
+  "mood": [
+   "따뜻한",
+   "학습"
+  ],
+  "topics": [
+   "등원",
+   "걱정"
+  ],
+  "blurb": "손을 들기가 겁나는 아이에게 교실은 틀리면서 답을 찾아가는 곳이라고 말해 줘요. 학교에 들어가는 아이에게 힘이 되는 책이에요.",
+  "readAloud": "\"틀려도 괜찮아\"를 큰 소리로 함께 외치고, 어른이 틀렸던 이야기도 들려주세요.",
+  "cover": {
+   "emoji": "🙋",
+   "palette": [
+    "#8fc7e8",
+    "#fff2c2"
+   ]
+  },
+  "source": "curated",
+  "quality": 0.8
+ },
+ {
+  "id": "ko-gonchung-gamyeon",
+  "lang": "ko",
+  "title": "알아맞혀 봐! 곤충 가면 놀이",
+  "author": "안은영",
+  "publisher": "천개의바람",
+  "isbn": "9791187287735",
+  "ages": [
+   "3-4",
+   "5-6",
+   "7-9"
+  ],
+  "level": "그림책",
+  "themes": [
+   "동물",
+   "자연"
+  ],
+  "mood": [
+   "학습",
+   "웃긴"
+  ],
+  "topics": [
+   "곤충"
+  ],
+  "blurb": "곤충 얼굴로 만든 가면을 쓴 아이들이 퀴즈를 내요. 눈과 입, 더듬이를 보고 어떤 곤충인지 맞히다 보면 곤충이 어떻게 사는지도 알게 돼요.",
+  "readAloud": "책장을 넘기기 전에 답을 정하고, 누가 더 많이 맞히는지 겨뤄 보세요.",
+  "cover": {
+   "emoji": "🐞",
+   "palette": [
+    "#5fae57",
+    "#ffe070"
+   ]
+  },
+  "source": "curated",
+  "quality": 0.8
+ },
+ {
+  "id": "ko-manbok-tteokjip",
+  "lang": "ko",
+  "title": "만복이네 떡집",
+  "author": "김리리",
+  "publisher": "비룡소",
+  "isbn": "9788949161341",
+  "ages": [
+   "7-9"
+  ],
+  "level": "책읽기",
+  "themes": [
+   "음식",
+   "환상",
+   "친구",
+   "유머"
+  ],
+  "mood": [
+   "웃긴",
+   "따뜻한"
+  ],
+  "blurb": "마음과 달리 나쁜 말이 툭툭 튀어나오는 만복이가 신기한 떡집을 발견해요. 떡을 하나씩 먹을 때마다 만복이가 조금씩 달라져요.",
+  "readAloud": "어떤 힘이 있는 떡을 먹고 싶은지 이름을 지어 보세요.",
+  "cover": {
+   "emoji": "🍡",
+   "palette": [
+    "#f6b6c1",
+    "#fff6e0"
+   ]
+  },
+  "source": "curated",
+  "quality": 0.8
+ },
+ {
+  "id": "ko-chaek-meokneun-yeou",
+  "lang": "ko",
+  "title": "책 먹는 여우",
+  "author": "프란치스카 비어만",
+  "publisher": "주니어김영사",
+  "isbn": "9788934908067",
+  "ages": [
+   "7-9"
+  ],
+  "level": "책읽기",
+  "themes": [
+   "동물",
+   "유머",
+   "음식"
+  ],
+  "mood": [
+   "웃긴"
+  ],
+  "blurb": "책을 너무 좋아해서 다 읽은 뒤 소금과 후추를 뿌려 먹는 여우 아저씨 이야기예요. 책이 떨어지자 엉뚱한 일이 벌어져요.",
+  "readAloud": "여우 아저씨가 좋아할 만한 책을 집에서 골라 보세요.",
+  "cover": {
+   "emoji": "🦊",
+   "palette": [
+    "#e07a2f",
+    "#fff1d6"
+   ]
+  },
+  "source": "curated",
+  "quality": 0.8
+ },
+ {
+  "id": "ko-hwayoil-dukkeobi",
+  "lang": "ko",
+  "title": "화요일의 두꺼비",
+  "author": "러셀 에릭슨",
+  "publisher": "사계절",
+  "isbn": "9788958287483",
+  "ages": [
+   "7-9"
+  ],
+  "level": "책읽기",
+  "themes": [
+   "동물",
+   "친구",
+   "모험"
+  ],
+  "mood": [
+   "따뜻한",
+   "모험"
+  ],
+  "blurb": "올빼미에게 잡힌 두꺼비는 다가오는 화요일에 먹힐 운명이에요. 그런데 날마다 이야기를 나누며 둘은 조금씩 친구가 되어 가요.",
+  "readAloud": "하루에 한 장씩 읽으며 화요일까지 며칠 남았는지 세어 보세요.",
+  "cover": {
+   "emoji": "🐸",
+   "palette": [
+    "#6f9e4f",
+    "#ffe9b0"
+   ]
+  },
+  "source": "curated",
+  "quality": 0.8
+ },
+ {
+  "id": "ko-mokgirin-ssi",
+  "lang": "ko",
+  "title": "목기린 씨, 타세요!",
+  "author": "이은정",
+  "publisher": "창비",
+  "isbn": "9788936414054",
+  "ages": [
+   "7-9"
+  ],
+  "level": "책읽기",
+  "themes": [
+   "동물",
+   "탈것",
+   "친구"
+  ],
+  "mood": [
+   "따뜻한",
+   "웃긴"
+  ],
+  "blurb": "목이 너무 길어 마을버스를 탈 수 없는 목기린 씨. 이웃들이 머리를 맞대고 모두가 탈 수 있는 버스를 고민해요.",
+  "readAloud": "모두가 탈 수 있는 버스를 그림으로 그려 보세요.",
+  "cover": {
+   "emoji": "🦒",
+   "palette": [
+    "#f4c430",
+    "#d7efff"
+   ]
+  },
+  "source": "curated",
+  "quality": 0.8
+ },
+ {
+  "id": "ko-gipeun-bam-piltong",
+  "lang": "ko",
+  "title": "깊은 밤 필통 안에서",
+  "author": "길상효",
+  "publisher": "비룡소",
+  "isbn": "9788949162072",
+  "ages": [
+   "7-9"
+  ],
+  "level": "책읽기",
+  "themes": [
+   "환상",
+   "일상",
+   "친구"
+  ],
+  "mood": [
+   "따뜻한",
+   "웃긴"
+  ],
+  "blurb": "깊은 밤, 필통 안에서 연필들이 오늘 있었던 일을 이야기해요. 처음 글씨를 쓰고 어려운 문제를 푸는 아이를 연필들이 응원해요.",
+  "readAloud": "필통을 열고 \"오늘 연필은 어떤 하루였을까?\" 하고 상상해 보세요.",
+  "cover": {
+   "emoji": "✏️",
+   "palette": [
+    "#31456e",
+    "#ffd76a"
+   ]
+  },
+  "source": "curated",
+  "quality": 0.8
+ },
+ {
+  "id": "ko-schoolbus-taeyanggye",
+  "lang": "ko",
+  "title": "신기한 스쿨버스 4: 태양계에서 길을 잃다",
+  "author": "조애너 콜",
+  "publisher": "비룡소",
+  "isbn": "9788949154046",
+  "ages": [
+   "7-9"
+  ],
+  "level": "책읽기",
+  "themes": [
+   "우주",
+   "탈것",
+   "모험"
+  ],
+  "mood": [
+   "학습",
+   "모험"
+  ],
+  "blurb": "프리즐 선생님 반 아이들이 스쿨버스를 타고 우주로 떠나 태양계 행성들을 차례로 만나요. 이야기와 과학 정보를 함께 읽어요.",
+  "readAloud": "행성마다 가장 놀라운 사실을 하나씩 골라 보세요.",
+  "cover": {
+   "emoji": "🚌",
+   "palette": [
+    "#1f2f5c",
+    "#ffcf3f"
+   ]
+  },
+  "source": "curated",
+  "quality": 0.8
+ },
+ {
+  "id": "ko-gongju-deung-garyeowo",
+  "lang": "ko",
+  "title": "공주는 등이 가려워",
+  "author": "수지 모건스턴",
+  "publisher": "비룡소",
+  "isbn": "9788949160313",
+  "ages": [
+   "7-9"
+  ],
+  "level": "책읽기",
+  "themes": [
+   "공주",
+   "유머"
+  ],
+  "mood": [
+   "웃긴"
+  ],
+  "blurb": "모기에 물려 등이 가려운 공주가 등을 긁어 줄 왕자를 찾아요. 책을 좋아하는 공주가 고른 사람은 누구일까요?",
+  "readAloud": "왕자들이 나올 때마다 점수를 매겨 보세요.",
+  "cover": {
+   "emoji": "🦟",
+   "palette": [
+    "#f29bb7",
+    "#eaf7d9"
+   ]
+  },
+  "source": "curated",
+  "quality": 0.8
+ },
+ {
+  "id": "ko-gaeguri-dukkeobi",
+  "lang": "ko",
+  "title": "개구리와 두꺼비는 친구",
+  "author": "아놀드 로벨",
+  "publisher": "비룡소",
+  "isbn": "9788949160016",
+  "ages": [
+   "5-6",
+   "7-9"
+  ],
+  "level": "책읽기",
+  "themes": [
+   "친구",
+   "동물",
+   "일상"
+  ],
+  "mood": [
+   "따뜻한",
+   "웃긴"
+  ],
+  "blurb": "개구리는 두꺼비의 단추를 함께 찾아 주고, 두꺼비는 아픈 개구리에게 차를 가져다줘요. 짧은 이야기 다섯 편이라 혼자 읽기를 시작할 때 좋아요.",
+  "readAloud": "개구리와 두꺼비를 나눠 맡아 번갈아 읽어 보세요.",
+  "cover": {
+   "emoji": "🐸",
+   "palette": [
+    "#7aa457",
+    "#f6e7c1"
+   ]
+  },
+  "source": "curated",
+  "quality": 0.8
+ },
+ {
+  "id": "en-princess-in-black",
+  "lang": "en",
+  "title": "The Princess in Black",
+  "author": "Shannon Hale & Dean Hale",
+  "publisher": "Candlewick",
+  "isbn": "9780763665104",
+  "ages": [
+   "5-6",
+   "7-9"
+  ],
+  "level": "초기챕터북",
+  "themes": [
+   "공주",
+   "모험",
+   "유머"
+  ],
+  "mood": [
+   "웃긴",
+   "모험"
+  ],
+  "blurb": "분홍 드레스를 입은 매그놀리아 공주의 비밀! 괴물 경보가 울리면 검은 옷으로 갈아입고 염소를 지키러 달려가요. 짧은 장으로 나뉘어 혼자 읽기 좋아요.",
+  "readAloud": "괴물이 나오면 망토를 두르고 함께 출동하는 시늉을 해 보세요.",
+  "cover": {
+   "emoji": "🦸‍♀️",
+   "palette": [
+    "#26262e",
+    "#f49ac1"
+   ]
+  },
+  "source": "curated",
+  "quality": 0.8
+ },
+ {
+  "id": "en-dinosaurs-before-dark",
+  "lang": "en",
+  "title": "Dinosaurs Before Dark",
+  "author": "Mary Pope Osborne",
+  "publisher": "Random House",
+  "isbn": "9780785701255",
+  "ages": [
+   "7-9"
+  ],
+  "level": "초기챕터북",
+  "themes": [
+   "공룡",
+   "모험",
+   "환상"
+  ],
+  "mood": [
+   "모험",
+   "학습"
+  ],
+  "blurb": "잭과 애니가 숲속 나무 집에서 책을 펼치자 공룡 시대로 가게 돼요. 「마법의 시간 여행」 시리즈의 첫 권이에요.",
+  "readAloud": "한 장이 짧아요. 하루에 한두 장씩 읽고 다음 일을 맞혀 보세요.",
+  "cover": {
+   "emoji": "🦕",
+   "palette": [
+    "#3f7d4e",
+    "#ffd27a"
+   ]
+  },
+  "source": "curated",
+  "quality": 0.8
+ },
+ {
+  "id": "en-mercy-watson-ride",
+  "lang": "en",
+  "title": "Mercy Watson Goes for a Ride",
+  "author": "Kate DiCamillo",
+  "publisher": "Candlewick",
+  "isbn": "9780763645052",
+  "ages": [
+   "5-6",
+   "7-9"
+  ],
+  "level": "초기챕터북",
+  "themes": [
+   "동물",
+   "자동차",
+   "유머"
+  ],
+  "mood": [
+   "웃긴"
+  ],
+  "blurb": "버터 바른 토스트를 좋아하는 돼지 머시가 토요일 드라이브에 나섰다가 운전대를 차지해요! 그림이 많아 첫 영어 챕터북으로 좋아요.",
+  "readAloud": "머시가 꿀꿀거릴 때마다 아이가 소리를 내게 해 보세요.",
+  "cover": {
+   "emoji": "🐷",
+   "palette": [
+    "#f7a8b8",
+    "#bfe3f5"
+   ]
+  },
+  "source": "curated",
+  "quality": 0.8
  }
 ];
