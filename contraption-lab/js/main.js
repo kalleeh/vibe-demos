@@ -279,6 +279,7 @@ function makeController() {
     getSelectedType: () => selected,
     remaining: (t) => remaining[t] ?? 0,
     trayAngle: (t) => trayAngle(current, t),
+    magnet: (t) => { const h = isFirstLesson() && hintGhost() && hintOf(current); return h && h.part.type === t ? h.part : null; },
     onPlaced: (type) => {
       edited(); buildPalette(); sfx("place");
       const last = sim.placed[sim.placed.length - 1];

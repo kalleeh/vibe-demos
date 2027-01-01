@@ -13,6 +13,7 @@ import { isRotatable } from "./engine.js";
 // ROTATE_STEP, so the verifier's documented solutions are reproducible by hand.
 const DRAG_PX = 6;        // finger/mouse travel (CSS px) before a press becomes a drag
 const SLOP_PX = { mouse: 10, touch: 16, placing: 5 }; // how near to a part counts as on it
+const LESSON_SNAP = 90;   // world units around the outline in the first lesson
 const FINGER_LIFT = 46;   // a part dragged from the tray by touch floats this far above the finger
 
 // Each part's own default angle (ramp tilts, mirror's 45°, …, see parts.js build()).
@@ -102,7 +103,10 @@ export class PlacementController {
   trayDrag(type, e) {
     const y = e.clientY - (e.pointerType === "touch" ? FINGER_LIFT : 0);
     if (!this._overCanvas(e.clientX, y)) { this.ghost = null; this.focus = null; this.opts.onChange(); return null; }
-    const w = this._toWorld(e.clientX, y), p = this._inWorld(w.x, w.y);
+    const w = this._toWorld(e.clientX, y), finger = this._toWorld(e.clientX, e.clientY), m = this.opts.magnet?.(type);
+    // In the first lesson the part clicks into the outline, whether the player aims with the part or the finger.
+    const near = m && [w, finger].some((q) => Math.hypot(q.x - m.x, q.y - m.y) < LESSON_SNAP);
+    const p = near ? { x: m.x, y: m.y } : this._inWorld(w.x, w.y);
     this.ghost = { ...p, type, valid: true };
     this.focus = e.pointerType === "touch" ? { ...p, clientX: e.clientX } : null;
     this.opts.onChange();
