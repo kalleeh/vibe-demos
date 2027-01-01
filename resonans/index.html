@@ -76,7 +76,8 @@
       z-index: 1;
     }
     canvas#sketch {
-      flex: 1;
+      flex: 1 1 0;
+      min-height: 0; /* a canvas otherwise keeps its own proportions and pushes the footer off the screen */
       width: 100%;
       display: block;
       cursor: crosshair;
