@@ -520,13 +520,14 @@
   <div class="gallery-overlay" id="galleryOverlay" aria-hidden="true">
     <div class="gallery-sheet" role="dialog" aria-modal="true" aria-labelledby="galleryTitle">
       <header class="gallery-head">
-        <span class="gallery-title" id="galleryTitle">다른 사람들의 공명</span>
-        <span class="gallery-sub">others' resonances · a quiet sketchbook</span>
-        <button class="gallery-close" id="galleryCloseBtn" aria-label="close">close</button>
+        <span class="gallery-title" id="galleryTitle">The sketchbook</span>
+        <button class="gallery-close" id="galleryCloseBtn">close</button>
       </header>
-      <p class="gallery-note">
-        every locked standing wave is kept here — no scores, no ranking.
-        just the shapes people inked in, and when.
+      <h2 class="page-head">your page</h2>
+      <div class="own-page" id="ownPage"></div>
+      <h2 class="page-head" id="othersHead">others' resonances</h2>
+      <p class="gallery-note" id="othersNote">
+        standing waves other people inked in, and when. no names, no scores, no ranking.
       </p>
       <div class="gallery-grid" id="galleryGrid"></div>
       <div class="gallery-status" id="galleryStatus"><span class="dot">○</span> <span id="galleryStatusText">your own</span></div>
@@ -1830,7 +1831,7 @@
 
     // Draw a tiny hand-drawn standing wave of mode n into a small canvas —
     // the same sine the player inked in, in miniature.
-    function drawThumb(cv, n) {
+    function drawThumb(cv, n, empty = false) {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const w = cv.clientWidth || 100, h = cv.clientHeight || 44;
       cv.width = Math.floor(w * dpr); cv.height = Math.floor(h * dpr);
@@ -1839,12 +1840,14 @@
       c.clearRect(0, 0, w, h);
       const padX = 8, midY = h / 2, amp = h * 0.32;
       // soft graphite + an inked pass, lightly jittered for the sketch feel
-      const passes = [
+      const passes = empty ? [
+        { color: "rgba(42,38,29,0.35)", lw: 1, jit: 0, dash: [1.5, 4] },
+      ] : [
         { color: "rgba(42,38,29,0.30)", lw: 1.1, jit: 0.8 },
         { color: "rgba(42,38,29,0.90)", lw: 1.6, jit: 0.4 },
       ];
       for (const p of passes) {
-        c.strokeStyle = p.color; c.lineWidth = p.lw;
+        c.strokeStyle = p.color; c.lineWidth = p.lw; c.setLineDash(p.dash || []);
         c.lineCap = "round"; c.lineJoin = "round";
         c.beginPath();
         const steps = 60;
@@ -1868,6 +1871,9 @@
       const status = $g("galleryStatus");
       const statusText = $g("galleryStatusText");
       grid.innerHTML = "";
+      // Without the shared sketchbook these are your own earlier waves.
+      $g("othersHead").textContent = source === "shared" ? "others' resonances" : "your earlier resonances";
+      $g("othersNote").hidden = source !== "shared";
       status.classList.toggle("off", source !== "shared");
       status.querySelector(".dot").textContent = source === "shared" ? "●" : "○";
       statusText.textContent = source === "shared"
@@ -1878,7 +1884,7 @@
         const empty = document.createElement("p");
         empty.className = "gw-empty";
         empty.textContent = source === "shared"
-          ? "no resonances inked in yet — lock a standing wave and you'll be the first."
+          ? "nothing inked in yet — lock a standing wave and you'll be the first."
           : "no resonances yet — when you lock a wave, it'll be kept here, just for you.";
         grid.appendChild(empty);
         return;
@@ -1955,20 +1961,41 @@
 
     // ── Overlay open/close ──────────────────────────────────────────
     let galleryReturnFocus = null;
+    // Your page: one slot per harmonic, inked in once and kept.
+    function renderOwnPage() {
+      const page = $g("ownPage");
+      page.innerHTML = "";
+      const kept = window.__resonansInked ? window.__resonansInked() : {};
+      for (let n = 1; n <= 5; n++) {
+        const slot = document.createElement("div");
+        slot.className = "slot";
+        const cv = document.createElement("canvas");
+        const b = document.createElement("b");
+        b.textContent = "n=" + n;
+        slot.append(cv, b, kept[n] ? relTime(kept[n]) : "not yet");
+        page.appendChild(slot);
+        drawThumb(cv, n, !kept[n]);
+      }
+    }
+
+    const stage = document.querySelector(".stage");
     function openGallery() {
       const o = $g("galleryOverlay");
       if (!o) return;
+      stage.inert = true; // keep Tab and screen readers inside the dialog
       galleryReturnFocus = document.activeElement;
       o.classList.add("live");
       o.setAttribute("aria-hidden", "false");
       const closeBtn = $g("galleryCloseBtn");
       if (closeBtn) closeBtn.focus();
+      renderOwnPage();
       loadGallery();
     }
     function closeGallery() {
       const o = $g("galleryOverlay");
       if (!o) return;
       o.classList.remove("live");
+      stage.inert = false;
       o.setAttribute("aria-hidden", "true");
       if (galleryReturnFocus && typeof galleryReturnFocus.focus === "function") {
         galleryReturnFocus.focus();
