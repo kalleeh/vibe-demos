@@ -114,7 +114,7 @@ export function init({ DATA } = {}) {
         actions: `
           <button type="button" class="row-act" data-act="edit" title="${esc(t("common.edit"))}">✎</button>
           <button type="button" class="row-act" data-act="print">${esc(t("consent.printBtn"))}</button>
-          <button type="button" class="row-act accent" data-act="jabo">${esc(t("consent.toJabo"))}</button>
+          ${(Patients.get(r.pid)?.tags || []).includes("자보") ? `<button type="button" class="row-act accent" data-act="jabo">${esc(t("consent.toJabo"))}</button>` : ""}
           <button type="button" class="row-act" data-act="del" title="${esc(t("common.delete"))}">×</button>`
       }))
     });
@@ -267,7 +267,7 @@ export function init({ DATA } = {}) {
 }
 
 /* ── seed — three consents priced from the seeded 비급여 tariff (data/bigeup.json codes; Tab4's seed runs first):
-   ****0301 첩약 14일분 (예시-07) · ****0142 약침 (예시-03 팔강 약침) · ****0418 추나 한도 초과분 → 비급여 운동요법 (예시-24). ── */
+   ****0301 첩약 14일분 (예시-07) · ****0233 약침 (예시-03 팔강 약침) · ****0509 비급여 운동요법 (예시-24). ── */
 export function seed() {
   if (!Session.isUnlocked()) return;
   const have = new Set(C.list().map(r => r.id));
@@ -277,8 +277,8 @@ export function seed() {
   const priced = (code, qty, fallbackName) => ({ code, name: fallbackName, price: tariffPrice(code) || 0, qty });
   const rows = [
     { id: "seed-cs-0301", pid: "P-2026-0301", at: "2026-08-06", items: [priced("예시-07", 14, "첩약 — 시범사업 대상 외 (1일분)")], explainedBy: park, method: "구두+서면", signed: true, note: "슬관절 첩약 14일분 · 시범사업 대상 외" },
-    { id: "seed-cs-0142", pid: "P-2026-0142", at: "2026-08-04", items: [priced("예시-03", 2, "약침술 — 팔강 약침")], explainedBy: yoon, method: "구두+서면", signed: true, note: "자보 보증 범위 밖 약침 — 본인 부담 설명" },
-    { id: "seed-cs-0418", pid: "P-2026-0418", at: "2026-09-01", items: [priced("예시-24", 4, "한방 운동요법 (1:1)")], explainedBy: park, method: "서면", signed: false, note: "추나 주 1회 한도 초과분 → 비급여 전환 · 서명 대기" }
+    { id: "seed-cs-0233", pid: "P-2026-0233", at: "2026-08-04", items: [priced("예시-03", 2, "약침술 — 팔강 약침")], explainedBy: yoon, method: "구두+서면", signed: true, note: "건보 비급여 약침 — 시행 전 가격 설명" },
+    { id: "seed-cs-0509", pid: "P-2026-0509", at: "2026-09-01", items: [priced("예시-24", 4, "한방 운동요법 (1:1)")], explainedBy: park, method: "서면", signed: false, note: "비급여 운동요법 · 서명 대기" }
   ];
   for (const r of rows) if (!have.has(r.id)) { Patients.ensure(r.pid, { tags: ["비급여"] }); Patients.touch(r.pid, r.at); C.upsert({ ...r, createdAt: Date.parse(r.at + "T11:00:00") }); }
 }

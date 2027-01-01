@@ -23,10 +23,12 @@ import * as Docs from "./tabs/tab-docs.js";
 import * as Consent from "./tabs/tab-consent.js";
 import * as Nhis from "./tabs/tab-nhis.js";
 import * as Appeal from "./tabs/tab-appeal.js";
+import * as Beds from "./tabs/tab-beds.js";
+import * as Payments from "./tabs/tab-payments.js";
 import { boot as bootBoard } from "./board.js";
 
 // Bump on every user-visible release; shown in the info modal next to the SW cache name.
-export const APP_VERSION = "3.2.3-poc";
+export const APP_VERSION = "3.3.0-poc";
 
-boot([Tab1, Tab2, Tab3, Tab4, Tab5, Tab6, Tab7, Tab8, Tab9, Claims, Guarantee, Docs, Consent, Nhis, Appeal, Tab0], { version: APP_VERSION })
+boot([Tab1, Tab2, Tab3, Tab4, Tab5, Tab6, Tab7, Tab8, Tab9, Claims, Guarantee, Docs, Consent, Nhis, Appeal, Beds, Payments, Tab0], { version: APP_VERSION })
   .then(() => bootBoard());

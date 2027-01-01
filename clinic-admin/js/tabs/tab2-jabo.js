@@ -20,7 +20,7 @@ import { Masters, toEdi, toDotted } from "../core/masters.js";
 import { activateTab } from "../core/nav.js";
 import { Insurers, Patients } from "../core/entities.js";
 import { currentClaimsBatch, reviewFor, ingestClaimsFile, createReviewBatch, stmtCodes, renderBatchStrip, onClaimsChange, ensureSampleBatch, loadSampleRows,
-         renderReconciliation, reconExportRows, lineReasonOf, groupCuts, reasonKeysOf, payerLabel, batchPayer, Appeals, tariffPrice } from "./claims-shared.js";
+         renderReconciliation, reconExportRows, lineReasonOf, groupCuts, reasonKeysOf, payerLabel, batchPayer, Appeals, tariffPrice, cutsByInsurer } from "./claims-shared.js";
 
 let seedFn = null;
 export function seed() { return seedFn ? seedFn() : Promise.resolve(); }
@@ -81,7 +81,7 @@ export function init(ctx) {
     if (!lastClaimsId) return;
     const history = Store.get("jabo.history", []) || [];
     const i = history.findIndex(h => h.kind === "recon" && h.batchId === lastClaimsId);
-    if (i >= 0) { history[i] = { ...history[i], insurer: reconInsurer.value }; Store.set("jabo.history", history); }
+    if (i >= 0) { history[i] = { ...history[i], insurer: reconInsurer.value, ...(lastRecon ? { byInsurer: cutsByInsurer(lastRecon.lines, reconInsurer.value) } : {}) }; Store.set("jabo.history", history); }
   });
 
   const runRecon = (claims, review, { silent = false, meta = {} } = {}) => {
@@ -95,7 +95,7 @@ export function init(ctx) {
       // History: 명세서 count + totals + insurer + batch id + cuts by reason key (홈's KPI tiles) — no names, no claim numbers.
       const history = Store.get("jabo.history", []) || [];
       history.unshift({ at: Date.now(), kind: "recon", stmts: res.stmts, itemCount: res.lines.length, date: todayISO(),
-        claimed: res.totals.claimed, paid: res.totals.approved, cut: res.totals.cut, insurer, batchId: claims.id, month: claims.meta?.month || "", byReason: reasonKeysOf(res.lines) });
+        claimed: res.totals.claimed, paid: res.totals.approved, cut: res.totals.cut, insurer, batchId: claims.id, month: claims.meta?.month || "", byReason: reasonKeysOf(res.lines), byInsurer: cutsByInsurer(res.lines, insurer) });
       Store.set("jabo.history", history.slice(0, 100));
       ActivityLog.push("jabo", t("jabo.logRecon", { s: res.stmts, cut: won(res.totals.cut) }), meta);
     }
@@ -408,7 +408,7 @@ export function init(ctx) {
     const dxName = dxRec ? pick(dxRec, "name") : "";
     const { totals, cutTotal } = refreshTotals();
     if ($("#jabo-insurer").value) Insurers.setLastUsed($("#jabo-insurer").value);
-    if (pid !== "—") Patients.ensure(pid, { tags: ["jabo"] });
+    if (pid !== "—") Patients.ensure(pid, { tags: ["자보"] });
 
     // History + activity carry 환자번호 + totals only — no name, no claim number. The 환자번호 goes
     // through meta.subject so the log stores only its pseudonymised form (****0142).

@@ -53,7 +53,7 @@ function open() {
       const db = r.result;
       if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath: "id" });
     };
-    r.onsuccess = () => res(r.result);
+    r.onsuccess = () => { r.result.onversionchange = () => { r.result.close(); dbp = null; }; res(r.result); };
     r.onerror = () => rej(r.error);
   });
   return dbp;

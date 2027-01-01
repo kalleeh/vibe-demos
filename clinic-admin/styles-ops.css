@@ -1,0 +1,70 @@
+/* clinic-admin — 입원·병상 + 입금 관리 (daily work screens), and real-clinic mode. */
+.ops-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0 0 16px; }
+.ops-stat { padding: 12px 14px; border: 1px solid var(--line); border-radius: 6px; background: rgba(255,255,255,0.55); min-width: 0; }
+.ops-stat .k, .ops-stat .s { display: block; font-size: 12px; color: var(--muted); word-break: keep-all; }
+.ops-stat strong { display: block; margin: 4px 0; font-family: "Fraunces", "Noto Serif KR", serif; font-weight: 400; font-size: clamp(18px, 2vw, 25px); line-height: 1.15; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.ops-stat.err { border-left: 3px solid var(--accent); } .ops-stat.err .s { color: var(--accent); }
+.ops-stat.warn { border-left: 3px solid var(--warn); }
+.ops-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 16px; }
+.ops-actions .spacer { flex: 1 1 auto; }
+.ops-h { font-family: "Fraunces", "Noto Serif KR", serif; font-weight: 400; font-size: 17px; margin: 18px 0 8px; }
+.ops-away { margin: 0 0 16px; padding: 10px 14px; border: 1px solid var(--line); border-left: 3px solid var(--warn); border-radius: 6px; background: rgba(255,255,255,0.6); }
+.ops-away h5 { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+.ops-away-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 5px 0; font-size: 13.5px; }
+.ops-away-row .p3-sub { flex: 1 1 200px; }
+.ops-flag { display: inline-block; margin: 1px 4px 1px 0; padding: 2px 8px; border: 0; border-radius: 4px; font: 12px/1.45 "Inter", "Noto Sans KR", sans-serif; text-align: left; word-break: keep-all; }
+.ops-flag.err { background: rgba(176,74,47,0.12); color: #8d3721; } .ops-flag.warn { background: rgba(184,122,28,0.14); color: #7a4f0e; }
+button.ops-flag { cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+
+.bed-board { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin: 0 0 20px; }
+.bed-board > .empty { grid-column: 1 / -1; } .bed-board .empty .actions, [data-list] .empty .actions { justify-content: center; margin-top: 12px; }
+.bed-room { padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255,255,255,0.4); }
+.bed-room h5 { margin: 0 0 8px; font-size: 15px; font-weight: 600; } .bed-room h5 span { margin-left: 6px; font-size: 12px; font-weight: 400; color: var(--muted); }
+.bed-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.bed { position: relative; display: flex; flex-direction: column; gap: 2px; min-height: 78px; padding: 9px 10px 9px 30px; text-align: left; border: 1px dashed var(--line); border-radius: 6px; background: transparent; color: var(--muted); font: 13px/1.35 "Inter", "Noto Sans KR", sans-serif; cursor: pointer; }
+.bed i { position: absolute; left: 10px; top: 9px; font: 500 12px/1.4 "JetBrains Mono", monospace; color: var(--muted); }
+.bed b { font-weight: 500; } .bed small { font-size: 12px; }
+.bed.on { border-style: solid; border-color: var(--celadon); background: rgba(123,168,154,0.14); color: var(--ink); } .bed.on small { color: var(--ink-2); }
+.bed.on.warn { border-color: var(--warn); background: rgba(184,122,28,0.10); } .bed.on.err { border-color: var(--accent); background: rgba(176,74,47,0.09); }
+.bed.away b { opacity: .65; } .bed:hover, .bed:focus-visible { outline: 2px solid var(--ink-2); outline-offset: 1px; }
+
+.room-line { display: grid; grid-template-columns: minmax(90px, 1fr) minmax(120px, 1fr) 68px auto auto; gap: 8px; align-items: center; margin: 0 0 8px; }
+.room-line input, .room-line select, .outing input, .outing select, .outing-new input, .outing-new select, .bank-row select, [data-notice] { min-width: 0; max-width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: rgba(255,255,255,0.75); color: var(--ink); font: 13px "Inter", "Noto Sans KR", sans-serif; }
+.ops-more { margin: 12px 0 0; } .ops-more summary { cursor: pointer; font-size: 13px; color: var(--ink-2); padding: 4px 0; }
+.outing { padding: 9px 0; border-bottom: 1px solid var(--line-2); } .outing-h { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 13.5px; } .outing-h .row-act { margin-left: auto; }
+.outing-t, .outing-new { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; margin-top: 8px; } .outing-new { padding-top: 6px; }
+.outing-t label, .outing-new label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); } .outing-new [data-n="reason"] { flex: 1 1 160px; }
+
+.ops-two { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 14px; align-items: center; margin: 0 0 16px; } .ops-two .ops-actions { margin: 0; }
+.ops-by td, .ops-by th { white-space: nowrap; } .ops-by td:first-child { white-space: normal; }
+#tab-payments .r { text-align: right; font-variant-numeric: tabular-nums; } #tab-payments .neg { color: var(--accent); }
+.bank-row { display: grid; grid-template-columns: 22px 92px 110px minmax(0, 1fr) minmax(0, 1.4fr); gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line-2); font-size: 13.5px; } .bank-row.dup { opacity: .55; } .bank-row strong { text-align: right; font-weight: 500; } .bank-memo { overflow-wrap: anywhere; }
+@media (min-width: 881px) { #tab-beds .p3-table { min-width: 720px; } #tab-payments .p3-table { min-width: 900px; } }
+@media (max-width: 760px) {
+  .ops-stats { grid-template-columns: 1fr 1fr; } .ops-two { grid-template-columns: minmax(0, 1fr); } .bed-board { grid-template-columns: minmax(0, 1fr); }
+  .room-line { grid-template-columns: 1fr 1fr 60px auto; } .room-line .p3-sub { display: none; }
+  #tab-payments .p3-table td.r { text-align: left; } .outing-t label, .outing-new label, .outing-new input, .outing-new select { flex: 1 1 100%; width: 100%; }
+  .bank-row { grid-template-columns: 22px 1fr auto; } .bank-row .bank-memo, .bank-row select, .bank-row .p3-sub { grid-column: 2 / -1; }
+  .bed, .ops-actions .btn, .ops-away-row .btn { min-height: 44px; }
+}
+
+/* real clinic: no sample / demo entry points; the remaining steps count from ① again */
+@counter-style ops-circled { system: fixed; symbols: "①" "②" "③" "④"; suffix: ""; }
+body.real-clinic .flow-step[data-step="1"], body.real-clinic [data-action^="run-"], body.real-clinic [data-action^="sample-"] { display: none; }
+body.real-clinic .flow { counter-reset: ops-step; } body.real-clinic .flow-step:not([data-step="1"]) { counter-increment: ops-step; }
+body.real-clinic .flow-step > .step { font-size: 0; } body.real-clinic .flow-step > .step::before { content: counter(ops-step, ops-circled); font-size: 19px; }
+body.real-clinic .empty-hint { display: none; }
+
+/* dates stay on one line; flags above the stay form get room */
+#tab-beds td.code, #tab-payments td.code { white-space: nowrap; }
+.p3-editor > .ops-flag { margin-bottom: 10px; }
+#tab-payments .p3-filter { margin-top: 18px; }
+/* Once ③ holds rows, ① 샘플 · 시연 shrinks to one line so the real list starts higher. */
+.flow:has(> .flow-step[data-step="3"] tbody tr) > .flow-step[data-step="1"] { padding-top: 8px; padding-bottom: 8px; }
+.flow:has(> .flow-step[data-step="3"] tbody tr) > .flow-step[data-step="1"] > .flow-body { margin-top: 4px; }
+.flow:has(> .flow-step[data-step="3"] tbody tr) > .flow-step[data-step="1"] > .flow-body > p { display: none; }
+/* The deadline chip gives way first, so 검색 and AI stay on screen. */
+@media (min-width: 761px) and (max-width: 1500px) { .topbar #topbar-due { min-width: 0; flex: 0 1 auto; max-width: 250px; overflow: hidden; } .topbar #topbar-due-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .topbar .chip:not(#topbar-due), .topbar .topbar-btn { flex-shrink: 0; } }
+@media (min-width: 761px) and (max-width: 1320px) { .topbar #topbar-due { max-width: 130px; } }
+.p3-log-add input[type="date"] { padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: rgba(255,255,255,0.75); color: var(--ink); font: 13px "Inter", "Noto Sans KR", sans-serif; }
+@media (max-width: 760px) { .ops-actions .spacer { display: none; } #tab-beds .p3-table td[data-th], #tab-payments .p3-table td[data-th] { flex-wrap: wrap; } .p3-log-add input[type="date"] { flex: 1 1 100%; } }

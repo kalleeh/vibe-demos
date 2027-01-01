@@ -29,6 +29,7 @@ function bindDrop(zoneId, onFile) {
   });
   input.addEventListener("change", (e) => {
     if (e.target.files[0]) onFile(e.target.files[0]);
+    e.target.value = ""; // the same file can be chosen again
   });
 }
 

@@ -34,7 +34,7 @@
    탭을 닫으면 잠금 nonce · fake-clock idle lock + 8 h absolute expiry · stale record not resumed) →
    legacy-key migration + activateTab ctx + Batches cap + v1 backup restore.
    Then an ENGLISH pass on a fresh profile: i18n coverage gate (tools/i18n-extract.mjs → 0 missing keys), toggle EN on
-   the lock screen before setup, all 18 panels + the overlay + the drawer free of Hangul in headings/buttons/table headers/
+   the lock screen before setup, all 20 panels + the overlay + the drawer free of Hangul in headings/buttons/table headers/
    labels/pills/caveats (glosses in parentheses and sample values excepted), KO round-trip keeps the result tables, EN
    export headers + watermark, reload persists EN, `?lang=en` boots a fresh profile in English.
    ENTITY SYNC (step B, 3.1.0-poc): the phone (fresh profile) receives the WHOLE clinic on login — a sha256 digest of every
@@ -64,7 +64,7 @@ import { startLocalPB } from "./pb-local.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, "..", "..");
 const MOBILE = process.argv.includes("--mobile");
-const PORT = 8501;
+const PORT = MOBILE ? 8502 : 8501;
 const BASE = `http://localhost:${PORT}/clinic-admin/`;
 const pbLocal = await startLocalPB();
 const PB_LOCAL = pbLocal.url;
@@ -100,13 +100,13 @@ await new Promise(r => server.listen(PORT, r));
 
 /* ── tiny assertion kit ────────────────────────────────────────────── */
 let step = "boot";
-const checks = [];
-const ok = (cond, msg) => { checks.push({ ok: !!cond, msg: `[${step}] ${msg}` }); if (!cond) throw new Error(`ASSERT [${step}] ${msg}`); };
+const checks = []; let failed = 0;
+const ok = (cond, msg) => { checks.push({ ok: !!cond, msg: `[${step}] ${msg}` }); if (!cond) { if (process.env.E2E_KEEP) { failed++; console.error("    ✗", msg.slice(0, 600)); } else throw new Error(`ASSERT [${step}] ${msg}`); } }; // E2E_KEEP=1: list every failed check instead of stopping at the first
 const at = (s) => { step = s; console.log("  ·", s); };
 
 /* ── fixtures — ONE fictional clinic, shared by every seed ─────────── */
 const PATIENTS = ["김민지", "박지훈", "이서윤", "최다은", "정하늘"];                          // tab3 sample (names live only in that file)
-const PIDS = ["P-2026-0142", "P-2026-0233", "P-2026-0301", "P-2026-0418", "P-2026-0509"];   // the shared pseudonymous register
+const PIDS = ["P-2026-0142", "P-2026-0233", "P-2026-0301", "P-2026-0418", "P-2026-0509", "P-2026-0611", "P-2026-0622", "P-2026-0633"];   // the shared pseudonymous register
 const STAFF = ["윤지훈", "박서연", "김도현", "이하은", "최민준", "정수아", "한지우", "오하늬"]; // shared clinic roster (shell SEED) + the one we add
 const LEGACY_STAFF = ["정민재", "송하린"];                                                    // pre-entities license.list rows (migration test)
 const BOARD = ["김민서", "이준호", "정우진"];                                                 // the OLD board seed names — must never reappear
@@ -127,7 +127,7 @@ const JWT_RE = /eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}/;
 const HANGUL = /[ㄱ-ㆎ가-힣]/;
 const SAMPLE_TOKENS = [...ALL_NAMES, ORG.name, "예시-NN", "요통", "추나", "ㅇㅈㅍ", "ㅇㅈ", "ㅇㅌ", "파기"];
 const stripParens = (s) => { let prev; do { prev = s; s = s.replace(/\([^()]*\)/g, ""); } while (s !== prev); return s; };
-const leftoverHangul = (texts) => texts.map(x => { let s = stripParens(String(x || "")); for (const tok of SAMPLE_TOKENS) s = s.split(tok).join(""); s = s.replace(/예시-\d+/g, ""); return s.replace(/\s+/g, " ").trim(); }).filter(s => HANGUL.test(s));
+const leftoverHangul = (texts) => texts.map(x => { let s = stripParens(String(x || "")); for (const tok of SAMPLE_TOKENS) s = s.split(tok).join(""); s = s.replace(/예시-\d+|\d+호/g, ""); /* 201호 = a room name the clinic typed */ return s.replace(/\s+/g, " ").trim(); }).filter(s => HANGUL.test(s));
 const EN_SELECTOR = (panel) => ["h1", "h2", "h3", "button", "th", "label", ".pill", ".caveat"].map(s => `#${panel} ${s}`).join(", ");
 /* ── browser ───────────────────────────────────────────────────────── */
 const browser = await chromium.launch({ channel: "chrome", headless: true });
@@ -185,14 +185,15 @@ const mods = (p, fn) => p.evaluate(async (src) => {
   const { activateTab } = await import("./js/core/nav.js"); const C = await import("./js/security/crypto.js"); const cal = await import("./js/core/calendar.js"); const life = await import("./js/security/lifecycle.js");
   const CS = await import("./js/tabs/claims-shared.js"); const CL = await import("./js/tabs/claims-landing.js"); const AP = await import("./js/tabs/tab-appeal.js");
   const P = await import("./js/tabs/patients-shared.js"); const G = await import("./js/tabs/tab-guarantee.js"); const D = await import("./js/tabs/tab-docs.js"); const CT = await import("./js/tabs/tab-consent.js"); const ret = await import("./js/tabs/tab5-retention.js");
-  return (new Function("M", `return (${src})(M)`))({ E, Session, Store, EventBus, ActivityLog, activateTab, C, cal, life, CS, CL, AP, P, G, D, CT, ret });
+  const BD = await import("./js/tabs/tab-beds.js"); const PY = await import("./js/tabs/tab-payments.js");
+  return (new Function("M", `return (${src})(M)`))({ E, Session, Store, EventBus, ActivityLog, activateTab, C, cal, life, CS, CL, AP, P, G, D, CT, ret, BD, PY });
 }, fn.toString());
 const M = (fn) => mods(page, fn);
 // Area of every panel — mirrors js/core/nav.js TABS (the chrome the user actually clicks: area → panel).
-const AREA_OF = { "tab-today": "home", "tab-board": "patients", "tab-guarantee": "patients", "tab-docs": "patients", "tab-consent": "patients",
-  "tab-claims": "claims", "tab-kcd": "claims", "tab-jabo": "claims", "tab-nhis": "claims", "tab-appeal": "claims",
+const AREA_OF = { "tab-today": "home", "tab-board": "patients", "tab-beds": "patients", "tab-guarantee": "patients", "tab-docs": "patients", "tab-consent": "patients",
+  "tab-claims": "claims", "tab-kcd": "claims", "tab-jabo": "claims", "tab-nhis": "claims", "tab-appeal": "claims", "tab-payments": "claims",
   "tab-yearend": "records", "tab-bigeup": "records", "tab-retention": "records", "tab-org": "org", "tab-license": "org", "tab-accred": "org", "tab-privacy": "org", "tab-masters": "org" };
-const PANELS = Object.keys(AREA_OF); // all 18
+const PANELS = Object.keys(AREA_OF); // all 20
 /* Rail-foot buttons (lock · users · privacy · info · wipe · language). Phone: they live in the ⋯ sheet opened from the bottom bar. */
 async function railClick(id, p = page) {
   if (MOBILE) { await p.locator("#bottombar-more").click(); await p.waitForTimeout(350); } // sheet slides up over .25s
@@ -463,7 +464,7 @@ try {
   const welcomeKo = await $("#welcome-scrim").innerText();
   ok(welcomeKo.includes("마스터"), "welcome deck mentions 마스터 업로드");
   ok(/다섯 영역/.test(welcomeKo) && ["홈", "환자", "청구", "보고·기록", "조직", "검색", "AI 어시스트"].every(w => welcomeKo.includes(w)) && !/10개 탭|\b0\d\b/.test(welcomeKo), "first-run deck describes the five areas + two utilities, no tab numbers");
-  ok((await $("#rail-areas .area-btn").count()) === 5 && (await $("#rail-areas [data-panel]").count()) === 18 && (await $("#rail-areas .num").count()) === 0, "rail: 5 areas · 18 panels · no numbers");
+  ok((await $("#rail-areas .area-btn").count()) === 5 && (await $("#rail-areas [data-panel]").count()) === 20 && (await $("#rail-areas .num").count()) === 0, "rail: 5 areas · 20 panels · no numbers");
   ok(/PIN/.test(welcomeKo) && /기관 정보/.test(welcomeKo) && /KO \| EN/.test(welcomeKo) && /PoC/.test(welcomeKo) && /샘플 데이터로 둘러보기/.test(welcomeKo) && /▶ 시연/.test(welcomeKo) && !/다음 단계에서|둘러보기 다시 열기/.test(welcomeKo), "deck covers PIN + 기관 정보 first-run, the sample-data button, KO|EN, PoC rules, the ▶ 시연 menu entry");
   ok((await $("#welcome-tour").count()) === 1, "deck offers the 7-step walkthrough link");
   const foot = await page.evaluate(() => [...document.querySelectorAll(".rail-foot .rail-btn")].map(b => b.id));
@@ -493,7 +494,7 @@ try {
   ok(!(await $("#tab-today .intake-board").count()) && (await $("#tab-board .intake-board").count()) === 1, "접수 보드 moved out of 홈 into 환자 › 접수 보드");
   const seeded = await ent(page, (E) => ({ staff: E.Staff.list().map(s => [s.name, s.job, !!s.userId]), patients: E.Patients.list().map(p => p.pid), tags: E.Patients.get("P-2026-0142")?.tags, insurer: E.Insurers.lastUsed(), alias: E.Patients.alias("P-2026-0142"), batches: E.Batches.list().map(b => [b.kind, b.source, b.count]) }));
   ok(seeded.staff.filter(([, , login]) => login).length === 4 && seeded.staff.some(([n, j, l]) => n === "윤지훈" && j === "한의사" && l) && seeded.staff.some(([n, j]) => n === "정수아" && j === "행정"), `roster: ${seeded.staff.map(([n, j, l]) => `${j} ${n}${l ? "🔑" : ""}`).join(", ")}`);
-  ok(seeded.patients.length === 5 && PIDS.every(p => seeded.patients.includes(p)) && seeded.tags?.includes("자보") && seeded.alias === "환자 ****0142", `patients: ${seeded.patients.join(", ")} · alias "${seeded.alias}"`);
+  ok(seeded.patients.length === PIDS.length && PIDS.every(p => seeded.patients.includes(p)) && seeded.tags?.includes("자보") && seeded.alias === "환자 ****0142", `patients: ${seeded.patients.join(", ")} · alias "${seeded.alias}"`);
   ok(seeded.insurer === "삼성", "Insurers.lastUsed = 삼성 (an insurer value; label 삼성화재)");
   const kinds = seeded.batches.map(b => b[0]).sort().join(",");
   const counts = seeded.batches.map(b => b[2]);
@@ -511,7 +512,7 @@ try {
   ok(seededP3.sensitive, "appeals.list · nhis.history · guarantee.list · docs.list · consent.list · retention.disposals are on the encrypted tier (store.js SENSITIVE_KEYS)");
   ok(seededP3.g.length === 2 && seededP3.g.some(([id, pid, st]) => id === "seed-gu-0142" && pid === "P-2026-0142" && st === "연장요청") && seededP3.g.some(([id, , st]) => id === "seed-gu-0418" && st === "만료"), `seed: 2 guarantees (${seededP3.g.map(x => x.join("/")).join(" · ")})`);
   ok(seededP3.d.length === 4 && seededP3.d.map(x => x[0]).sort().join(",") === "2026-0001,2026-0002,2026-0003,2026-0004" && seededP3.c.length === 3 && seededP3.c.every(x => x[2] >= 1), `seed: 4 documents (sequential no.) · 3 consents`);
-  ok(seededP3.pids.length === 5, "the trackers' seeds added no pid beyond the shared five");
+  ok(seededP3.pids.length === PIDS.length, "the trackers' seeds added no pid beyond the shared eight");
   ok(seededP3.gd.length === 2 && seededP3.gd.some(([k, st]) => k === "guar-seed-gu-0142" && st === "expiring") && seededP3.gd.some(([k, st, d]) => k === "guar-seed-gu-0418" && st === "expired" && d < 0), `guaranteeDeadlines(): ${seededP3.gd.map(x => x.join(":")).join(" · ")}`);
   const chip = await $("#topbar-due-text").innerText().catch(() => "");
   ok(!ALL_NAMES.some(n => chip.includes(n)), `topbar due chip carries no name (“${chip}”)`);
@@ -519,7 +520,7 @@ try {
   ok(toasts.filter(x => /샘플 데이터가 채워졌습니다/.test(x)).length === 1 && toasts.every(x => /샘플 데이터가 채워졌습니다|기관 정보 저장/.test(x)), `seed shows ONE summary toast, per-tool toasts muted (${toasts.length} on screen)`);
 
   /* 2a · every panel (KO): no raw i18n key anywhere, rail label = crumb = panel head, no horizontal overflow on the phone */
-  at("KO: 18 panels — no key leaks, consistent labels (rail · crumb · panel head), phone: no horizontal overflow");
+  at("KO: 20 panels — no key leaks, consistent labels (rail · crumb · panel head), phone: no horizontal overflow");
   const stripParen = (s) => s.replace(/\s*\([^)]*\)\s*$/, "").trim();
   for (const panel of PANELS) {
     await goTab(panel);
@@ -545,16 +546,20 @@ try {
   const g = (s) => page.evaluate((sel) => document.querySelector(sel)?.innerText.replace(/\s+/g, " ").trim(), s);
   const kpi = { month: await $("#kpi-month").inputValue(), n: await g("#ins-jabo"), sub: await g("#ins-jabo-sub"), nhis: await g("#ins-nhis"), nhisSub: await g("#ins-nhis-sub"), cut: await g("#ins-cut"), cutSub: await g("#ins-cut-sub"), reason: await g("#ins-reason"), reasonSub: await g("#ins-reason-sub"), ins: await g("#ins-insurer"), insSub: await g("#ins-insurer-sub"), appeal: await g("#ins-appeal"), appealSub: await g("#ins-appeal-sub"), ar: await g("#ins-ar"), arSub: await g("#ins-ar-sub"), nonpay: await g("#ins-nonpay"), nonpaySub: await g("#ins-nonpay-sub"), guar: await g("#ins-guar"), guarSub: await g("#ins-guar-sub") };
   ok(kpi.month === "2026-08", `KPI month defaults to the latest month with reconciliation data (${kpi.month})`);
-  ok(/^1 건/.test(kpi.n) && /청구 [\d,]+원 → 인정 [\d,]+원 · 2026-08/.test(kpi.sub) && !/청구 0원/.test(kpi.sub), `자보: 청구 vs 인정 from the seeded batch (${kpi.n} · ${kpi.sub})`);
-  ok(/^1 건/.test(kpi.nhis) && /청구 [\d,]+원 → 인정 [\d,]+원 · 2026-08/.test(kpi.nhisSub) && /건보 [\d.]+%/.test(kpi.cutSub), `건보: tile from nhis.history (${kpi.nhis} · ${kpi.nhisSub} · ${kpi.cutSub})`);
-  ok(parseFloat(kpi.cut) > 0 && /삭감 [1-9][\d,]*원/.test(kpi.cutSub), `조정률 ${kpi.cut} · ${kpi.cutSub}`);
+  ok(/^12 건/.test(kpi.n) && /청구 [\d,]+원 → 인정 [\d,]+원 · 2026-08/.test(kpi.sub) && !/청구 0원/.test(kpi.sub), `자보: 청구 vs 인정 from the seeded batch (${kpi.n} · ${kpi.sub})`);
+  ok(/^10 건/.test(kpi.nhis) && /청구 [\d,]+원 → 인정 [\d,]+원 · 2026-08/.test(kpi.nhisSub) && /건보 [\d.]+%/.test(kpi.cutSub), `건보: tile from nhis.history (${kpi.nhis} · ${kpi.nhisSub} · ${kpi.cutSub})`);
+  ok(parseFloat(kpi.cut) > 0 && /조정 [1-9][\d,]*원/.test(kpi.cutSub), `조정률 ${kpi.cut} · ${kpi.cutSub}`);
   ok(kpi.reason !== "—" && HANGUL.test(kpi.reason) && /자보|건보/.test(kpi.reasonSub), `top 조정사유 from the recon byReason keys, payer named (${kpi.reason} · ${kpi.reasonSub})`);
-  ok(kpi.ins === "삼성화재" && /1개사/.test(kpi.insSub), `top insurer label resolved from the value (${kpi.ins} · ${kpi.insSub})`);
+  ok(kpi.ins === "삼성화재" && /4개사/.test(kpi.insSub), `top insurer label resolved from the value (${kpi.ins} · ${kpi.insSub})`);
   ok(/^2 건/.test(kpi.appeal) && /지연 1건 · 회수 4,250원/.test(kpi.appealSub), `이의신청 tile = open + submitted, overdue + recovered (${kpi.appeal} · ${kpi.appealSub})`);
   ok(/^[1-9][\d,]*원$/.test(kpi.ar) && /조정 [\d,]+원 − 이의신청 97,400원/.test(kpi.arSub), `미신청 조정액 = 조정 − 이의신청 (open cut 78,000 + 19,400) (${kpi.ar} · ${kpi.arSub})`);
   const nonpayExp = await M(({ CS }) => CS.tariffPrice("예시-07") * 14 + CS.tariffPrice("예시-03") * 2);
   ok(kpi.nonpay === `${nonpayExp.toLocaleString("ko-KR")}원` && /동의 2건 · 16개 항목 · 2026-08/.test(kpi.nonpaySub), `비급여 매출 추정 = the two August consents × Tariff (${kpi.nonpay} · ${kpi.nonpaySub})`);
   ok(/^1 건/.test(kpi.guar) && /이미 만료 1건/.test(kpi.guarSub), `지불보증 tile: 1 expiring · 1 expired (${kpi.guar} · ${kpi.guarSub})`);
+  await ent(page, (E, S, Store) => { const h = Store.get("jabo.history", []); Store.set("jabo.history", [{ ...h.find(x => x.kind === "recon"), at: Date.now(), sim: 1 }, ...h]); });
+  await page.waitForTimeout(200);
+  ok((await g("#ins-jabo")) === kpi.n && (await g("#ins-jabo-sub")) === kpi.sub, `the same batch reviewed twice is counted once (${await g("#ins-jabo")} · ${await g("#ins-jabo-sub")})`);
+  await ent(page, (E, S, Store) => Store.set("jabo.history", Store.get("jabo.history", []).filter(x => !x.sim)));
   const resume = await $("#resume-list .resume[data-tab]").allInnerTexts();
   ok(resume.length >= 3 && resume.some(x => /미수록/.test(x)) && resume.some(x => /만료 초과/.test(x)) && resume.some(x => /오류/.test(x)), `resume cards: kcd · retention · yearend (${resume.length})`);
   await expandLater();
@@ -562,7 +567,7 @@ try {
   ok(ddays.some(d => d.key.startsWith("bigeup") && /^\d{4}-\d{2}$/.test(d.ctx?.refMonth)) && ddays.some(d => d.key === "yearend" && Number.isInteger(d.ctx?.taxYear)) && ddays.some(d => d.key.startsWith("lic-") && d.ctx?.staffId), `dashboard deadlines carry ctx (${ddays.length} rows: refMonth / taxYear / staffId)`);
   ok(ddays.filter(d => d.key.startsWith("appeal-ap-") && d.link === "tab-appeal" && d.ctx?.appealId).length === 2 && ddays.some(d => d.key === "guar-seed-gu-0142" && d.link === "tab-guarantee" && d.ctx?.guaranteeId === "seed-gu-0142") && ddays.some(d => d.key === "guar-seed-gu-0418"), "D-day list carries the 2 open appeals + the 2 guarantees from the registered deadline sources");
   ok(/자동 판정 미충족/.test(await $("#ins-accred-sub").innerText()), "accred tile names failing auto-judged items");
-  if (await $("#todo-more").count()) await $("#todo-more").click();
+  if (await $('#todo-more[aria-expanded="false"]').count()) await $("#todo-more").click();
   const todoAll = await page.evaluate(() => Array.from(document.querySelectorAll("#todo-list .todo")).map(el => ({ key: el.dataset.key, link: el.dataset.link, group: el.dataset.group, ctx: JSON.parse(el.dataset.ctx || "{}") })));
   const TODO_ORDER = ["over", "today", "week", "month"];
   ok(todoAll.every((r, i) => i === 0 || TODO_ORDER.indexOf(todoAll[i - 1].group) <= TODO_ORDER.indexOf(r.group)), `todo grouped 지연 → 오늘 → 이번 주 → 이번 달 (${todoAll.map(r => r.group).join(",")})`);
@@ -571,7 +576,7 @@ try {
   const apTodo = todoAll.find(r => r.key.startsWith("dl:appeal-ap-"));
   ok(apTodo && apTodo.group === "over" && apTodo.link === "tab-appeal" && apTodo.ctx.appealId && todoAll.filter(r => r.key.startsWith("dl:appeal-")).length === 1, `the overdue 건보 appeal is a 지연 todo with ctx (${apTodo?.key})`);
   ok(todoAll.some(r => r.key === "dl:guar-seed-gu-0418" && r.group === "over") && todoAll.some(r => r.key === "dl:guar-seed-gu-0142" && r.group === "week" && r.ctx.guaranteeId === "seed-gu-0142"), "expired guarantee → 지연, expiring one → 이번 주, both with { guaranteeId }");
-  if (await $("#todo-more").count()) await $("#todo-more").click();
+  if (await $('#todo-more[aria-expanded="false"]').count()) await $("#todo-more").click();
   const licTodo = await page.evaluate(() => { const el = document.querySelector("#todo-list .todo[data-key^=\"dl:lic-\"]"); if (!el) return null; const ctx = JSON.parse(el.dataset.ctx); el.querySelector("[data-todo-go]").click(); return { link: el.dataset.link, ctx }; });
   ok(licTodo && licTodo.link === "tab-license" && licTodo.ctx.staffId, `todo row carries link + ctx (${JSON.stringify(licTodo)})`);
   await page.waitForSelector("#tab-license.active");
@@ -816,7 +821,7 @@ try {
   await page.waitForSelector("#info-scrim.open");
   ok(/한솔한방병원/.test(await $("#info-org").innerText()) && (await $("#info-org input").count()) === 0 && (await $("#info-org [data-org-edit]").count()) === 1, "ⓘ modal keeps a READ-ONLY org summary + link (no editor)");
   const infoTxt = await $("#info-scrim").innerText();
-  ok(/앱 v3\.2\.3-poc/.test(infoTxt) && infoTxt.includes(`워크스페이스 ${ORG.name}`) && /▶ 시연/.test(infoTxt) && /AI 어시스트/.test(infoTxt) && !/AI 코딩|다음 단계에서|둘러보기 다시/.test(infoTxt), "info modal: current version line names the server workspace, ▶ 시연 pointer, no stale wording");
+  ok(/앱 v3\.3\.0-poc/.test(infoTxt) && infoTxt.includes(`워크스페이스 ${ORG.name}`) && /▶ 시연/.test(infoTxt) && /AI 어시스트/.test(infoTxt) && !/AI 코딩|다음 단계에서|둘러보기 다시/.test(infoTxt), "info modal: current version line names the server workspace, ▶ 시연 pointer, no stale wording");
   await noKeys("info modal", "#info-scrim");
   await $("#info-close").click(); await closed("#info-scrim");
   await goTab("tab-yearend");
@@ -981,19 +986,19 @@ try {
   const listText = (panel) => page.evaluate((p) => document.querySelector(`#${p} [data-list]`)?.innerText || "", panel);
   const stubPrint = () => page.evaluate(() => { window.open = () => null; window.print = () => {}; }); // print → #p3-print-fallback (readable)
   const openAppealRow = (id) => page.evaluate((id) => { const tr = document.querySelector(`#appeal-list tr.appeal-row[data-id="${id}"]`); if (tr && !tr.classList.contains("open")) tr.click(); }, id);
-  const todayISO = () => new Date().toISOString().slice(0, 10); // same UTC date as js/core/dom.js todayISO (a local-date copy flaked between 00:00 and 02:00 CEST)
+  const todayISO = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }; // the LOCAL date, like js/core/dom.js todayISO
   const plusDays = (iso, n) => { const d = new Date(iso + "T00:00:00"); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
   at("P3 홈 — the overdue appeal todo → 이의신청 drawer; the expiring guarantee todo → 지불보증 editor; .ics carries both");
   await goTab("tab-today");
-  if (await $("#todo-more").count()) await $("#todo-more").click();
+  if (await $('#todo-more[aria-expanded="false"]').count()) await $("#todo-more").click();
   const apCtx = await page.evaluate(() => { const el = document.querySelector('#todo-list .todo[data-key^="dl:appeal-"]'); const c = JSON.parse(el.dataset.ctx); el.querySelector("[data-todo-go]").click(); return c; });
   await page.waitForSelector("#tab-appeal.active");
   await page.waitForSelector(`#appeal-list tr.appeal-edit[data-id="${apCtx.appealId}"]`);
   ok(/N2608-0005/.test(await $("#appeal-draft").innerText()) && (await $("#crumb-tab").innerText()) === "이의신청", "todo → 청구 › 이의신청 with that appeal's drawer + draft open");
   if (MOBILE) await noOverflow("이의신청");
   await goTab("tab-today");
-  if (await $("#todo-more").count()) await $("#todo-more").click();
+  if (await $('#todo-more[aria-expanded="false"]').count()) await $("#todo-more").click();
   await page.evaluate(() => document.querySelector('#todo-list .todo[data-key="dl:guar-seed-gu-0142"] [data-todo-go]').click());
   await page.waitForSelector("#tab-guarantee.active");
   await page.waitForSelector("#tab-guarantee [data-editor]:not([hidden])");
@@ -1010,7 +1015,7 @@ try {
   const menus = await page.evaluate(() => Array.from(document.querySelectorAll(".intake-card")).map(c => ({ name: c.querySelector(".pc-name span").textContent, items: Array.from(c.querySelectorAll(".pc-menu [data-menu]")).map(b => b.dataset.menu) })));
   const m0142 = menus.find(m => /0142/.test(m.name)), m0301 = menus.find(m => /0301/.test(m.name));
   const tags0301 = await ent(page, (E) => E.Patients.get("P-2026-0301")?.tags || []);
-  ok(m0142 && m0142.items.join(",") === "guarantee,docs,consent,ai" && m0301 && m0301.items.join(",") === "guarantee,docs,consent,ai" && tags0301.includes("자보"), `menus: every seeded card offers 지불보증 — all five pids appear in the 자보 claims batch, so the register tags them 자보 (****0301 tags: ${tags0301.join(",")})`);
+  ok(m0142 && m0142.items.join(",") === "beds,guarantee,docs,consent,ai" && m0301 && m0301.items.join(",") === "beds,docs,consent,ai" && tags0301.includes("건보") && !tags0301.includes("자보"), `menus: 지불보증 only on the car-accident patient's card (****0301 tags: ${tags0301.join(",")})`);
   // (the 자보-only rule is checked on the untagged 새 가명 환자 card in the 접수 보드 step below)
   ok((await $(".intake-card .pc-menu:not([hidden])").count()) === 0, "menus closed by default");
   await page.evaluate(() => { const c = Array.from(document.querySelectorAll(".intake-card")).find(c => /0142/.test(c.textContent)); c.querySelector(".pc-more").click(); });
@@ -1086,9 +1091,9 @@ try {
   await $("#tab-guarantee [data-f-pid]").selectOption("P-2026-0142");
   await page.waitForFunction(() => document.querySelectorAll("#tab-guarantee .p3-table tbody tr").length === 1);
   const strip3 = await $("#tab-guarantee [data-strip]").innerText();
-  ok(/환자 \*\*\*\*0142/.test(strip3) && /지불보증 1/.test(strip3) && /발급 1/.test(strip3) && /동의 1/.test(strip3), `patient strip: alias · tags · counts (${strip3.replace(/\s+/g, " ")})`);
+  ok(/환자 \*\*\*\*0142/.test(strip3) && /지불보증 1/.test(strip3) && /발급 1/.test(strip3) && /입원 1/.test(strip3) && !/동의 [1-9]/.test(strip3), `patient strip: alias · tags · counts (${strip3.replace(/\s+/g, " ")})`);
   const counts3 = await M(({ P }) => P.patientCounts("P-2026-0142"));
-  ok(counts3.guarantees === 1 && counts3.docs === 1 && counts3.consents === 1, `patientCounts(pid) → ${JSON.stringify(counts3)}`);
+  ok(counts3.guarantees === 1 && counts3.docs === 1 && counts3.consents === 0, `patientCounts(pid) → ${JSON.stringify(counts3)}`);
   await page.evaluate(() => document.querySelector('#tab-guarantee [data-strip] [data-strip-go="tab-docs"]').click());
   await page.waitForSelector("#tab-docs.active");
   ok((await $("#tab-docs [data-f-pid]").inputValue()) === "P-2026-0142" && (await $("#tab-docs .p3-table tbody tr").count()) === 1, "strip count → 발급 대장 filtered on the same pid");
@@ -1163,7 +1168,7 @@ try {
   const c0301 = cRows.find(r => r.id === "seed-cs-0301");
   ok(price07 > 0 && c0301 && c0301.text.includes(`${price07.toLocaleString("ko-KR")}원 × 14`) && /예시-07/.test(c0301.text), `****0301 첩약: 14 × 우리 단가 ${price07} (Tariff entity)`);
   const cText = await listText("tab-consent");
-  ok(!/P-2026-/.test(cText) && !ALL_NAMES.some(n => cText.includes(n)) && /한의사 박○○/.test(cText) && /warn/.test(cRows.find(r => r.id === "seed-cs-0418").cls), "aliases + Staff.ref only; the unsigned 추나 초과분 row is a warn row");
+  ok(!/P-2026-/.test(cText) && !ALL_NAMES.some(n => cText.includes(n)) && /한의사 박○○/.test(cText) && /warn/.test(cRows.find(r => r.id === "seed-cs-0509").cls), "aliases + Staff.ref only; the unsigned 추나 초과분 row is a warn row");
   if (MOBILE) await noOverflow("비급여 설명·동의");
   await $("#tab-consent [data-new]").click();
   await page.waitForSelector("#tab-consent [data-editor]:not([hidden])");
@@ -1182,19 +1187,21 @@ try {
   await page.waitForFunction(() => document.querySelectorAll("#tab-consent .p3-table tbody tr").length === 4);
   cRows = await rows3("tab-consent");
   ok(/highlight/.test(cRows[0].cls) && /\*\*\*\*0233/.test(cRows[0].text) && /× 2/.test(cRows[0].text) && /서명 완료/.test(cRows[0].text), "consent saved with 2 item lines, signed (explainer required first)");
-  const savedC = await M(({ CT }) => CT.list().find(r => r.pid === "P-2026-0233"));
+  const savedC = await M(({ CT }) => CT.list().find(r => r.pid === "P-2026-0233" && r.items.length === 2));
   ok(savedC.items[0].code === "예시-01" && savedC.items[0].qty === 2 && savedC.items[0].price === price0116[0] && savedC.items[0].name && savedC.explainedBy === staffIds["윤지훈"] && savedC.signed === true, "record stores Tariff code · snapshotted name · price · qty · staffId");
   await stubPrint();
-  await page.evaluate(() => document.querySelector('#tab-consent tr[data-id="seed-cs-0142"] [data-act="print"]').click());
+  await page.evaluate(() => document.querySelector('#tab-consent tr[data-id="seed-cs-0233"] [data-act="print"]').click());
   await page.waitForFunction(() => /동의서/.test(document.querySelector("#p3-print-fallback")?.innerText || ""));
   const consentDraft = await page.evaluate(() => document.querySelector("#p3-print-fallback").innerText);
-  ok(/비급여 진료 사전 설명·동의서 \(초안\)/.test(consentDraft) && consentDraft.includes(ORG.name) && /\*\*\*\*0142/.test(consentDraft) && /예시-03/.test(consentDraft) && /PoC — 실제 서식은 병원 양식 기준/.test(consentDraft), "동의서 초안: org · alias · items · PoC");
-  await page.evaluate(() => document.querySelector('#tab-consent tr[data-id="seed-cs-0142"] [data-act="jabo"]').click());
+  ok(/비급여 진료 사전 설명·동의서 \(초안\)/.test(consentDraft) && consentDraft.includes(ORG.name) && /\*\*\*\*0233/.test(consentDraft) && /예시-03/.test(consentDraft) && /PoC — 실제 서식은 병원 양식 기준/.test(consentDraft), "동의서 초안: org · alias · items · PoC");
+  const jaboBtns = await M(({ E }) => Array.from(document.querySelectorAll('#tab-consent tr[data-id]')).map(r => [(E.Patients.get(({ "seed-cs-0301": "P-2026-0301", "seed-cs-0509": "P-2026-0509" })[r.dataset.id] || "P-2026-0233")?.tags || []).includes("자보"), !!r.querySelector('[data-act="jabo"]')]));
+  ok(jaboBtns.length === 4 && jaboBtns.every(([auto, btn]) => auto === btn) && jaboBtns.some(([auto]) => !auto), `자보 케이스에 항목 추가 only on car-accident patients (${JSON.stringify(jaboBtns)})`);
+  await page.evaluate(() => document.querySelector('#tab-consent tr[data-id="seed-cs-0233"] [data-act="jabo"]').click());
   await page.waitForSelector("#tab-jabo.active");
   await page.waitForSelector("#jabo-items .item-row.bigeup");
   const bgLine = await page.evaluate(() => { const r = document.querySelector("#jabo-items .item-row.bigeup"); return { code: r.querySelector(".code-tag").textContent, name: r.querySelector(".name").textContent.replace(/\s+/g, " "), rows: document.querySelectorAll("#jabo-items .item-row").length, preview: document.querySelector("#jabo-preview").innerText, status: document.querySelector("#jabo-status").innerText }; });
   const tariff03 = await M(({ CS }) => CS.tariffPrice("예시-03"));
-  ok((await $("#jabo-pid").inputValue()) === "P-2026-0142" && bgLine.rows === 1 && bgLine.code === "예시-03" && /팔강 약침/.test(bgLine.name) && !/경혈침술/.test(bgLine.name) && /비급여/.test(bgLine.name), `자보 케이스에 항목 추가 → ONE 비급여 line 예시-03 「팔강 약침」 from the Tariff code space — not the fee list's 예시-03 경혈침술 (${bgLine.name})`);
+  ok((await $("#jabo-pid").inputValue()) === "P-2026-0233" && bgLine.rows === 1 && bgLine.code === "예시-03" && /팔강 약침/.test(bgLine.name) && !/경혈침술/.test(bgLine.name) && /비급여/.test(bgLine.name), `자보 케이스에 항목 추가 → ONE 비급여 line 예시-03 「팔강 약침」 from the Tariff code space — not the fee list's 예시-03 경혈침술 (${bgLine.name})`);
   ok(/팔강 약침/.test(bgLine.preview) && bgLine.preview.includes(tariff03.toLocaleString("ko-KR")) && /비급여 1개 항목/.test(bgLine.status) && /케이스 채움/.test(bgLine.status), `preview prices the 비급여 line at the clinic's 단가 ${tariff03} · status names the hand-off`);
   await $("#jabo-new").click(); await page.waitForFunction(() => !document.querySelector("#jabo-new-menu").hidden); await $("#jabo-new-fresh").click();
   await page.waitForFunction(() => document.querySelectorAll("#jabo-items .item-row").length === 0);
@@ -1203,10 +1210,87 @@ try {
   ok(/^비급여동의기록_\d{4}-\d{2}-\d{2}_PoC\.xlsx$/.test(cDl.name), `동의 기록 xlsx watermarked (${cDl.name})`);
   const tariffSnap = await ent(page, (E) => { const all = E.Tariff.all(); E.Tariff.replaceAll({}); return all; });
   await page.waitForSelector("#tab-consent [data-tariff-empty]");
-  ok(/조직 › 비급여 단가표에서 가격을 먼저 입력하세요/.test(await $("#tab-consent [data-tariff-empty]").innerText()), "empty tariff → notice with link");
+  ok(/보고·기록 › 비급여 보고에서 가격을 먼저 입력하세요/.test(await $("#tab-consent [data-tariff-empty]").innerText()), "empty tariff → notice with link");
   await page.evaluate((snap) => import("./js/core/entities.js").then(({ Tariff }) => Tariff.replaceAll(snap)), tariffSnap);
   await page.waitForFunction(() => !document.querySelector("#tab-consent [data-tariff-empty]"));
   ok(true, "tariff restored → notice gone (Tariff.onChange re-mounts)");
+
+  /* ── 환자 › 입원·병상 and 청구 › 입금 관리 (one encrypted key per record: stays.<id> · payments.<id>) ── */
+  at("입원·병상 — seeded board · a name is refused · admission, clash, late return, discharge · rooms in use stay · leave sheet · exports");
+  await goTab("tab-beds");
+  const bedAt = (sel) => $(`#tab-beds .bed${sel}`), bedEd = (f) => $(`#tab-beds [data-editor] ${f}`);
+  const bedSave = () => bedEd("[data-save]").click();
+  const beds0 = await M(({ BD }) => BD.bedStats());
+  ok(beds0.total === 7 && beds0.used === 3 && beds0.out === 1 && beds0.late === 1, `seed: 7 beds · 3 in · 1 on leave and overdue (${JSON.stringify(beds0)})`);
+  ok((await bedAt(".on").count()) === 3 && (await bedAt(".away").count()) === 1 && (await bedAt("").count()) === 7, "board draws every bed, the occupied ones and the one on leave");
+  ok((await M(({ BD }) => BD.stayDeadlines().map(d => d.key))).some(k => k.startsWith("outing-")) || (await M(({ BD }) => BD.stayDeadlines().length)) > 0, "the overdue return is a deadline source");
+  await bedAt(":not(.on):not([data-stay])").first().click();
+  await bedEd("[data-newpid]").fill("홍길동"); await bedSave();
+  await page.waitForFunction(() => Array.from(document.querySelectorAll("#toast-tray .toast")).some(t => /환자번호만/.test(t.textContent)));
+  ok(await bedEd("[data-save]").isVisible(), "a name in the number field is refused, the editor stays open");
+  await bedEd("[data-newpid]").fill(""); await bedEd('[data-e="pid"]').selectOption("P-2026-0142"); await bedSave();
+  await page.waitForFunction(() => Array.from(document.querySelectorAll("#toast-tray .toast")).some(t => /이미 입원 중/.test(t.textContent)));
+  await bedEd('[data-e="pid"]').selectOption("P-2026-0611");
+  ok((await bedEd('[data-e="payer"]').inputValue()) === "자보", "payer follows the patient's 자보 tag");
+  await bedSave();
+  await page.waitForFunction(() => document.querySelectorAll("#tab-beds .bed.on").length === 4);
+  const st0611 = await M(({ P, Store }) => { const s = P.Stays.list().find(x => x.pid === "P-2026-0611"); return { id: s.id, moves: s.moves.length, enc: Store.isSensitive(`stays.${s.id}`), raw: localStorage.getItem(`vibe.clinic-admin.stays.${s.id}`) || "" }; });
+  ok(st0611.moves === 1 && st0611.enc && st0611.raw && !st0611.raw.includes("0611"), "admission saved under its own encrypted key");
+  await $("#tab-beds [data-away] [data-back]").click();
+  await page.waitForFunction(() => !document.querySelector("#tab-beds [data-away] [data-back]"));
+  ok((await M(({ BD }) => BD.bedStats())).late === 0, "귀원 확인 → nobody overdue");
+  await bedAt('[data-stay="seed-0301"]').click(); await bedEd("[data-discharge]").click();
+  await page.waitForFunction(() => document.querySelectorAll("#tab-beds .bed.on").length === 3);
+  ok((await M(({ P }) => P.Stays.get("seed-0301"))).outAt === todayISO(), "퇴원 → discharged today, bed free");
+  await $("#tab-beds [data-rooms]").click(); await $("#tab-beds [data-roomset] [data-rdel]").first().click(); await $("#tab-beds [data-rsave]").click();
+  await page.waitForFunction(() => Array.from(document.querySelectorAll("#toast-tray .toast")).some(t => /예약한 병상은 지울 수 없습니다/.test(t.textContent)));
+  ok((await M(({ BD }) => BD.rooms().length)) === 3, "a room with a patient in it cannot be removed");
+  await $("#tab-beds [data-rcancel]").click();
+  await stubPrint();
+  await $('#tab-beds [data-chip="in"]').click();
+  await page.evaluate(() => document.querySelector('#tab-beds tr[data-id="seed-0142"] [data-act="print"]').click());
+  await page.waitForFunction(() => /외출·외박 기록표/.test(document.querySelector("#p3-print-fallback")?.innerText || ""));
+  ok(/은행 업무/.test(await $("#p3-print-fallback").innerText()), "leave sheet lists the outing");
+  for (const x of ["stays", "outings"]) { const dl = await download(() => $(`#tab-beds [data-x="${x}"]`).click()); ok(/_PoC\.xlsx$/.test(dl.name), `${x} export (${dl.name})`); }
+  const bedText = await $("#tab-beds").innerText();
+  ok(!/P-2026-/.test(bedText) && !PATIENTS.some(n => bedText.includes(n)), "aliases only");
+  if (MOBILE) await noOverflow("입원·병상");
+
+  at("입금 관리 — one row per insurer · 14-day deadline · bank file matched, posted, recognised the second time · 완납 and undo");
+  await goTab("tab-payments");
+  const pays = await M(({ P, PY }) => P.recordStore("payments.").list().map(r => ({ id: r.id, payer: r.payer, insurer: r.insurer, approved: r.approved, extra: r.extra || 0, state: PY.payState(r), paid: r.deposits.reduce((a, d) => a + d.amount, 0), deduct: r.deduct || 0 })));
+  const paySam = pays.find(r => r.insurer === "삼성"), payNhis = pays.find(r => r.payer === "nhis"), payKb = pays.find(r => r.insurer === "KB");
+  ok(pays.filter(r => r.payer === "auto").length === 4 && paySam.state === "late" && payKb.state === "notice" && payNhis.state === "paid" && payNhis.paid === payNhis.approved + payNhis.extra - payNhis.deduct, `seed rows: ${pays.map(r => `${r.insurer || r.payer}:${r.state}`).join(" · ")}`);
+  ok((await M(({ PY }) => PY.payDeadlines().length)) >= 1 && (await M(({ PY }) => PY.proposals().length)) === 0, "late payer is a deadline; nothing left to propose from the finished reviews");
+  await $('#tab-payments [data-chip="all"]').click();
+  await page.evaluate(([id, d]) => { const i = document.querySelector(`#tab-payments tr[data-id="${id}"] [data-notice]`); i.value = d; i.dispatchEvent(new Event("change", { bubbles: true })); }, [payKb.id, todayISO()]);
+  await page.waitForFunction((id) => !document.querySelector(`#tab-payments tr[data-id="${id}"] [data-notice]`) || true, payKb.id); await page.waitForTimeout(200);
+  ok((await page.evaluate((id) => import("./js/tabs/patients-shared.js").then(P => P.recordStore("payments.").get(id).noticeDate), payKb.id)) === todayISO(), "통보일 typed in the row starts the 14 days");
+  const openSam = paySam.approved + paySam.extra, dot = todayISO().replace(/-/g, ".");
+  const bankCsv = { name: "bank.csv", mimeType: "text/csv", buffer: Buffer.from(`\ufeff계좌번호,110-***-1234,,,\n거래일시,적요,출금액,입금액,잔액\n${dot} 10:22:11,삼성화재보험,0,"${openSam.toLocaleString("en-US")}","9,000,000"\n${dot} 11:00:00,카드매출,0,"120,000",1\n${dot} 12:00:00,임대료,"500,000",0,1\n`) };
+  await $("#drop-pay-bank input").setInputFiles(bankCsv);
+  await page.waitForSelector("#tab-payments .bank-row");
+  ok((await $("#tab-payments .bank-row").count()) === 2 && (await $("#tab-payments .bank-row [data-on]:checked").count()) === 1, "bank file: 2 deposits (the withdrawal is left out), only the exact match pre-ticked");
+  await $("#tab-payments [data-post]").click();
+  await page.waitForFunction(() => !document.querySelector("#tab-payments .bank-row"));
+  ok((await page.evaluate((id) => Promise.all([import("./js/tabs/patients-shared.js"), import("./js/tabs/tab-payments.js")]).then(([P, Y]) => Y.payState(P.recordStore("payments.").get(id))), paySam.id)) === "paid", "삼성화재 row paid in full");
+  await $("#drop-pay-bank input").setInputFiles(bankCsv);
+  await page.waitForSelector("#tab-payments .bank-row.dup");
+  ok((await $("#tab-payments .bank-row.dup [data-on]").isDisabled()), "the same file again → the deposit is marked as already recorded");
+  await $("#tab-payments [data-bcancel]").click();
+  const openBefore = await M(({ PY }) => PY.payStats().open);
+  await page.evaluate((id) => document.querySelector(`#tab-payments tr[data-id="${id}"] [data-act="full"]`).click(), payKb.id);
+  await page.waitForFunction((n) => import("./js/tabs/tab-payments.js").then(Y => Y.payStats().open < n), openBefore);
+  await page.evaluate(() => Array.from(document.querySelectorAll("#toast-tray .toast")).pop().querySelector("button").click());
+  await page.waitForFunction((n) => import("./js/tabs/tab-payments.js").then(Y => Y.payStats().open === n), openBefore);
+  ok(true, "완납 → open amount drops; undo restores it");
+  const payX = await download(() => $("#tab-payments [data-x]").click());
+  ok(/_PoC\.xlsx$/.test(payX.name), `ledger export (${payX.name})`);
+  if (MOBILE) await noOverflow("입금 관리");
+
+  at("a real clinic's name hides the sample steps");
+  const realMode = await M(({ E }) => { const o = E.Org.get(); E.Org.set({ name: "새봄한방병원", ykiho: "11222333" }); const on = document.body.classList.contains("real-clinic"); E.Org.set({ name: o.name, ykiho: o.ykiho }); return [on, document.body.classList.contains("real-clinic")]; });
+  ok(realMode[0] === true && realMode[1] === false, `body.real-clinic follows Org (${realMode})`);
 
   /* ── 청구 ── */
   at("P3 청구 › 건보 심사결과 대조 — same tables as 자보, 건보 reasons, aliases, no insurer select, 이의신청 buttons, nhis.history");
@@ -1292,7 +1376,7 @@ try {
   await $(`${drawer} [data-act="draft"]`).click();
   await page.waitForSelector("#appeal-draft pre.appeal-draft-text");
   const draft3 = await $("#appeal-draft pre").innerText();
-  ok(/이의신청서 \(초안\)/.test(draft3) && /PoC — 실제 제출 불가/.test(draft3) && /양식은 심평원 서식 기준 — 확인 필요/.test(draft3) && /N2608-0002/.test(draft3) && /환자 \*\*\*\*0233/.test(draft3) && !/P-2026-0233/.test(draft3) && /19,400원/.test(draft3) && /서류 미비/.test(draft3) && /한솔한방병원/.test(draft3) && /통보일 \+ 90일 — 확인 필요/.test(draft3), "draft: title · PoC · 서식 확인 필요 · facts (stmt · alias · cut · reason · org · +90d)");
+  ok(/이의신청서 \(초안\)/.test(draft3) && /PoC — 실제 제출 불가/.test(draft3) && /양식은 심평원 서식 기준 — 확인 필요/.test(draft3) && /N2608-0002/.test(draft3) && /환자 \*\*\*\*0233/.test(draft3) && !/P-2026-0233/.test(draft3) && /19,400원/.test(draft3) && /서류 미비/.test(draft3) && /한솔한방병원/.test(draft3) && /통보일 \+ 90일/.test(draft3), "draft: title · PoC · 서식 확인 필요 · facts (stmt · alias · cut · reason · org · +90d)");
   await $(`${drawer} [data-f="att-records"]`).check();
   await page.waitForFunction(() => /\[x\] 진료기록 사본/.test(document.querySelector("#appeal-draft pre")?.textContent || ""));
   ok(!(await $("#appeal-draft-print").isDisabled()), "attachment checkbox → draft re-rendered with [x]; print enabled");
@@ -1309,12 +1393,6 @@ try {
   await goTab("tab-jabo");
   ok((await $("#jabo-recon-result tbody tr").count()) === 42, "자보 대조 unaffected by the global switch (payer-scoped)");
   await goTab("tab-appeal");
-  await openAppealRow(created.id); await page.waitForSelector(drawer);
-  await page.evaluate((id) => document.querySelector(`#appeal-list tr.appeal-edit[data-id="${id}"] [data-act="ai"]`).click(), created.id);
-  await page.waitForSelector("#ai-drawer.open");
-  const aiVal = await $("#ai-input").inputValue();
-  ok(/N2608-0002/.test(aiVal) && /환자 \*\*\*\*0233/.test(aiVal) && /서류 미비/.test(aiVal) && /19,400원/.test(aiVal), `AI drawer prefilled with the cut facts`);
-  await $("#ai-drawer-close").click(); await closed("#ai-drawer");
   await goTab("tab-jabo");
   await clickRowBtn("#jabo-recon-result", "M2608-0001", 'button[data-act="appeal"]');
   await page.waitForSelector("#tab-appeal.active");
@@ -1349,7 +1427,7 @@ try {
   await wait(150);
   await $("#kpi-summary-copy").click(); await wait(200);
   const sumTxt = await page.evaluate(() => { const o = document.querySelector("#kpi-summary-out"); return { hidden: o.hidden, text: o.textContent }; });
-  ok(!sumTxt.hidden && /\[한솔한방병원\] 2026-08/.test(sumTxt.text) && /자보: 2건/.test(sumTxt.text) && /건보: 1건/.test(sumTxt.text) && /이의신청: 진행 3건 · 제출 1건 · 지연 1건 · 회수 4,250원/.test(sumTxt.text) && /지불보증 만료 임박\(7일\): 2건 · 이미 만료 1건/.test(sumTxt.text) && /파기 대장 0건/.test(sumTxt.text), "summary: org + month + both payers + appeals + guarantees + 보존 line");
+  ok(!sumTxt.hidden && /\[한솔한방병원\] 2026-08/.test(sumTxt.text) && /자보: 13건/.test(sumTxt.text) && /건보: 10건/.test(sumTxt.text) && /이의신청: 진행 3건 · 제출 1건 · 지연 1건 · 회수 4,250원/.test(sumTxt.text) && /지불보증 만료 임박\(7일\): 2건 · 이미 만료 1건/.test(sumTxt.text) && /파기 대장 0건/.test(sumTxt.text), `summary: org + month + both payers + appeals + guarantees + 보존 line — ${sumTxt.text}`);
   ok(/PoC — 실제 제출 불가 · 데모 데이터/.test(sumTxt.text) && !ALL_NAMES.some(n => sumTxt.text.includes(n)) && !/홍 원장/.test(sumTxt.text), "summary ends with the PoC line and carries no person name (not even the 대표자)");
   ok(await page.evaluate(() => /요약 복사/.test(document.querySelector("#act-feed")?.textContent || "")), "summary copy logged");
 
@@ -1386,7 +1464,7 @@ try {
 
   at("P3 보고·기록 › 연말정산 — pid lookup finds ****0142; hand-off → 환자 › 발급 대장 editor prefilled (영수증 재발급)");
   await goTab("tab-yearend");
-  ok((await $("#ye-lookup-list option").count()) === 5, "datalist offers the 5 pseudonymous patients");
+  ok((await $("#ye-lookup-list option").count()) === 8, "datalist offers the 8 pseudonymous patients");
   await $("#ye-lookup-pid").fill("P-2026-0142"); await $("#ye-lookup-btn").click();
   const lk = await page.evaluate(() => { const c = document.querySelector("#ye-lookup-out .ye-lookup-card"); return { cls: c?.className, text: c?.innerText, ctx: document.querySelector("#ye-lookup-docs")?.dataset.ctx }; });
   ok(/found/.test(lk.cls) && /\*\*\*\*0142/.test(lk.text) && !/P-2026-0142/.test(lk.text) && /포함/.test(lk.text) && !/\d{6}-\d/.test(lk.text), `found card shows the alias only`);
@@ -1432,7 +1510,7 @@ try {
   await $("#jabo-pid").fill("P-2026-0142");
   if (MOBILE) {
     ok(await page.evaluate(() => { const b = document.querySelector("#bottombar"); return b && getComputedStyle(b).display !== "none" && b.querySelectorAll(".area-btn").length === 5 && getComputedStyle(document.querySelector("#rail")).transform !== "none"; }), "phone: bottom bar with 5 areas + ⋯; the rail is off-screen (⋯ sheet)");
-    ok(await page.evaluate(() => { const s = document.querySelector("#subnav"); return s && !s.hidden && s.querySelectorAll(".subnav-btn").length === 5 && s.querySelector(".subnav-btn.active")?.dataset.panel === "tab-jabo"; }), "phone: sub-nav segmented control lists the 5 청구 panels with the active one marked");
+    ok(await page.evaluate(() => { const s = document.querySelector("#subnav"); return s && !s.hidden && s.querySelectorAll(".subnav-btn").length === 6 && s.querySelector(".subnav-btn.active")?.dataset.panel === "tab-jabo"; }), "phone: sub-nav segmented control lists the 6 청구 panels with the active one marked");
     await goTab("tab-today");
     ok(await page.evaluate(() => document.querySelector("#subnav").hidden), "phone: sub-nav hidden for a single-panel area (홈)");
     await $("#bottombar-more").click(); await wait(350);
@@ -1449,18 +1527,18 @@ try {
   await goTab("tab-board");
   ok((await $("#crumb-section").innerText()) === "환자" && (await $("#tab-board .panel-num").innerText()).includes("환자"), "board panel sits under 환자");
   const opts = await page.evaluate(() => Array.from(document.querySelectorAll("#intake-name option")).map(o => [o.value, o.textContent]));
-  ok(opts.length === 6 && opts.some(([v, l]) => v === "P-2026-0142" && l.includes("****0142") && l.includes("자보")) && opts.at(-1)[0] === "__new", `picker: ${opts.length} options (5 patients + 새 가명 환자)`);
+  ok(opts.length === PIDS.length + 1 && opts.some(([v, l]) => v === "P-2026-0142" && l.includes("****0142") && l.includes("자보")) && opts.at(-1)[0] === "__new", `picker: ${opts.length} options (8 patients + 새 가명 환자)`);
   await $("#intake-name").selectOption("P-2026-0418"); await $("#intake-summary").fill("경추 통증 · 자보 접수");
   await $("#intake-add-btn").click();
   await page.waitForFunction(() => Array.from(document.querySelectorAll("#intake-col-대기 .intake-card .pc-name")).some(n => n.textContent.includes("****0418")));
   const boardText = await page.evaluate(() => document.querySelector(".intake-board")?.innerText || document.querySelector("#tab-today").innerText);
   ok(/환자 \*\*\*\*0142/.test(boardText) && !ALL_NAMES.some(n => boardText.includes(n)), "board cards are labelled with Patients.alias(), no names anywhere");
   await $("#intake-name").selectOption("__new"); await $("#intake-add-btn").click();
-  await page.waitForFunction(() => document.querySelectorAll("#intake-name option").length === 7);
-  ok(true, "새 가명 환자 → a fresh P-YYYY-NNNN registered (picker now 7 options)");
+  await page.waitForFunction(() => document.querySelectorAll("#intake-name option").length === 10);
+  ok(true, "새 가명 환자 → a fresh P-YYYY-NNNN registered (picker now 10 options)");
   await page.waitForFunction(() => Array.from(document.querySelectorAll("#intake-col-대기 .intake-card")).some(c => !/0142|0233|0301|0418|0509/.test(c.querySelector(".pc-name span").textContent)), null, { timeout: 20000 }); // live board: the card comes back through realtime
   const newMenu = await page.evaluate(() => { const cards = Array.from(document.querySelectorAll("#intake-col-대기 .intake-card")); const c = cards.find(c => !/0142|0233|0301|0418|0509/.test(c.querySelector(".pc-name span").textContent)); return c ? Array.from(c.querySelectorAll(".pc-menu [data-menu]")).map(b => b.dataset.menu).join(",") : null; });
-  ok(newMenu === "docs,consent,ai", `the untagged new pid's card ⋯ menu has no 지불보증 (자보-only rule): ${newMenu}`);
+  ok(newMenu === "beds,docs,consent,ai", `the untagged new pid's card ⋯ menu has no 지불보증 (자보-only rule): ${newMenu}`);
   ok(await page.evaluate(() => window.__intake.online) && /실시간 동기화 중/.test(await $("#intake-sync-text").innerText()), "board is LIVE against the local PocketBase (authenticated client)");
   const srvCards = await (await fetch(PB_LOCAL + "/api/collections/intake_card/records")).json();
   ok(srvCards.totalItems === 0 && srvCards.items.length === 0, "unauthenticated intake_card list → empty (rule @request.auth.id != \"\")");
@@ -2255,7 +2333,7 @@ try {
   ok((await $2("#topbar-user-text").innerText()) === "KW · Director", `topbar user chip role in English (${await $2("#topbar-user-text").innerText()})`);
   const EN_SELECTOR2 = (panel) => EN_SELECTOR(panel) + `, #${panel} .todo-group-label, #${panel} .insight .label, #${panel} h4, #${panel} h5`;
   const panelTexts2 = (panel) => p2.evaluate((sel) => Array.from(document.querySelectorAll(sel)).map(e => e.textContent), EN_SELECTOR2(panel));
-  for (const panel of PANELS) { // all 18
+  for (const panel of PANELS) { // all 20
     await goTab2(panel);
     if (panel === "tab-today") { await p2.evaluate(() => document.querySelectorAll("#tab-today details").forEach(d => { d.open = true; })); if (await $2("#dday-more").count()) await $2("#dday-more").click(); if (await $2("#todo-more").count()) await $2("#todo-more").click(); }
     if (panel === "tab-privacy") await p2.waitForFunction(() => document.querySelectorAll("#privacy-table tr").length > 5);
@@ -2394,7 +2472,7 @@ try {
   const p4 = await ctx4.newPage();
   shotPage = p4;
   watch(p4, "[offline] ");
-  await p4.route(/.*/, (route) => { const u = new URL(route.request().url()); if (u.hostname === "127.0.0.1" && u.port === "8095") return route.abort("failed"); if (BLOCKED.test(u.hostname)) return route.abort("failed"); return route.continue(); });
+  await p4.route(/.*/, (route) => { const u = new URL(route.request().url()); if (u.hostname === "127.0.0.1" && u.port === new URL(PB_LOCAL).port) return route.abort("failed"); if (BLOCKED.test(u.hostname)) return route.abort("failed"); return route.continue(); });
   await p4.goto(BASE, { waitUntil: "domcontentloaded" });
   await p4.waitForSelector("#lock-offline:not([hidden])", { timeout: 20000 });
   const offTxt = await p4.locator("#lock-offline").innerText();
@@ -2412,6 +2490,7 @@ try {
   ok(pageErrors.length === 0, `page errors: ${pageErrors.length}${pageErrors.length ? "\n" + pageErrors.join("\n") : ""}`);
   ok(consoleErrors.length === 0, `console errors: ${consoleErrors.length}${consoleErrors.length ? "\n" + consoleErrors.join("\n") : ""}`);
 
+  if (failed) throw new Error(`${failed} checks failed`);
   console.log(`\nPASS — ${checks.length} assertions (${MOBILE ? "mobile" : "desktop"})`);
 } catch (err) {
   console.error("\nFAIL:", err.message);

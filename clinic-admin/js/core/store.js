@@ -16,7 +16,7 @@
    ENTITY SYNC (step B, core/sync.js): every set()/remove() of a syncable key is also enqueued for the encrypted server mirror;
    remote changes come back through Store.applyRemote() (local write + the normal `store:<key>` event, no re-enqueue). The
    initial pull runs inside unlockedInit() BEFORE the unlock hooks. */
-import { $, debounce, redactSubject, redactStaff } from "./dom.js";
+import { $, debounce, localStamp, redactSubject, redactStaff } from "./dom.js";
 import { t, getLang } from "./i18n.js";
 import { Attachments } from "./attachments.js";
 import { Sync } from "./sync.js";
@@ -43,7 +43,7 @@ const SENSITIVE_KEYS = {
   exact: ["jabo.history", "license.list", "activity", "intake-cards", "staff.list", "patients.register",
           "appeals.list", "nhis.history", "guarantee.list", "docs.list", "consent.list", "retention.disposals",
           "__outbox", "__conflicts"], // sync.js: unsent edits + losing values hold real data → sealed like everything else
-  prefixes: ["jabo.draft.", "ai.", "yearend.", "bigeup.profile.", "claims.batch."]
+  prefixes: ["jabo.draft.", "ai.", "yearend.", "bigeup.profile.", "claims.batch.", "stays.", "payments."]
 };
 /* Unlock hooks (entities.js registers its legacy → entity migration): awaited inside unlockedInit() AFTER the
    cache is populated and BEFORE the `store:<key>` re-emits, so tabs never initialise against un-migrated data. */
@@ -330,7 +330,7 @@ const ActivityLog = {
   exportRows() {
     const H = ["at", "actor", "role", "tag", "action", "subject"].map(k => t("lifecycle.audit.col." + k));
     return this.all().map(e => ({
-      [H[0]]: new Date(e.at).toISOString(), [H[1]]: e.actor || "", [H[2]]: e.role || "",
+      [H[0]]: localStamp(e.at), [H[1]]: e.actor || "", [H[2]]: e.role || "",
       [H[3]]: e.tag || "", [H[4]]: e.action || e.text || "", [H[5]]: e.subject || ""
     }));
   },

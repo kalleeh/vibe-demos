@@ -14,7 +14,7 @@ export default {
   "org.logSaved": "Institution profile saved", "org.savedToast": "Institution profile saved — {name}", "org.msgSaved": "Saved",
   "org.unsetChip": "Institution not set", "org.chipTitle": "Institution profile — {kind} · representative {rep} (click to edit)", "org.chipTitleIncomplete": "The institution profile is empty — click to fill it in (used in every report/export header)",
   "org.col.name": "Institution", "org.col.ykiho": "HIRA institution code", "org.col.biz": "Business reg. no.", "org.col.kind": "Type", "org.col.rep": "Representative",
-  "shell.infoOrgH": "Institution", "shell.infoOrgNote": "Institution details that go into the header of every report and export (stored in this browser only · not personal data).",
+  "shell.infoOrgH": "Institution", "shell.infoOrgNote": "Institution details that go into the header of every report and export (not personal data · synced).",
 
   /* ── Pseudonymous patients (Patients) · intake board ── */
   "entities.patientAlias": "Patient {ref}",
@@ -41,5 +41,5 @@ export default {
   /* ── seed · lifecycle ── */
   "shell.logSeedEntities": "Sample institution data — {n} staff · {l} logins · {p} pseudonymous patients",
   "shell.seededLogins": "Sample logins (윤지훈 · 정수아 · 한지우) use PIN {pin}.",
-  "lifecycle.restoreMigrated": "v{v} backup — institution, roster and tariff moved to the new structure"
+
 };

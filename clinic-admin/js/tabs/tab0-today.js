@@ -10,6 +10,8 @@ import { accredProgress } from "./tab9-accred.js";
 import { claimsSteps } from "./claims-landing.js";
 import { onClaimsChange, appealStats, nhisHistory, nhisReasonLabel } from "./claims-shared.js";
 import { guaranteeDeadlines } from "./patients-shared.js";
+import { bedStats } from "./tab-beds.js";
+import { payStats, proposals } from "./tab-payments.js";
 import { entryMonth, payerOf, monthKeyOf } from "./reporting-shared.js";
 import { retentionStats } from "./tab5-retention.js";
 /* Sibling imports: 홈 is the one panel that reads every other area's derivations — the shared producers live in the
@@ -139,6 +141,11 @@ export function init(ctx) {
       if (s.state !== "todo" && s.state !== "need") continue;
       items.push({ key: `batch:${s.payer}:${s.key}`, cls: "step", when: esc(payerLabel(s.payer)), title: s.title, meta: s.detail, link: s.link, ctx: s.ctx, btn: s.btn, days: null, order: 100 }); // key unique per payer
     }
+    try {
+      const pr = proposals().length, pn = payStats().noticeN;
+      if (pr) items.push({ key: "pay:new", cls: "step", when: esc(t("nav.payments")), title: t("today.todo.payNew"), meta: t("today.todo.payNewMeta", { n: pr }), link: "tab-payments", ctx: null, btn: t("home.todo.open"), days: null, order: 110 });
+      if (pn) items.push({ key: "pay:notice", cls: "step", when: esc(t("nav.payments")), title: t("today.todo.payNotice"), meta: t("today.todo.payNoticeMeta", { n: pn }), link: "tab-payments", ctx: null, btn: t("home.todo.open"), days: null, order: 111 });
+    } catch (e) { console.warn("pay todo", e); }
     const draft = Store.get("jabo.draft.items");
     if (Array.isArray(draft) && draft.length) {
       const pid = Store.get("jabo.draft.jabo-pid");
@@ -191,7 +198,15 @@ export function init(ctx) {
   // ── KPI tiles ──
   let kpiMonth = null; // null → the latest month with reconciliation data (falls back to the current month)
   // 자보 rows (jabo.history — recon + manual) and 건보 rows (nhis.history, stamped payer:"nhis" by 건보 대조) in one list.
-  const history = () => [...(Store.get("jabo.history", []) || []), ...(nhisHistory() || [])].filter(h => h && typeof h.at === "number" && h.claimed != null);
+  // A 대조 run again on the same batch (a corrected result file) replaces the earlier run: only the newest one counts.
+  const history = () => {
+    const seen = new Set();
+    return [...(Store.get("jabo.history", []) || []), ...(nhisHistory() || [])].filter(h => h && typeof h.at === "number" && h.claimed != null).sort((a, b) => b.at - a.at).filter(h => {
+      if (h.kind !== "recon" || !h.batchId) return true;
+      const key = `${h.batchId}|${h.month || ""}`;
+      return seen.has(key) ? false : !!seen.add(key);
+    });
+  };
   const monthsWithData = () => [...new Set(history().map(entryMonth))].sort().reverse();
   const currentMonth = () => { const ms = monthsWithData(); if (kpiMonth && ms.includes(kpiMonth)) return kpiMonth; return ms[0] || monthKeyOf(Date.now()); };
   const sum = (arr, f) => arr.reduce((s, x) => s + (+f(x) || 0), 0);
@@ -206,7 +221,7 @@ export function init(ctx) {
     for (const p of PAYERS) {
       const rows = entries.filter(h => payerOf(h) === p);
       const claimed = sum(rows, h => h.claimed), cut = sum(rows, h => h.cut), approved = sum(rows, approvedOf);
-      byPayer[p] = { n: rows.length, claimed, approved, cut, rate: claimed ? Math.round((cut / claimed) * 1000) / 10 : 0 };
+      byPayer[p] = { n: sum(rows, h => h.stmts || 1), claimed, approved, cut, rate: claimed ? Math.round((cut / claimed) * 1000) / 10 : 0 };
     }
     const claimed = sum(entries, h => h.claimed), cut = sum(entries, h => h.cut);
     // 조정사유 — both payers, by the stable reason key P3/F2 store on recon rows.
@@ -224,7 +239,10 @@ export function init(ctx) {
     const reasons = [...byReason.entries()].sort((a, b) => (b[1].cut - a[1].cut) || (b[1].lines - a[1].lines));
     // 보험사별 — 자보 rows carrying `insurer`.
     const byIns = new Map();
-    for (const h of entries) { if (!h.insurer || payerOf(h) !== "auto") continue; const cur = byIns.get(h.insurer) || { cut: 0, claimed: 0, n: 0 }; cur.cut += +h.cut || 0; cur.claimed += +h.claimed || 0; cur.n++; byIns.set(h.insurer, cur); }
+    for (const h of entries) {
+      if (payerOf(h) !== "auto") continue;
+      for (const g of h.byInsurer?.length ? h.byInsurer : h.insurer ? [h] : []) { const cur = byIns.get(g.insurer) || { cut: 0, claimed: 0, n: 0 }; cur.cut += +g.cut || 0; cur.claimed += +g.claimed || 0; cur.n++; byIns.set(g.insurer, cur); }
+    }
     const insurers = [...byIns.entries()].sort((a, b) => b[1].cut - a[1].cut);
     // 이의신청 — the tracker's global status (its rows are not month-scoped in the contract).
     let appeals = { open: 0, overdue: 0, submitted: 0, resolved: 0, recovered: 0, appealed: 0 };
@@ -258,10 +276,20 @@ export function init(ctx) {
     sel.value = k.month;
     sel.disabled = opts.length <= 1;
   };
+  function renderOps() {
+    const set = (id, v, s) => { const a = $(id), b = $(id + "-sub"); if (a) a.textContent = v; if (b) b.textContent = s; };
+    const b = bedStats(), p = payStats();
+    set("#ins-beds", b.total ? `${b.rate}%` : "—", b.total ? t("today.kpi.bedsSub", { u: b.used, t: b.total, o: b.outs }) + (b.alerts ? ` · ${t("today.kpi.bedsAlert", { n: b.alerts })}` : "") : t("today.kpi.bedsNone"));
+    setCard("#ins-beds-card", b.alerts ? "warn" : null);
+    set("#ins-pay", p.n ? won(p.open) : "—", p.n ? (p.lateN ? t("today.kpi.payLate", { amt: won(p.late), n: p.lateN }) : t("today.kpi.payOk")) : t("today.kpi.payNone"));
+    setCard("#ins-pay-card", p.lateN ? "err" : null);
+  }
+  for (const [id, tab] of [["#ins-beds-card", "tab-beds"], ["#ins-pay-card", "tab-payments"]]) { const c = $(id); c?.addEventListener("click", () => activateTab(tab)); c?.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); activateTab(tab); } }); }
   const setCard = (id, cls) => { const c = $(id); if (!c) return; c.classList.remove("warn", "err"); if (cls) c.classList.add(cls); };
   function renderKpis() {
     const tiles = $$("#today-insights .insight.kpi");
     const k = kpiData();
+    renderOps();
     const empty = $("#kpi-empty");
     tiles.forEach(el => el.classList.remove("kpi-loading"));
     fillMonthSelect(k);
@@ -331,6 +359,9 @@ export function init(ctx) {
     L.push(t("today.sum.ar", { amt: won(k.outstanding) }));
     L.push(k.nonpay ? t("today.sum.nonpay", { amt: won(k.nonpay.amount), n: k.nonpay.n }) : t("today.sum.nonpayNone"));
     L.push(t("today.sum.guar", { n: k.guar.soon, o: k.guar.over }));
+    const bs = bedStats(), ps = payStats();
+    if (bs.total) L.push(t("today.sum.beds", { u: bs.used, t: bs.total, r: bs.rate, a: bs.alos ?? "—" }));
+    if (ps.n) L.push(t("today.sum.pay", { amt: won(ps.open), l: won(ps.late), n: ps.lateN }));
     const ret = Store.get("retention.lastAudit");
     const rs = retentionStats();
     L.push(ret ? t("today.sum.retention", { o: ret.over, d: rs.disposals }) : t("today.sum.retentionNone"));
@@ -504,6 +535,7 @@ export function init(ctx) {
     .forEach(k => EventBus.on(`store:${k}`, renderSoon));
   for (const E of [Org, Staff, Batches, Tariff]) E.onChange(renderSoon);
   onClaimsChange(renderSoon);
+  EventBus.on("*", (ev) => { if (typeof ev === "string" && /^store:(stays|payments|beds)\./.test(ev)) renderSoon(); });
   EventBus.on("session:unlocked", renderSoon);
   EventBus.on("tab:activated", (p) => {
     if (p?.id !== "tab-today") return;

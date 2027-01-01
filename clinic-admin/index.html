@@ -36,6 +36,7 @@
   <link rel="stylesheet" href="./styles-p3-patients.css">
   <link rel="stylesheet" href="./styles-p3-claims.css">
   <link rel="stylesheet" href="./styles-p3-kpi.css">
+  <link rel="stylesheet" href="./styles-ops.css">
 </head>
 <body class="shell-v2">
 
@@ -157,12 +158,12 @@
       <div class="eyebrow">Vibe Studio · Demo</div>
       <h2 id="welcome-title" data-i18n-html="shell.welcomeTitle">엑셀과 포스트잇으로 하던 일,<br>여기서 <em>한 번에</em> 끝냅니다.</h2>
       <p class="deck" data-i18n-html="shell.welcomeDeck">
-        행정원장의 하루를 <strong>홈 · 환자 · 청구 · 보고·기록 · 조직</strong> 다섯 영역으로 정리했고, <strong>검색</strong>(⌘K)과 <strong>AI 어시스트</strong> 두 유틸리티가 어느 화면에서든 따라옵니다. 처음 열 때 <strong>PIN</strong>으로 워크스페이스를 만들고 <strong>기관 정보</strong>를 한 번 적어두면(건너뛰어도 됩니다) 모든 보고 파일의 머리글이 채워지고, 이름·번호가 담기는 항목은 PIN으로 보호되는 키로 <strong>암호화</strong>되어 이 브라우저에만 남습니다. 화면 언어는 오른쪽 위 <strong>KO | EN</strong>. 이 앱은 <strong>PoC</strong>입니다 — 실제 환자 정보는 어디에도 입력하지 마세요. 모든 출력물에는 「실제 제출 불가」가 표시되고, 브라우저 밖으로 나가는 것은 종단간 암호화된 공유 <strong>접수 보드</strong>뿐입니다.
+        행정원장의 하루를 <strong>홈 · 환자 · 청구 · 보고·기록 · 조직</strong> 다섯 영역으로 정리했고, <strong>검색</strong>(⌘K)과 <strong>AI 어시스트</strong> 두 유틸리티가 어느 화면에서든 따라옵니다. 처음 열 때 <strong>PIN</strong>으로 워크스페이스를 만들고 <strong>기관 정보</strong>를 한 번 적어두면(건너뛰어도 됩니다) 모든 보고 파일의 머리글이 채워지고, 이름·번호가 담기는 항목은 PIN으로 보호되는 키로 <strong>암호화</strong>된 채로 병원 서버와 동기화됩니다. 화면 언어는 오른쪽 위 <strong>KO | EN</strong>. 이 앱은 <strong>PoC</strong>입니다 — 실제 환자 정보는 어디에도 입력하지 마세요. 모든 출력물에는 「실제 제출 불가」가 표시되고, 서버로 가는 내용은 모두 종단간 암호화됩니다.
       </p>
       <ul class="demo-list">
-        <li data-i18n-html="shell.welcomeLi1"><strong>홈</strong>은 <em>지금 할 일</em>부터 — 30일 안의 마감, 열려 있는 청구 단계, 만료 임박 지불보증, 기한 초과 이의신청이 한 줄씩. 아래에는 <em>이번 달 숫자</em>(자보·건보·이의신청·미신청 조정액·비급여)와 원장 보고용 요약 복사</li>
-        <li data-i18n-html="shell.welcomeLi2"><strong>환자</strong>에는 종단간 암호화된 <em>접수 보드</em>와 세 추적기 — <em>자보 지불보증</em>(보험사 통화·만료), <em>서류 발급 대장</em>(법정 대장·발급자 확인), <em>비급여 설명·동의</em>(단가표 기준) — 가명 환자번호만, 실명 입력 불가</li>
-        <li data-i18n-html="shell.welcomeLi3"><strong>청구</strong>는 <em>청구 묶음</em>을 한 번 올리면 자보·건보로 나뉘어 상병 정비 → 심사결과 대조 → <em>이의신청</em>(기한 D-day·초안) 세 단계로 이어지고, 어디까지 왔는지가 묶음 화면에 나란히 보입니다</li>
+        <li data-i18n-html="shell.welcomeLi1"><strong>홈</strong>은 <em>지금 할 일</em>부터 — 30일 안의 마감, 열려 있는 청구 단계, 만료 임박 지불보증, 기한 초과 이의신청이 한 줄씩. 아래에는 <em>월별 숫자</em>(병상·받을 진료비·자보·건보·이의신청·미신청 조정액·비급여)와 원장 보고용 요약 복사</li>
+        <li data-i18n-html="shell.welcomeLi2"><strong>환자</strong>에는 종단간 암호화된 <em>접수 보드</em>, <em>입원·병상</em>(퇴원 예정·외출외박)과 세 대장 — <em>자보 지불보증</em>(보험사 통화·만료), <em>서류 발급 대장</em>(일련번호·발급자 확인), <em>비급여 설명·동의</em>(단가표 기준) — 가명 환자번호만, 실명 입력 불가</li>
+        <li data-i18n-html="shell.welcomeLi3"><strong>청구</strong>는 <em>청구 묶음</em>을 한 번 올리면 자보·건보로 나뉘어 상병 정비 → 심사결과 대조 → <em>이의신청</em>(기한 D-day·초안)으로 이어지고, <em>입금 관리</em>에서 실제로 들어온 돈까지 맞춰 봅니다</li>
         <li data-i18n-html="shell.welcomeLi4"><strong>보고·기록</strong>은 연말정산·비급여·보존기간 <em>점검표</em>와 파기 대장·가격표 이력 — 마감은 홈과 캘린더(.ics)로</li>
         <li data-i18n-html="shell.welcomeLi5"><strong>조직</strong>은 기관 프로필·직원 명부(면허 OCR·로그인)·인증 자체점검·데이터 처리 현황(파기·암호화 백업) — 그리고 <em>KOICD·심평원 마스터 업로드</em></li>
         <li data-i18n-html="shell.welcomeLi6">두 유틸리티 — <strong>검색</strong>(⌘K)은 이동·명령·코드를 한 입력창에서, <strong>AI 어시스트</strong>는 어느 화면에서든 오른쪽 드로어로. 아래 <em>▶ 샘플 데이터로 둘러보기</em>가 한솔한방병원 예시로 모든 화면을 한 번에 채웁니다</li>
@@ -256,7 +257,7 @@
       <a class="mark" href="../">
         <span class="stamp" aria-hidden="true"></span>
         <span class="name"><span data-i18n-html="shell.markName">한방병원 <em>행정</em></span>
-          <span class="sub">CLINIC ADMIN · 2026</span>
+          <span class="sub">CLINIC ADMIN</span>
         </span>
       </a>
 
@@ -277,6 +278,7 @@
           </button>
           <div class="area-panels" data-area="patients" role="group">
             <button type="button" class="rail-btn" data-panel="tab-board" data-i18n="nav.board">접수 보드</button>
+            <button type="button" class="rail-btn" data-panel="tab-beds" data-i18n="nav.beds">입원·병상</button>
             <button type="button" class="rail-btn" data-panel="tab-guarantee" data-i18n="nav.guarantee">자보 지불보증</button>
             <button type="button" class="rail-btn" data-panel="tab-docs" data-i18n="nav.docs">서류 발급 대장</button>
             <button type="button" class="rail-btn" data-panel="tab-consent" data-i18n="nav.consent">비급여 설명·동의</button>
@@ -293,6 +295,7 @@
             <button type="button" class="rail-btn" data-panel="tab-jabo" data-i18n="nav.jabo">자보 심사결과 대조</button>
             <button type="button" class="rail-btn" data-panel="tab-nhis" data-i18n="nav.nhis">건보 심사결과 대조</button>
             <button type="button" class="rail-btn" data-panel="tab-appeal" data-i18n="nav.appeal">이의신청</button>
+            <button type="button" class="rail-btn" data-panel="tab-payments" data-i18n="nav.payments">입금 관리</button>
           </div>
         </div>
         <div class="area" data-area="records">
@@ -384,9 +387,7 @@
           <path d="M12 6v8"/>
           <path d="M9 11l3 3 3-3"/>
         </svg>
-        <div class="copy" data-i18n-html="today.installCopy">
-          <strong>홈 화면에 추가하면 더 빨라집니다</strong> — 한 번 탭으로 열리고, 대시보드·양식은 오프라인에서도 동작해요 (AI·OCR·공유 접수 보드는 온라인 필요). 행정실 데스크톱·외근용 휴대폰 모두 가능합니다.
-        </div>
+        <div class="copy" data-i18n-html="today.installCopy"><strong>홈 화면에 추가하면 더 빨라집니다</strong> — 한 번 탭으로 열리고, 대시보드·양식은 오프라인에서도 동작해요 (OCR·공유 접수 보드는 온라인 필요). 행정실 데스크톱·외근용 휴대폰 모두 가능합니다.</div>
         <div class="actions">
           <button type="button" class="btn" id="install-nudge-open" data-i18n="today.installHow">설치 방법 보기</button>
           <button type="button" class="btn secondary" id="install-nudge-dismiss" data-i18n="today.installLater">나중에</button>
@@ -407,17 +408,42 @@
            "원장 보고용 요약 복사" renders the same numbers as watermarked plain text. -->
       <section class="home-sec" id="home-numbers" aria-labelledby="home-numbers-h">
       <div class="home-h-row">
-        <h4 class="home-h" id="home-numbers-h" data-i18n="home.numbersH">이번 달 숫자</h4>
+        <h4 class="home-h" id="home-numbers-h" data-i18n="home.numbersH">월별 숫자</h4>
         <div class="kpi-tools">
           <label class="kpi-month-label" for="kpi-month"><span data-i18n="today.kpi.month">기준 월</span> <select id="kpi-month" aria-label="기준 월" data-i18n-attr="aria-label:today.kpi.month"></select></label>
           <button type="button" class="btn secondary sm" id="kpi-summary-copy" data-i18n-html="today.kpi.copyBtn">원장 보고용 요약 복사 <span class="arrow">⧉</span></button>
         </div>
       </div>
       <div class="insights" id="today-insights">
+        <div class="insight clickable" id="ins-beds-card" role="button" tabindex="0">
+          <div class="label" data-i18n="today.kpi.beds">병상 가동</div>
+          <div class="num" id="ins-beds">—</div>
+          <div class="sub" id="ins-beds-sub" data-i18n="today.kpi.bedsNone">병실을 등록하면 계산됩니다</div>
+        </div>
+        <div class="insight clickable" id="ins-pay-card" role="button" tabindex="0">
+          <div class="label" data-i18n="today.kpi.pay">받을 진료비</div>
+          <div class="num text" id="ins-pay">—</div>
+          <div class="sub" id="ins-pay-sub" data-i18n="today.kpi.payNone">입금 대장에 청구 건이 없습니다</div>
+        </div>
+        <div class="insight kpi kpi-loading" id="ins-guar-card">
+          <div class="label" data-i18n="today.kpi.guar">지불보증 만료 임박</div>
+          <div class="num" id="ins-guar">— <em>건</em></div>
+          <div class="sub" id="ins-guar-sub" data-i18n="today.kpi.guarSub">7일 안에 만료되는 지불보증 (환자 › 자보 지불보증)</div>
+        </div>
+        <div class="insight kpi kpi-loading" id="ins-appeal-card">
+          <div class="label" data-i18n="today.kpi.appeal">이의신청 현황</div>
+          <div class="num" id="ins-appeal">— <em>건</em></div>
+          <div class="sub" id="ins-appeal-sub" data-i18n="today.kpi.appealSub">진행 중 · 지연 · 회수 금액</div>
+        </div>
+        <div class="insight kpi kpi-loading" id="ins-ar-card">
+          <div class="label" data-i18n="today.kpi.ar">미신청 조정액</div>
+          <div class="num text" id="ins-ar">—</div>
+          <div class="sub" id="ins-ar-sub" data-i18n="today.kpi.arSub">청구 − 인정 중 아직 이의신청하지 않은 금액</div>
+        </div>
         <div class="insight kpi kpi-loading" id="ins-jabo-card">
-          <div class="label" data-i18n="today.insJabo">이번 달 자보 청구</div>
+          <div class="label" data-i18n="today.insJabo">자보 청구</div>
           <div class="num" id="ins-jabo" data-i18n-html="today.insJaboEmpty">— <em>건</em></div>
-          <div class="sub" id="ins-jabo-sub" data-i18n="today.insJaboSub">아직 정산 기록 없음 — 자보 탭에서 시작</div>
+          <div class="sub" id="ins-jabo-sub" data-i18n="today.insJaboSub">아직 정산 기록 없음 — 청구 › 심사결과 대조에서 시작</div>
         </div>
         <div class="insight kpi kpi-loading" id="ins-nhis-card">
           <div class="label" data-i18n="today.kpi.nhis">건보 청구</div>
@@ -439,30 +465,15 @@
           <div class="num text" id="ins-insurer">—</div>
           <div class="sub" id="ins-insurer-sub" data-i18n="today.kpi.insurerSub">조정액이 가장 큰 보험사</div>
         </div>
-        <div class="insight kpi kpi-loading" id="ins-appeal-card">
-          <div class="label" data-i18n="today.kpi.appeal">이의신청 현황</div>
-          <div class="num" id="ins-appeal">— <em>건</em></div>
-          <div class="sub" id="ins-appeal-sub" data-i18n="today.kpi.appealSub">진행 중 · 지연 · 회수 금액</div>
-        </div>
-        <div class="insight kpi kpi-loading" id="ins-ar-card">
-          <div class="label" data-i18n="today.kpi.ar">미신청 조정액</div>
-          <div class="num text" id="ins-ar">—</div>
-          <div class="sub" id="ins-ar-sub" data-i18n="today.kpi.arSub">청구 − 인정 중 아직 이의신청하지 않은 금액</div>
-        </div>
         <div class="insight kpi kpi-loading" id="ins-nonpay-card">
           <div class="label" data-i18n="today.kpi.nonpay">비급여 매출 추정</div>
           <div class="num text" id="ins-nonpay">—</div>
           <div class="sub" id="ins-nonpay-sub" data-i18n="today.kpi.nonpayNone">비급여 동의 기록이 쌓이면 단가표로 추정</div>
         </div>
-        <div class="insight kpi kpi-loading" id="ins-guar-card">
-          <div class="label" data-i18n="today.kpi.guar">지불보증 만료 임박</div>
-          <div class="num" id="ins-guar">— <em>건</em></div>
-          <div class="sub" id="ins-guar-sub" data-i18n="today.kpi.guarSub">7일 안에 만료되는 지불보증 (환자 › 자보 지불보증)</div>
-        </div>
         <div class="insight clickable" id="ins-ret-card" role="button" tabindex="0">
           <div class="label" data-i18n="today.insRet">폐기 시점 지난 기록</div>
           <div class="num" id="ins-ret">—</div>
-          <div class="sub" id="ins-ret-sub" data-i18n="today.insRetSub">감사 한 번 돌리면 한눈에</div>
+          <div class="sub" id="ins-ret-sub" data-i18n="today.insRetSub">보존기간 점검 후 표시됩니다</div>
         </div>
         <div class="insight clickable" id="ins-accred-card" role="button" tabindex="0">
           <div class="label" data-i18n="today.insAccred">인증평가 준비도</div>
@@ -505,7 +516,7 @@
       </details>
 
       <p class="caveat" style="margin-top:24px" data-i18n-html="today.caveat">
-        ※ 모든 데이터는 <em>이 브라우저</em>에만 저장됩니다. 다른 브라우저·기기에서는 보이지 않으며, 로그아웃·시크릿창 종료시 사라질 수 있습니다. 같은 브라우저에서 여러 탭을 열어두면 자동으로 동기화됩니다.
+        ※ 데이터는 암호화되어 병원 서버와 동기화되고, 로그인한 다른 기기에서도 보입니다. 오프라인에서 바꾼 내용은 다시 연결되면 보내집니다.
       </p>
     </section>
 
@@ -523,7 +534,7 @@
         </div>
       </div>
       <p class="panel-blurb" data-i18n-html="board.blurb">
-        접수 창구의 화이트보드를 그대로 옮겼습니다 — 가명 환자를 고르고 메모 한 줄이면 카드가 생기고, 다른 기기·탭에서도 <em>즉시 같은 판</em>을 봅니다. 카드 내용은 이 워크스페이스 키로 <em>종단간 암호화</em>되어 서버는 암호문만 봅니다. 카드의 <em>⋯</em> 메뉴에서 그 환자의 <em>자보 지불보증</em>·<em>서류 발급 대장</em>·<em>비급여 설명·동의</em>를 바로 열 수 있습니다 — 세 추적기가 이 영역의 나머지 패널입니다.
+        접수 창구의 화이트보드를 그대로 옮겼습니다 — 가명 환자를 고르고 메모 한 줄이면 카드가 생기고, 다른 기기·탭에서도 <em>즉시 같은 판</em>을 봅니다. 카드 내용은 이 워크스페이스 키로 <em>종단간 암호화</em>되어 서버는 암호문만 봅니다. 카드의 <em>⋯</em> 메뉴에서 그 환자의 <em>자보 지불보증</em>·<em>서류 발급 대장</em>·<em>비급여 설명·동의</em>를 바로 열고, 입원도 등록할 수 있습니다.
       </p>
       <!-- ── Live shared intake board — PocketBase realtime showcase ── -->
       <div class="intake-board" id="intake-board" role="region" aria-label="실시간 접수 현황판" data-i18n-attr="aria-label:board.aria">
@@ -562,6 +573,14 @@
     <!-- ── Canonical panel flow (styles-ia.css .flow) — every record-consuming/producing panel below reads the same way:
          ① 샘플 · 시연 → ② 데이터 올리기 / 입력 → ③ 결과 검토 → ④ 내보내기 · 다음 단계. The three 환자 trackers (tab-guarantee ·
          tab-docs · tab-consent) render the same flow from patients-shared.js flowHTML(); tab-nhis / tab-appeal are static below. ── -->
+    <!-- 환자 › 입원·병상 — js/tabs/tab-beds.js renders the body (a daily work screen, not the sample → upload → export flow) -->
+    <section class="panel" id="tab-beds" role="tabpanel">
+      <div class="panel-head">
+        <span class="panel-num" data-i18n="beds.num">환자 · 입원·병상</span>
+        <h3 data-i18n-html="beds.h3">지금 <em>어느 병상</em>이 비어 있고, 누가 언제 나가는지</h3>
+      </div>
+      <div class="panel-body" data-slot="tab-beds"></div>
+    </section>
     <!-- Phase 3 slot: tab-guarantee (owner fills panel-body) -->
     <section class="panel" id="tab-guarantee" role="tabpanel">
       <div class="panel-head">
@@ -574,7 +593,7 @@
     <section class="panel" id="tab-docs" role="tabpanel">
       <div class="panel-head">
         <span class="panel-num" data-i18n="p3.docs.num">환자 · 서류 발급 대장</span>
-        <h3 data-i18n-html="p3.docs.h3">진단서·확인서 <em>발급 대장</em>, 법정 기록으로</h3>
+        <h3 data-i18n-html="p3.docs.h3">진단서·확인서 <em>발급 대장</em>, 번호와 부본까지</h3>
       </div>
       <div class="panel-body" data-p3-slot="tab-docs"></div>
     </section>
@@ -702,7 +721,7 @@
         <h3 data-i18n-html="kcd.h3">입력한 상병코드, <em>EDI 표준형</em>으로 한 번 더</h3>
         <div class="badges">
           <span class="badge law" data-i18n="kcd.badgeLaw">KOICD 상병마스터 · KCD-9 (2026-01-01 시행 — 확인 필요)</span>
-          <span class="badge live" data-i18n="kcd.badgeLive">심평원 심사조정 #1 = 상병 부적합</span>
+          <span class="badge live" data-i18n="kcd.badgeLive">청구 전 상병코드 점검</span>
         </div>
       </div>
       <p class="panel-blurb" data-i18n-html="kcd.blurb">
@@ -966,14 +985,12 @@
         <span class="panel-num" data-i18n="p3.nhis.num">청구 · 건보 심사결과 대조</span>
         <h3 data-i18n-html="p3.nhis.h3">건강보험 <em>심사결과</em>를 청구 명세서와 대조</h3>
         <div class="badges">
-          <span class="badge law" data-i18n="nhis.badgeLaw">국민건강보험법 §47 요양급여비용 청구 · §87 이의신청 90일 (확인 필요)</span>
+          <span class="badge law" data-i18n="nhis.badgeLaw">국민건강보험법 §47 요양급여비용 청구 · §87 이의신청 90일</span>
           <span class="badge live" data-i18n="nhis.badgeLive">심평원 EDI 청구 → 심사결과통보 → 공단 지급</span>
         </div>
       </div>
       <div class="panel-body" data-p3-slot="tab-nhis">
-        <p class="panel-blurb" data-i18n-html="nhis.blurb">
-          건강보험 진료비는 매달 <em>심평원에 EDI 명세서로 청구</em>하고, 심평원이 <em>심사결과통보서</em>로 조정 줄과 조정사유를 알려주면 <em>공단이 인정금액</em>을 지급하는 구조입니다. 건보 청구 명세서 파일과 심사결과 파일을 올리면 — 자보와 같은 방식으로 명세서번호+행위코드로 줄마다 <em>청구 vs 인정</em>을 대조하고 <em>조정사유별·월별</em>로 묶습니다. 보험사 선택은 없습니다(지급자는 공단 하나). 조정 줄마다 <em>이의신청 준비</em>로 넘길 수 있습니다.
-        </p>
+        <p class="panel-blurb" data-i18n-html="nhis.blurb">건강보험 진료비는 매달 <em>심평원에 EDI 명세서로 청구</em>하고, 심평원이 <em>심사결과통보서</em>로 조정 줄과 조정사유를 알려주면 <em>공단이 인정금액</em>을 지급하는 구조입니다. 건보 청구 명세서 파일과 심사결과 파일을 올리면 — 자보와 같은 방식으로 명세서번호+행위코드로 줄마다 <em>청구 vs 인정</em>을 대조하고 <em>조정사유별·월별</em>로 묶습니다. 보험사 선택은 없습니다 — 지급은 공단 한 곳입니다. 조정 줄마다 <em>이의신청 준비</em>로 넘길 수 있습니다.</p>
 
         <div class="batch-strip-host" id="nhis-batch-strip"></div>
 
@@ -982,7 +999,7 @@
             <span class="step" aria-hidden="true">①</span>
             <h4 data-i18n="flow.step1">샘플 · 시연</h4>
             <div class="flow-body">
-              <p data-i18n-html="nhis.demoLabel"><strong>한솔한방병원 2026-08 · 건보 명세서 10건 · 행위 33줄</strong> 샘플(예시) — 첩약 처방일수 초과·침술 빈도 초과·서류 미비(자료 보완 미회신) 등 건보 조정 패턴을 대조표로 보여드립니다. 자보 샘플과 같은 건보 환자 3명입니다.</p>
+              <p data-i18n-html="nhis.demoLabel"><strong>한솔한방병원 2026-08 · 건보 명세서 10건 · 행위 33줄</strong> 샘플(예시) — 첩약 처방일수 초과·침술 빈도 초과·서류 미비(자료 보완 미회신) 등 건보 조정 패턴을 대조표로 보여드립니다. 건보 환자 3명입니다.</p>
               <div class="actions">
                 <span class="act"><span class="act-k" data-i18n="nhis.dropClaims">건보 청구 명세서 파일</span><button type="button" class="btn secondary" data-action="sample-nhis-claims" data-i18n-html="flow.sample">샘플 파일 받기 <span class="arrow">↓</span></button></span>
                 <span class="act"><span class="act-k" data-i18n="nhis.dropReview">심평원 심사결과통보 파일</span><button type="button" class="btn secondary" data-action="sample-nhis-review" data-i18n-html="flow.sample">샘플 파일 받기 <span class="arrow">↓</span></button></span>
@@ -996,7 +1013,7 @@
             <h4 data-i18n="flow.step2">데이터 올리기</h4>
             <div class="flow-body">
               <div class="process-note" data-i18n-html="nhis.processNote">
-                요양기관 → 심평원 <strong>EDI 요양급여비용 청구 (월 단위)</strong> → 심평원 <strong>심사결과통보서</strong> (조정 줄 · 조정사유) → <strong>공단 지급 (인정금액)</strong> → (필요시) <strong>심평원에 이의신청</strong> — 통보를 안 날부터 90일 이내 (확인 필요).
+                요양기관 → 심평원 <strong>EDI 요양급여비용 청구 (월 단위)</strong> → 심평원 <strong>심사결과통보서</strong> (조정 줄 · 조정사유) → <strong>공단 지급 (인정금액)</strong> → (필요시) <strong>심평원에 이의신청</strong> — 통보를 안 날부터 90일 이내.
               </div>
               <div class="recon-drops">
                 <div>
@@ -1043,7 +1060,7 @@
                 <div class="empty"><p data-i18n="jabo.reconEmpty">두 파일을 올리면 명세서번호+행위코드로 결합한 대조표가 표시됩니다.</p><p class="empty-hint" data-i18n="flow.emptyHint">처음이라면 ① 샘플 · 시연 — 샘플 파일을 받거나 「샘플로 시연」을 누르세요.</p></div>
               </div>
               <p class="caveat" data-i18n-html="nhis.caveat">
-                ※ 건보 조정사유는 <strong>서술형 예시 분류</strong>(<span id="nhis-reason-list"></span>)로 묶습니다 — 실제 심평원 조정사유코드가 아닙니다. 실제 심사결과통보서의 사유 표기를 우선하며, 이의신청 기한(통보를 안 날부터 90일 — 국민건강보험법 §87, <strong>확인 필요</strong>)은 통보서 기준으로 확인하세요.
+                ※ 건보 조정사유는 <strong>서술형 예시 분류</strong>(<span id="nhis-reason-list"></span>)로 묶습니다 — 실제 심평원 조정사유코드가 아닙니다. 실제 심사결과통보서의 사유 표기를 우선하며, 이의신청 기한(통보를 안 날부터 90일 — 국민건강보험법 §87)은 통보서 기준으로 확인하세요.
               </p>
             </div>
           </section>
@@ -1060,7 +1077,7 @@
               <h5 class="flow-h5" data-i18n="nhis.step2">다음 단계 — 조정 건 처리</h5>
               <div class="claims-batch-card" id="nhis-next"></div>
               <p class="caveat" data-i18n-html="nhis.caveat2">
-                ※ 조정 줄의 <strong>이의신청 준비</strong>를 누르면 이의신청 대장에 초안이 생기고, 통보일을 적으면 기한(+90일, 확인 필요)이 계산됩니다. 반복되는 사유(처방일수·빈도 한도)는 다음 달 청구 전에 미리 걸러내는 것이 이의신청보다 빠릅니다.
+                ※ 조정 줄의 <strong>이의신청 준비</strong>를 누르면 이의신청 대장에 초안이 생기고, 통보일을 적으면 기한(+90일)이 계산됩니다. 반복되는 사유(처방일수·빈도 한도)는 다음 달 청구 전에 미리 걸러내는 것이 이의신청보다 빠릅니다.
               </p>
             </div>
           </section>
@@ -1076,13 +1093,13 @@
         <span class="panel-num" data-i18n="p3.appeal.num">청구 · 이의신청</span>
         <h3 data-i18n-html="p3.appeal.h3">조정 건의 <em>이의신청</em>, 기한과 함께</h3>
         <div class="badges">
-          <span class="badge law" data-i18n="appeal.badgeLaw">국민건강보험법 §87 이의신청 · 자배법 §12의2 이의제기 (기한 확인 필요)</span>
+          <span class="badge law" data-i18n="appeal.badgeLaw">국민건강보험법 §87 · 자동차손해배상 보장법 시행규칙 §6의7 — 통보 후 90일</span>
           <span class="badge live" data-i18n="appeal.badgeLive">준비중 → 제출 → 결과 (인정 · 일부인정 · 기각)</span>
         </div>
       </div>
       <div class="panel-body" data-p3-slot="tab-appeal">
         <p class="panel-blurb" data-i18n-html="appeal.blurb">
-          심사결과 대조에서 <em>조정된 줄</em>을 그대로 이의신청 초안으로 넘기면 — 사실관계(명세서·행위·청구/인정/조정금액·통보서 사유)가 채워진 카드가 생기고, <em>통보일을 적으면 기한</em>(+90일, 확인 필요)이 D-day로 붙습니다. 사유 요약·근거 메모·첨부 체크리스트를 채우고 <em>제출 → 결과</em>로 상태를 옮기세요. 건보 이의신청은 <em>심평원</em>에, 자보 이의제기는 <em>심평원 자보심사센터</em>에 합니다(그 뒤 보험사 지불보증 분쟁은 별도).
+          심사결과 대조에서 <em>조정된 줄</em>을 그대로 이의신청 초안으로 넘기면 — 사실관계(명세서·행위·청구/인정/조정금액·통보서 사유)가 채워진 카드가 생기고, <em>통보일을 적으면 기한</em>(+90일)이 D-day로 붙습니다. 사유 요약·근거 메모·첨부 체크리스트를 채우고 <em>제출 → 결과</em>로 상태를 옮기세요. 건보 이의신청은 <em>심평원</em>에, 자보 이의제기는 <em>심평원 자보심사센터</em>에 합니다(결과에도 이의가 있으면 30일 안에 자동차보험진료수가분쟁심의회에 심사 청구).
         </p>
 
         <div class="flow">
@@ -1102,7 +1119,7 @@
             <h4><span data-i18n="flow.step2entry">입력</span> <span class="sub" data-i18n="appeal.candH">대조에서 조정된 줄 — 아직 이의신청 없음</span></h4>
             <div class="flow-body">
               <div class="process-note" data-i18n-html="appeal.processNote">
-                <strong>심사결과통보</strong> → 조정 줄 확인 → <strong>이의신청 (재심사조정청구)</strong> — 진료기록 사본·검사결과·소견서 첨부 → 심평원 <strong>결정: 인정 · 일부인정 · 기각</strong>. 기한은 통보를 안 날부터 90일(국민건강보험법 §87 — <strong>확인 필요</strong>); 자보는 통보서의 안내 기한을 우선하세요.
+                <strong>심사결과통보</strong> → 조정 줄 확인 → <strong>이의신청</strong> — 진료기록 사본·검사결과·소견서 첨부 → 심평원 <strong>결정: 인정 · 일부인정 · 기각</strong>. 기한은 건보·자보 모두 통보를 받은 날부터 90일입니다 (건보는 처분일부터 180일을 넘길 수 없음). 자보 이의제기 결과에도 이의가 있으면 30일 안에 자동차보험진료수가분쟁심의회에 심사를 청구합니다.
               </div>
               <div class="result" id="appeal-candidates"></div>
             </div>
@@ -1121,7 +1138,7 @@
               <div class="appeal-summary" id="appeal-summary"></div>
               <div class="result appeal-list" id="appeal-list"></div>
               <p class="caveat" data-i18n-html="appeal.caveat">
-                ※ 이 대장은 <strong>PoC</strong>입니다 — 기한은 통보일 + 90일로 계산하며(<strong>확인 필요</strong>), 실제 기한과 서식은 심평원 안내를 따르세요. 환자는 가명 환자번호(****0000)로만 표시되고, 대장은 브라우저 안에서 암호화되어 1년 보관됩니다 (조직 › 데이터 처리 현황).
+                ※ 이 대장은 <strong>PoC</strong>입니다 — 기한은 통보일 + 90일로 계산합니다. 서식은 심평원 안내를 따르세요. 환자는 가명 환자번호(****0000)로만 표시되고, 대장은 브라우저 안에서 암호화되어 1년 보관됩니다 (조직 › 데이터 처리 현황).
               </p>
               <div id="appeal-draft-card">
                 <h5 class="flow-h5"><span data-i18n="appeal.step2">이의신청서 초안</span> <span class="appeal-draft-for sub" id="appeal-draft-for"></span></h5>
@@ -1139,12 +1156,21 @@
                 <span class="act"><span class="act-k" data-i18n="appeal.step1">이의신청 대장</span><button class="btn" id="appeal-export" disabled data-i18n-html="flow.export.xlsx">XLSX 내려받기 <span class="arrow">↓</span></button></span>
                 <span class="act"><span class="act-k" data-i18n="appeal.step2">이의신청서 초안</span><button class="btn secondary" id="appeal-draft-print" disabled data-i18n-html="flow.export.print">인쇄 <span class="arrow">↗</span></button></span>
                 <span class="spacer"></span>
-                <button type="button" class="btn secondary" data-go="tab-today"><span><span data-i18n="flow.next">다음</span>: <span data-i18n="nav.today">오늘</span></span> <span class="arrow">→</span></button>
+                <button type="button" class="btn secondary" data-go="tab-payments"><span><span data-i18n="flow.next">다음</span>: <span data-i18n="nav.payments">입금 관리</span></span> <span class="arrow">→</span></button>
               </div>
             </div>
           </section>
         </div>
       </div>
+    </section>
+
+    <!-- 청구 › 입금 관리 — js/tabs/tab-payments.js renders the body -->
+    <section class="panel" id="tab-payments" role="tabpanel">
+      <div class="panel-head">
+        <span class="panel-num" data-i18n="pay.num">청구 · 입금 관리</span>
+        <h3 data-i18n-html="pay.h3">인정받은 진료비가 <em>실제로 들어왔는지</em></h3>
+      </div>
+      <div class="panel-body" data-slot="tab-payments"></div>
     </section>
 
     <!-- ─────────────────────────────────────────── -->
@@ -1518,7 +1544,7 @@
         <h3 data-i18n-html="org.h3">어느 <em>기관</em>의 행정실인가요?</h3>
         <div class="badges">
           <span class="badge law" data-i18n="org.badgeLaw">의료법 §45조의2 · 소득세법 §165 자료 머리글</span>
-          <span class="badge" data-i18n="org.badge">이 브라우저에만 저장 · 개인정보 아님</span>
+          <span class="badge" data-i18n="org.badge">개인정보 아님 · 서버와 동기화</span>
         </div>
       </div>
       <p class="panel-blurb" data-i18n-html="org.blurb">
@@ -1688,7 +1714,7 @@
         </div>
       </div>
       <p class="panel-blurb" data-i18n-html="accred.blurb">
-        의료기관 인증은 <em>한방병원에는 자율</em>입니다 — 의무 인증 대상은 요양병원·정신병원 등(의료법 §58조의4, 확인 필요)이고, 인증 유효기간은 4년입니다. 그래도 신청을 결정한 뒤 막판에 몰아서 준비하면 결국 <em>지적사항</em>이 됩니다. 아래는 <em>자체점검 예시 (<span data-accred-count>—</span>항목)</em> — 실제 기준은 의료기관평가인증원 한방병원 인증기준을 따르세요. 평소에 한 줄씩 체크해두면 <em>홈</em>에 진행률이 표시되고, 조사 직전엔 PDF 한 장으로 정리됩니다.
+        의료기관 인증은 <em>한방병원에는 자율</em>입니다 — 의무 신청 대상은 요양병원(의료법 §58조의4②)이고, 인증 유효기간은 4년입니다. 그래도 신청을 결정한 뒤 막판에 몰아서 준비하면 결국 <em>지적사항</em>이 됩니다. 아래는 <em>자체점검 예시 (<span data-accred-count>—</span>항목)</em> — 실제 기준은 의료기관평가인증원 한방병원 인증기준을 따르세요. 평소에 한 줄씩 체크해두면 <em>홈</em>에 진행률이 표시되고, 조사 직전엔 PDF 한 장으로 정리됩니다.
       </p>
 
       <div class="flow">
@@ -2028,13 +2054,13 @@
         <h5 style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:10px" data-i18n="shell.infoNoticeH">안내</h5>
         <p style="font-size:13px;line-height:1.6;color:var(--ink-2);margin-bottom:18px" data-i18n-html="shell.infoNotice">
           본 도구는 <strong>PoC</strong>(개념 검증)이며 행정 보조용입니다 — 실제 환자 정보를 입력하지 마시고, 최종 청구·제출 전 원본 고시·매뉴얼을 반드시 확인하십시오. 모든 다운로드·인쇄물(.xlsx · .csv · .ics · PDF)에는 「PoC — 실제 제출 불가 · 데모 데이터」 표시와 <code>_PoC</code> 파일명이 붙습니다.<br>
-          내장 상병·행위 표는 <strong>예시·발췌</strong>입니다 — 조직 › 마스터 업로드에서 KOICD 상병마스터와 심평원 행위·수가 마스터(xlsx)를 올리면 상병 정비·심사결과 대조(자보·건보)·검색이 그 표를 기준으로 동작합니다 (공개 참조표, 이 브라우저에만 보관). AI 어시스트는 올린 표를 쓰지 않고 내장 예시 목록만 씁니다. 건보 조정사유 분류와 이의신청 기한(통보일 + 90일)은 <strong>설명용 예시</strong>이며 실제 심평원 코드·서식이 아닙니다 — 「확인 필요」 표시를 따르세요. 환자 영역의 지불보증·발급 대장·비급여 동의 추적기는 가명 환자번호만 저장합니다.<br>
-          파일 변환·검증·양식 처리는 브라우저 안에서만 이루어지며, 업로드한 엑셀·주민등록번호는 외부로 전송되지 않습니다. 워크스페이스는 사용자별 <strong>PIN</strong>으로 잠기고, 이름·번호를 담는 저장 항목은 PIN으로 보호되는 워크스페이스 키로 <strong>AES-GCM 암호화</strong>되어 이 브라우저에만 보관됩니다. 잠금을 해제하면 세션 키가 <strong>추출 불가 CryptoKey</strong>로 브라우저(IndexedDB)에 저장되어 새로 고침·탭 재열기 후에도 세션 길이(기본 8시간)와 무활동 시간(기본 10분) 안에서는 PIN 없이 이어집니다 — 그 시간 안에 잠기지 않은 브라우저 앞에 앉은 사람은 누구든 앱을 쓸 수 있으니 자리를 비울 때는 잠그세요. 누가 무엇을 처리했는지는 가명(****1234) 기준의 활동 기록에 남습니다.<br>
+          내장 상병·행위 표는 <strong>예시·발췌</strong>입니다 — 조직 › 마스터 업로드에서 KOICD 상병마스터와 심평원 행위·수가 마스터(xlsx)를 올리면 상병 정비·심사결과 대조(자보·건보)·검색이 그 표를 기준으로 동작합니다 (공개 참조표, 이 브라우저에만 보관). AI 어시스트는 올린 표를 쓰지 않고 내장 예시 목록만 씁니다. 건보 조정사유 분류는 <strong>설명용 예시</strong>이며 실제 심평원 코드가 아닙니다 — 「확인 필요」 표시를 따르세요. 환자 영역의 지불보증·발급 대장·비급여 동의 추적기는 가명 환자번호만 저장합니다.<br>
+          파일 변환·검증·양식 처리는 브라우저 안에서만 이루어지며, 업로드한 엑셀·주민등록번호는 외부로 전송되지 않습니다. 워크스페이스는 사용자별 <strong>PIN</strong>으로 잠기고, 이름·번호를 담는 저장 항목은 PIN으로 보호되는 워크스페이스 키로 <strong>AES-GCM 암호화</strong>되어 이 브라우저에 보관되고, 같은 암호문이 병원 서버와 동기화됩니다. 잠금을 해제하면 세션 키가 <strong>추출 불가 CryptoKey</strong>로 브라우저(IndexedDB)에 저장되어 새로 고침·탭 재열기 후에도 세션 길이(기본 8시간)와 무활동 시간(기본 10분) 안에서는 PIN 없이 이어집니다 — 그 시간 안에 잠기지 않은 브라우저 앞에 앉은 사람은 누구든 앱을 쓸 수 있으니 자리를 비울 때는 잠그세요. 누가 무엇을 처리했는지는 가명(****1234) 기준의 활동 기록에 남습니다.<br>
           예외 — <strong>실시간 접수 현황판</strong>은 공유 PocketBase(clinic-admin.pb.gurum.se)에 기록되는 공개 데모 보드이며, 카드 내용은 워크스페이스 키로 종단간 암호화됩니다.
           자세한 내용은 <a class="small-link" href="#" id="info-privacy-link">데이터 처리 현황 (PoC)</a>. 처음이라면 메뉴의 <strong>▶ 시연</strong> — 샘플 데이터로 채우고 7단계 화면 안내를 따라가 보세요.
         </p>
         <h5 style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:10px" data-i18n="shell.infoOrgH">기관 정보</h5>
-        <p class="sec-note" style="margin-bottom:8px" data-i18n="shell.infoOrgNote">모든 보고·제출 파일의 머리글에 들어가는 기관 정보입니다 (이 브라우저에만 저장 · 개인정보 아님) — 수정은 조직 › 기관 프로필에서.</p>
+        <p class="sec-note" style="margin-bottom:8px" data-i18n="shell.infoOrgNote">모든 보고·제출 파일의 머리글에 들어가는 기관 정보입니다 (개인정보 아님 · 서버와 동기화).</p>
         <div id="info-org" style="margin-bottom:18px"></div>
         <h5 style="font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:10px" data-i18n="shell.infoVersionH">버전</h5>
         <p id="info-version" style="font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--ink-2);margin-bottom:18px">—</p>
@@ -2243,7 +2269,7 @@
               <rect class="body" x="20" y="20" width="160" height="80" rx="6"/>
               <rect class="screen" x="26" y="26" width="148" height="68" rx="3"/>
               <text x="100" y="50" text-anchor="middle" font-family="Fraunces, serif" font-size="11" font-style="italic" fill="#14110d">한방병원 행정</text>
-              <text x="100" y="64" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="5.5" fill="#6b6457">CLINIC ADMIN · 2026</text>
+              <text x="100" y="64" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="5.5" fill="#6b6457">CLINIC ADMIN</text>
               <path class="ui" d="M40 75 L160 75"/>
               <path class="ui" d="M40 82 L130 82"/>
               <circle cx="172" cy="32" r="8" class="ring"/>

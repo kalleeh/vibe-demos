@@ -28,21 +28,16 @@ export function init(ctx) {
   Masters.init(DATA);
   const feeByCode = (code) => Masters.fee().rows.find(i => i.code === code);
   const procName = (code, name) => { const d = feeByCode(code); return d ? (pick(d, "name") || name) : name; };
-  const ASK_REASONS = new Set(["dx_proc_mismatch", "freq_exceeded", "days_exceeded"]);
   const lineReason = lineReasonOf(nhisReasonLabel);
   const groupByReason = (lines) => groupCuts(lines, lineReason);
 
   let lastRecon = null, lastPair = null, lastStatus = null, lastClaimsId = null, focusStmt = null;
   const status = (kind, fn) => { lastStatus = { kind, fn }; setStatus($("#nhis-recon-status"), kind, fn()); };
-  const askPrefill = (l) => {
-    const batch = lastPair?.claims || currentClaimsBatch("nhis");
-    return t("nhis.askPrefill", { stmt: l.stmt, who: Patients.alias(l.pid), dx: stmtCodes(batch, l.stmt).join(", ") || "—", code: l.code, name: procName(l.code, l.name) || l.code, reason: lineReason(l) || "—" });
-  };
   const renderRecon = () => {
     if (!lastPair) return null;
     lastRecon = renderReconciliation($("#tab-nhis"), { // ③ + ④ are sibling flow steps → the panel is the host
       claims: lastPair.claims, review: lastPair.review, payer: "nhis", insurerSelect: false, procName, reasonLabel: nhisReasonLabel,
-      askReasons: ASK_REASONS, askPrefill, focusStmt
+      focusStmt
     });
     renderNext();
     return lastRecon;

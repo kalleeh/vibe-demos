@@ -13,7 +13,7 @@
    Re-auth: Session.requireRaw() (login issue · PIN reset) calls the "PIN 재확인" dialog registered here via
    Session.setReauthPrompt — the current user's PIN checked offline against the cached wrapped key, same backoff.
    i18n: every string goes through t(); the lock screen works while locked because core/i18n.js is a leaf. */
-import { $, $$, esc, Toast, Dialog, relTime, roleLabel } from "../core/ui.js";
+import { $, $$, esc, localISO, Toast, Dialog, relTime, roleLabel } from "../core/ui.js";
 import { t, tOr, getLang, onLangChange } from "../core/i18n.js";
 import { Store, EventBus, ActivityLog } from "../core/store.js";
 import { Sync } from "../core/sync.js";
@@ -650,7 +650,7 @@ const PrivacyPanel = (() => {
       try {
         const rows = ActivityLog.exportRows();
         if (!rows.length) { msg(t("privacy.msgNoAudit"), "err"); return; }
-        downloadCSV(rows, t("privacy.auditFile", { date: new Date().toISOString().slice(0, 10) }));
+        downloadCSV(rows, t("privacy.auditFile", { date: localISO() }));
         ActivityLog.add({ tag: "system", action: t("privacy.logAuditExport", { n: rows.length }) });
         msg(t("privacy.msgAuditExported"), "ok");
       } catch (err) { msg(err.message, "err"); }

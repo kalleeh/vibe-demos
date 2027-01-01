@@ -410,7 +410,7 @@ const SEED = {
     { name: "정수아", job: "행정", login: "행정" },
     { name: "한지우", job: "원무", login: "원무" }
   ],
-  patients: [["P-2026-0142", ["자보", "교통사고"]], ["P-2026-0233", []], ["P-2026-0301", []], ["P-2026-0418", ["자보"]], ["P-2026-0509", []]],
+  patients: [["P-2026-0142", ["자보", "교통사고"]], ["P-2026-0233", ["건보"]], ["P-2026-0301", ["건보"]], ["P-2026-0418", ["자보"]], ["P-2026-0509", ["건보"]], ["P-2026-0611", ["자보"]], ["P-2026-0622", ["자보"]], ["P-2026-0633", ["자보"]]],
   insurer: "삼성" // an insurer `value` from data/jabo.json (label 삼성화재)
 };
 const monthsFromNow = (m) => { const d = new Date(); d.setMonth(d.getMonth() + m); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
@@ -461,6 +461,11 @@ $("#welcome-seed")?.addEventListener("click", () => {
   seedAll();
   closeWelcome(true);
 });
+/* Real use: once the institution is anything but the sample clinic, every panel's ① 샘플 · 시연 step and the other demo entry
+   points leave the screen (styles-ops.css body.real-clinic) and the remaining steps renumber. */
+const paintRealClinic = () => { const o = Org.get(); document.body.classList.toggle("real-clinic", !!o.name && o.ykiho !== SEED.org.ykiho && o.name !== SEED.org.name); };
+Org.onChange(paintRealClinic);
+EventBus.on("session:unlocked", paintRealClinic);
 /* 조직 › 직원 명부 ① [샘플로 시연] — the roster is a shared entity (seedEntities), so its standalone demo lives here, not in tab8. */
 $('[data-action="run-license"]')?.addEventListener("click", async () => {
   let ent = null;

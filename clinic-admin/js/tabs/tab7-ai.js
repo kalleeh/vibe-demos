@@ -67,7 +67,7 @@ export function init(ctx = {}) {
       ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
     }
     if (c.pid || c.stmt) { noteCtx = { pid: c.pid || noteCtx?.pid || "", stmt: c.stmt || "" }; renderCtx(); }
-    if (c.pid) Patients.ensure(c.pid, { tags: ["ai"] });
+    if (c.pid) Patients.ensure(c.pid, {});
   };
   EventBus.on("tab:activated", (p) => {
     const c = p?.id === "tab-ai" ? p.ctx : null;

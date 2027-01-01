@@ -14,7 +14,7 @@ export default {
   "org.logSaved": "기관 정보 저장", "org.savedToast": "기관 정보 저장 — {name}", "org.msgSaved": "저장했습니다",
   "org.unsetChip": "기관 정보 미입력", "org.chipTitle": "기관 프로필 — {kind} · 대표 {rep} (클릭하여 수정)", "org.chipTitleIncomplete": "기관 정보가 비어 있습니다 — 클릭하여 입력 (보고·제출 파일 머리글에 쓰입니다)",
   "org.col.name": "기관명", "org.col.ykiho": "요양기관기호", "org.col.biz": "사업자등록번호", "org.col.kind": "종별", "org.col.rep": "대표자",
-  "shell.infoOrgH": "기관 정보", "shell.infoOrgNote": "모든 보고·제출 파일의 머리글에 들어가는 기관 정보입니다 (이 브라우저에만 저장 · 개인정보 아님).",
+  "shell.infoOrgH": "기관 정보", "shell.infoOrgNote": "모든 보고·제출 파일의 머리글에 들어가는 기관 정보입니다 (개인정보 아님 · 서버와 동기화).",
 
   /* ── 가명 환자 (Patients) · 접수 보드 ── */
   "entities.patientAlias": "환자 {ref}",
@@ -41,5 +41,5 @@ export default {
   /* ── seed · lifecycle ── */
   "shell.logSeedEntities": "샘플 기관 데이터 — 직원 {n}명 · 로그인 {l}건 · 가명 환자 {p}명",
   "shell.seededLogins": "샘플 로그인(윤지훈·정수아·한지우) PIN은 {pin}입니다.",
-  "lifecycle.restoreMigrated": "v{v} 백업 — 기관·명부·단가표 항목을 새 구조로 이전"
+
 };

@@ -6,7 +6,7 @@ export default {
   "yearend.demoLabel": "5 patients · <strong>7 visits</strong> — data seeded with a wrong-length RRN, a negative amount and a duplicate row, to preview the pre-check flow.",
   "yearend.statusSample": "5 patients · 7 visits with a wrong-length RRN, a negative amount and a duplicate row ({e} errors). RRNs are masked automatically.",
   "retention.demoLabel": "<strong>9 fictional records (2014–2016)</strong> — past retention, expiring soon, misclassified, and rows computed from the creation date because no completion date was given.",
-  "today.insJabo": "Auto-insurance claims this month",
+  "today.insJabo": "Auto-insurance claims",
   "today.insCut": "Adjustment rate",
 
   /* ── shared: institution block (03/04) + export columns ── */
@@ -87,7 +87,7 @@ export default {
   "accred.autoLabel": "auto-judged",
   "accred.autoTitle": "Judged by the app from the staff register, the non-covered price list and the latest checks",
   "accred.autoLegend": "<span class=\"accred-auto ok\"><span class=\"glyph\">✓</span> auto-judged</span> items are judged by the app from the staff register, the non-covered price list and the latest check runs — they show a status and reason instead of a checkbox; the rest you tick yourself.",
-  "accred.auto.noAudit": "No retention check yet — run the record ledger in Reports & records › Retention audit",
+  "accred.auto.noAudit": "No retention check yet — run the record ledger in Reports & records › Retention check",
   "accred.auto.hr1.none": "No staff with a licence-report duty (KM doctors, nurses…) in the register",
   "accred.auto.hr1.unreported": "Report history unverified for {n}/{total} staff",
   "accred.auto.hr1.imminent": "{n} staff due within 90 days",

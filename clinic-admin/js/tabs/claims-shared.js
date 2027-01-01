@@ -61,6 +61,7 @@ const COL = {
   qty:      ["횟수", "청구횟수", "수량"],
   amt:      ["청구금액", "청구액", "금액"],
   payer:    ["보험유형", "보험구분", "구분"],
+  insurer:  ["보험사", "보험사명", "보험회사", "보험회사명"],
   generic:  ["코드"]
 };
 const REVIEW_COL = {
@@ -73,6 +74,20 @@ const hasCol = (rows, names) => rows.some(r => names.some(n => n in r));
 const num = (v) => { const n = Number(String(v ?? "").replace(/[^\d.-]/g, "")); return Number.isFinite(n) ? n : 0; };
 const isMainRank = (v) => /^(주|주상병|1|M|main)$/i.test(String(v).trim());
 const isCodeShape = (edi) => /^[A-Z]\d{2}[A-Z0-9]{0,4}$/.test(edi);
+
+/* ── insurer of a 자보 statement: the file's 보험사 column, else the patient's 지불보증 covering the visit (else the latest one) ── */
+const INSURER_RE = [["삼성", /삼성/], ["DB", /DB|디비|동부/i], ["현대", /현대/], ["KB", /KB|케이비/i], ["메리츠", /메리츠/], ["한화", /한화/], ["롯데", /롯데/], ["흥국", /흥국/], ["택시공제", /택시/], ["버스공제", /버스/], ["화물공제", /화물/], ["렌터카공제", /렌터카|렌트카/]];
+export const insurerOfText = (v) => INSURER_RE.find(([, re]) => re.test(String(v || "")))?.[0] || "";
+export function insurerOfLine(l) {
+  if (l.insurer) return l.insurer;
+  const g = (Store.get("guarantee.list", []) || []).filter(x => x?.pid === l.pid && x.insurer);
+  return (g.find(x => x.from && x.from <= l.date && (!x.to || x.to >= l.date)) || g.sort((a, b) => (b.from || "").localeCompare(a.from || ""))[0])?.insurer || "";
+}
+export function cutsByInsurer(lines, fallback = "") {
+  const m = new Map();
+  for (const l of lines) { const k = insurerOfLine(l) || fallback; if (!k) continue; const g = m.get(k) || { insurer: k, claimed: 0, cut: 0 }; g.claimed += l.claimed; g.cut += Math.max(0, l.delta); m.set(k, g); }
+  return [...m.values()];
+}
 
 /* ── payer ── */
 // "건강보험" · "건보" · "NHIS" → nhis · "자동차보험" · "자보" · "auto" → auto · anything else → null (unknown).
@@ -104,8 +119,9 @@ export function parseClaims(rawRows) {
     const stmt = hasStmt ? pickCol(row, COL.stmt) : (pid || date ? `${pid}·${date}` : "");
     if (!stmt && !pid) continue;
     const key = stmt || `${pid}|${date}`;
-    if (!stmts.has(key)) stmts.set(key, { stmt, pid, date, kcdCodes: [], items: [] });
+    if (!stmts.has(key)) stmts.set(key, { stmt, pid, date, insurer: "", kcdCodes: [], items: [] });
     const s = stmts.get(key);
+    if (!s.insurer) s.insurer = insurerOfText(pickCol(row, COL.insurer));
     if (!s.pid && pid) s.pid = pid;
     if (!s.date && date) s.date = date;
 
@@ -158,8 +174,7 @@ export function createClaimsBatch({ rows, source, sample = null, payer, defaultP
   if (!parsed.rows.length) return null;
   const meta = { ...parsed.meta, payer: payer ?? parsed.meta.payer ?? defaultPayer ?? null, sample, createdOn: todayISO() };
   const id = Batches.create({ kind: "claims", source, rows: parsed.rows, meta });
-  const tag = meta.month ? `claims:${meta.month}` : "claims";
-  for (const s of parsed.rows) if (s.pid) { Patients.ensure(s.pid, { tags: [tag, ...(meta.payer ? [meta.payer === "nhis" ? "건보" : "자보"] : [])] }); Patients.touch(s.pid, s.date); }
+  for (const s of parsed.rows) if (s.pid) { Patients.ensure(s.pid, { tags: meta.payer ? [meta.payer === "nhis" ? "건보" : "자보"] : [] }); Patients.touch(s.pid, s.date); }
   if (select) Store.set(CURRENT_KEY, id);
   if (meta.payer) Store.set(payerKey(meta.payer), id);
   EventBus.emitLocal(EV, { id, kind: "claims", payer: meta.payer });
@@ -231,7 +246,7 @@ export const kcdRowsOf = (batch) => (batch?.rows || []).flatMap(s => (s.kcdCodes
 })));
 // 대조: one line per 행위.
 export const itemLinesOf = (batch) => (batch?.rows || []).flatMap(s => s.items.map(it => ({
-  stmt: s.stmt, pid: s.pid, date: s.date, code: it.code, name: it.name, qty: it.qty, claimed: it.claimed
+  stmt: s.stmt, pid: s.pid, date: s.date, insurer: s.insurer || "", code: it.code, name: it.name, qty: it.qty, claimed: it.claimed
 })));
 // Diagnosis codes of one 명세서 (dotted), for AI prefills and the 대조 → 상병 정비 hand-off.
 export const stmtCodes = (batch, stmt) => (batch?.rows || []).find(s => s.stmt === stmt)?.kcdCodes.map(k => k.code) || [];
@@ -394,7 +409,7 @@ export function renderReconciliation(host, { claims, review, payer = "auto", ins
         ActivityLog.push(tag, t("jabo.logAsk", { code: l.code }), { pid: l.pid });
         activateTab("tab-ai", { prefill: askPrefill(l), pid: l.pid, stmt: l.stmt });
       }
-      else if (act === "appeal") activateTab("tab-appeal", { create: appealFactsOf(l, claims, { payer, insurer: insurer() || "", procName, reasonLabel }) });
+      else if (act === "appeal") activateTab("tab-appeal", { create: appealFactsOf(l, claims, { payer, insurer: payer === "auto" ? insurerOfLine(l) || insurer() || "" : "", procName, reasonLabel }) });
       else if (act === "appeal-open") activateTab("tab-appeal", { appealId: btn.dataset.appeal });
     }));
     if (focusStmt) setTimeout(() => result.querySelector("tr.focus")?.scrollIntoView({ block: "center", behavior: "smooth" }), 60);

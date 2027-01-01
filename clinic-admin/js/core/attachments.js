@@ -15,8 +15,9 @@ import { Sync } from "./sync.js";
 const Attachments = (() => {
   const DB = "vibe-clinic-admin";
   const STORE = "attachments";
-  let dbp = null;
+  let dbp = null, gone = false;
   function open() {
+    if (gone) return new Promise(() => {}); // 전체 파기 is under way and the page is about to reload: a late read must not re-create the store
     if (dbp) return dbp;
     dbp = new Promise((res, rej) => {
       const r = indexedDB.open(DB, 1);
@@ -26,7 +27,7 @@ const Attachments = (() => {
           db.createObjectStore(STORE, { keyPath: "id" });
         }
       };
-      r.onsuccess = () => res(r.result);
+      r.onsuccess = () => { r.result.onversionchange = () => { r.result.close(); dbp = null; }; res(r.result); }; // a wipe in another tab must not wait for this one
       r.onerror   = () => rej(r.error);
     });
     return dbp;
@@ -79,6 +80,7 @@ const Attachments = (() => {
   async function del(id) { await delRaw(id); Sync.fileDel(id); return true; }
   async function count() { const s = await tx("readonly"); return req(s.count()); }
   async function clearAll() { const ids = (await getAllRaw()).map(r => r.id); const s = await tx("readwrite"); await req(s.clear()); for (const id of ids) Sync.fileDel(id); }
+  const shut = () => { gone = true; };
   async function close() {
     if (!dbp) return;
     const db = await dbp;
@@ -114,6 +116,6 @@ const Attachments = (() => {
   }
   // The server mirror (core/sync.js) reads and writes the sealed records directly — never through put()/del(), which enqueue.
   Sync.bindFiles({ getRaw, putRaw, del: delRaw, allRaw: getAllRaw });
-  return { put, getByOwner, del, count, close, clearAll, migratePlaintext, exportRaw, importRaw, stats, deleteByOwners };
+  return { put, getByOwner, del, count, close, shut, clearAll, migratePlaintext, exportRaw, importRaw, stats, deleteByOwners };
 })();
 export { Attachments };

@@ -91,7 +91,7 @@ const cardLabel = (rec) => rec.pid ? Patients.alias(rec.pid) : (rec.name || t("b
 function loadLocal() { const v = Store.get(LS_LOCAL); return Array.isArray(v) ? v : null; }
 function saveLocal(list) { Store.set(LS_LOCAL, list); }
 // Seed cards — the shared fictional clinic's pseudonymous patients (same pids as every other tab's sample).
-const SEED_PIDS = { "P-2026-0142": ["자보", "교통사고"], "P-2026-0233": [], "P-2026-0301": [] };
+const SEED_PIDS = { "P-2026-0142": ["자보", "교통사고"], "P-2026-0233": ["건보"], "P-2026-0301": ["건보"] };
 function seedCards() {
   return [
     { id: "seed-1", pid: "P-2026-0142", status: "대기",   summary: "교통사고 후 경추 통증 · 자보", player_id: "" },
@@ -111,7 +111,7 @@ function renderPicker() {
   if (!sel) return;
   const cur = sel.value;
   const list = Session.isUnlocked() ? Patients.list() : [];
-  sel.innerHTML = list.map(p => `<option value="${esc(p.pid)}">${esc(p.alias)}${p.tags.length ? ` · ${esc(p.tags.join(", "))}` : ""}</option>`).join("")
+  sel.innerHTML = list.map(p => `<option value="${esc(p.pid)}">${esc(p.alias)}${(tg => tg.length ? ` · ${esc(tg.join(", "))}` : "")(p.tags.filter(x => !/^(claims|jabo$|ai$)/.test(x)))}</option>`).join("")
     + `<option value="${NEW_PID}">${esc(t("board.newPatient"))}</option>`;
   if (cur && Array.from(sel.options).some(o => o.value === cur)) sel.value = cur; else sel.selectedIndex = 0;
 }
@@ -202,6 +202,7 @@ function makeCardEl(rec, flash) {
    지불보증 only for a pid tagged 자보 in the register; the AI note is prefilled with the card summary (no name — the
    summary is sample text, the pid becomes the drawer's alias chip). One menu open at a time; click-away closes. */
 const MENU_ITEMS = [
+  { key: "beds", tab: "tab-beds" },
   { key: "guarantee", tab: "tab-guarantee", when: (p) => (p?.tags || []).includes("자보") },
   { key: "docs", tab: "tab-docs" },
   { key: "consent", tab: "tab-consent" },

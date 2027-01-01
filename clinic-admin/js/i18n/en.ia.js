@@ -20,20 +20,19 @@ export default {
   "search.shownMax": "first {n} shown (the XLSX has all)",
 
   /* ── Home (task-first) ── */
-  "home.todoH": "To do now", "home.numbersH": "This month in numbers", "home.recentH": "Recent work", "home.deadlinesH": "Upcoming deadlines · all", "home.activityH": "Activity",
+  "home.todoH": "To do now", "home.numbersH": "Monthly figures", "home.recentH": "Recent work", "home.deadlinesH": "Upcoming deadlines · all", "home.activityH": "Activity",
   "home.todo.empty": "Nothing to do right now — no deadline within 30 days and no open claim step.",
-  "home.todo.count": "{n}", "home.todo.open": "Open", "home.todo.step": "Claims", "home.todo.resume": "Resume", "home.todo.resumeBtn": "Resume",
+  "home.todo.count": "{n}", "home.todo.open": "Open","home.todo.resume": "Resume", "home.todo.resumeBtn": "Resume",
   "home.todo.manualCase": "Manual auto-insurance case in progress — {who}",
 
   /* ── Patients › intake board panel ── */
   "board.num": "Patients · Intake board",
   "board.h3": "Today’s <em>waiting · in treatment · done</em>, on one board",
   "board.badgeLive": "Live on the hospital server · end-to-end encrypted", "board.badge": "Pseudonymous patients only · no real names",
-  "board.blurb": "The front-desk whiteboard, moved here — pick a pseudonymous patient, add a one-line note, and the card appears <em>instantly on every device and tab</em>. Card contents are <em>end-to-end encrypted</em> with this workspace key; the server only ever sees ciphertext. A card’s <em>⋯</em> menu opens that patient’s <em>auto-insurance guarantee</em>, <em>document issuance log</em> and <em>non-covered consent</em> directly — the three trackers are the other panels of this area.",
+  "board.blurb": "The front-desk whiteboard, moved here — pick a pseudonymous patient, add a one-line note, and the card appears <em>instantly on every device and tab</em>. Card contents are <em>end-to-end encrypted</em> with this workspace key; the server only ever sees ciphertext. A card’s <em>⋯</em> menu opens that patient’s <em>auto-insurance guarantee</em>, <em>document issuance log</em> and <em>non-covered consent</em> directly, and can admit the patient to a bed.",
 
   /* ── Claims › claim batch landing (payer-aware head copy — claims.p3.* — and the payer cards live in en.claims2.js) ── */
   "claims.num": "Claims · Claim batch",
-
   "claims.dropClaims": "Claim statement export",
   "claims.dropReview": "HIRA review-result file", "claims.dropReviewHint": "Statement no. · procedure code · approved amount · adjustment reason — linked to the current batch",
   "claims.caveat": "※ Uploading the same file in <strong>Diagnosis codes</strong> or <strong>Auto-insurance reconciliation</strong> creates the same batch. Batches are encrypted in the browser and kept 90 days · up to 20 (Organisation › Data processing).",
@@ -55,9 +54,8 @@ export default {
   /* ── Organisation › institution profile panel ── */
   "org.num": "Organisation · Institution profile",
   "org.h3": "Which <em>institution</em> is this admin office?",
-  "org.badgeLaw": "Medical Service Act §45-2 · Income Tax Act §165 file headers", "org.badge": "Stored in this browser only · not personal data",
+  "org.badgeLaw": "Medical Service Act §45-2 · Income Tax Act §165 file headers", "org.badge": "Not personal data · synced",
   "org.blurb": "Name, institution code, business registration number, type and representative go straight into the headers of the <em>non-covered report</em>, the <em>year-end tax data</em> and the <em>auto-insurance settlement sheet</em>; the type (hospital · clinic) sets the non-covered reporting cadence and the deadline calendar. Enter it once and every screen reads the same profile.",
-
   "org.caveat": "※ Institution data is public business-registration information, <strong>not personal data</strong>, so it is stored in plain text (plain tier) — see the “Institution profile” row in Organisation › Data processing. In a demo, “Tour with sample data” fills in 한솔한방병원.",
 
   /* ── Organisation › data processing panel ── */
@@ -76,7 +74,7 @@ export default {
   "p3.guarantee.num": "Patients · Auto-insurance guarantees (자보 지불보증)",
   "p3.guarantee.h3": "Insurer <em>payment guarantees</em> and the phone/fax log in one place",
   "p3.docs.num": "Patients · Document issuance log (발급 대장)",
-  "p3.docs.h3": "Certificates as a <em>statutory issuance log</em>",
+  "p3.docs.h3": "Certificate <em>issuance log</em>, with numbers and copies",
   "p3.consent.num": "Patients · Non-covered consent (비급여 설명·동의)",
   "p3.consent.h3": "Records of <em>prior explanation and consent</em> for non-covered items",
   "p3.nhis.num": "Claims · NHIS reconciliation (건보 심사결과 대조)",
@@ -90,8 +88,8 @@ export default {
   "tour.todo.title": "Home · To do now", "tour.todo.body": "Start here every morning. Deadlines within 30 days, open claim steps, guarantees about to expire and overdue appeals, one line each — every line has one button that takes you there. “This month in numbers” below can be copied as a director’s summary.",
   "tour.claims.title": "Claims · Claim batch", "tour.claims.body": "One EMR statement export becomes a batch and is sorted into auto-insurance or NHIS by its payer column. Each batch’s three steps — diagnosis codes → reconciliation → appeals — show how far they have come, side by side, with one button per step.",
   "tour.recon.title": "Claims · Auto-insurance reconciliation", "tour.recon.body": "Claim statements and the HIRA (심평원) review results are matched line by line on statement no. + procedure code. Adjusted lines are grouped by reason and by month, and each can be handed on with “Prepare appeal”. NHIS works the same way in the neighbouring panel.",
-  "tour.appeal.title": "Claims · Appeals", "tour.appeal.body": "Drafts handed over from adjusted lines form the register — enter the notice date and the deadline (+90 days, to be confirmed) attaches as a D-day; move the status preparing → submitted → result and print the draft letter. Overdue appeals also surface in Home’s to-do list.",
-  "tour.patients.title": "Patients · the three trackers", "tour.patients.body": "Auto-insurance guarantees (insurer calls · expiry D-day), the document issuance log (statutory ledger · issuer check) and non-covered consent (priced from the price table) — all store only the pseudonymous patient number (****0142). The intake board’s card ⋯ menu opens them directly.",
+  "tour.appeal.title": "Claims · Appeals", "tour.appeal.body": "Drafts handed over from adjusted lines form the register — enter the notice date and the deadline (+90 days) attaches as a D-day; move the status preparing → submitted → result and print the draft letter. Overdue appeals also surface in Home’s to-do list.",
+  "tour.patients.title": "Patients · the four registers", "tour.patients.body": "Beds & stays (discharges · leave), auto-insurance guarantees (insurer calls · expiry D-day), the document issuance log (serial numbers · issuer check) and non-covered consent (priced from the price table) — all store only the pseudonymous patient number (****0142). The intake board’s card ⋯ menu opens them directly.",
   "tour.org.title": "Organisation · staff roster and the rest", "tour.org.body": "The roster computes licence renewal deadlines (3 years) and issues logins (PIN). The institution profile heads every report file, the accreditation self-check is auto-judged from the other screens, data processing shows per-item encryption · retention · erasure · backup, and master upload takes the KOICD / HIRA tables. That is the tour — use the left menu from here.",
 
   /* ── canonical panel flow ── */
@@ -111,7 +109,7 @@ export default {
   "claims.noExport": "The batch itself is not exported — results live on each step's screen", "claims.statusDemo": "Both payers' batches and review results are linked.",
   "guarantee.demoLabel": "<strong>Guarantees for two auto-insurance patients</strong> — an extension request expiring in five days (Samsung Fire) and an already expired one (DB Insurance), with five phone/fax log lines.",
   "docs.demoLabel": "<strong>Four issued documents</strong> — a January receipt re-issue (year-end hint), a certificate for an auto-insurance claim, an opinion letter picked up by a proxy (power of attorney · ID checked), a visit confirmation for an employer.",
-  "consent.demoLabel": "<strong>Three consent records</strong> — 14 days of herbal decoction, pharmacopuncture outside the guarantee scope, and Chuna sessions over the limit turned non-covered (signature pending). Prices come from the non-covered price table.",
+  "consent.demoLabel": "<strong>Three consent records</strong> — 14 days of herbal decoction, non-covered pharmacopuncture for an NHIS patient, and non-covered exercise therapy (signature pending). Prices come from the non-covered price table.",
   "license.demoLabel": "<strong>Hansol KM Hospital's 7 staff</strong> — 2 KM doctors · nurse · physiotherapist · nursing assistant · admin · front desk. One row without a report date (unverified), one near its deadline, and 3 logins (PIN 000000).",
   "license.statusDemo": "{n} staff · {l} logins added — existing rows untouched.", "license.icsK": "Report · CME deadlines",
   "accred.demoLabel": "Ticks the <strong>nine basics</strong> a running KM hospital has (patient ID, emergency cart, rights posted, infection control, waste, oxygen, orientation…) — the auto-judged items judge themselves from the roster, the price table and the last checks.",

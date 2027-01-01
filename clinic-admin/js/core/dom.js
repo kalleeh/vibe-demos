@@ -9,7 +9,11 @@ const $$ = (sel, ctx = document) => Array.from(ctx.querySelectorAll(sel));
 const fmtKRW = (n) => new Intl.NumberFormat("ko-KR").format(Math.round(n || 0));
 // Money with its unit: "12,000원" in Korean, "₩12,000" in English. Numbers themselves never change.
 const won = (n) => isEn() ? `₩${fmtKRW(n)}` : `${fmtKRW(n)}원`;
-const todayISO = () => new Date().toISOString().slice(0, 10);
+// Local calendar date and time, never UTC: in Korea (UTC+9) a UTC date is still yesterday until 09:00.
+const p2 = (n) => String(n).padStart(2, "0");
+const localISO = (v = Date.now()) => { const d = new Date(v); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; };
+const localStamp = (v = Date.now()) => { const d = new Date(v); return `${localISO(d)} ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+const todayISO = () => localISO();
 // Escape untrusted strings before they go through innerHTML (model output, file cells).
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -106,4 +110,4 @@ function redactStaff({ role, name } = {}) {
   const initial = n ? n[0] + "○".repeat(Math.min(Math.max(n.length - 1, 1), 3)) : "—";
   return [roleLabel(role), initial].filter(Boolean).join(" ");
 }
-export { $, $$, fmtKRW, won, todayISO, esc, setStatus, emptyHTML, flowStatus, CHO, extractCho, fuzzyMatch, relTime, daysUntil, debounce, roleLabel, redactSubject, redactStaff };
+export { $, $$, fmtKRW, won, todayISO, localISO, localStamp, esc, setStatus, emptyHTML, flowStatus, CHO, extractCho, fuzzyMatch, relTime, daysUntil, debounce, roleLabel, redactSubject, redactStaff };

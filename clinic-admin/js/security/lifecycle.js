@@ -15,6 +15,7 @@ import { downloadText, POC_MARK } from "../core/files.js";
 import { Masters } from "../core/masters.js";
 import { Staff } from "../core/entities.js";
 import { t, tOr } from "../core/i18n.js";
+import { localISO } from "../core/dom.js";
 
 const DAY = 86400000;
 // Registry rows keep their Korean text as the source of truth; loc() swaps the five user-facing fields for the
@@ -31,10 +32,10 @@ const prefix = (p) => (k) => k.startsWith(p);
 const exact = (x) => (k) => k === x;
 
 const REGISTRY = [
-  { id: "jabo.draft", match: prefix("jabo.draft."), label: "자보 케이스 초안", detail: "환자명·환자번호·접수번호·사고/진료일·행위 목록",
+  { id: "jabo.draft", match: prefix("jabo.draft."), label: "자보 케이스 초안", detail: "환자번호(가명)·접수번호·사고/진료일·행위 목록",
     purpose: "자보 청구·지급 정산표 작성 보조", basis: "자동차손해배상 보장법 §12의2 청구 자료 준비 · 개인정보보호법 §15①4 (계약 이행)",
     encrypted: true, retention: "새 케이스 시작 시 삭제", days: null },
-  { id: "jabo.history", match: exact("jabo.history"), label: "자보 정산 기록", detail: "정산 요약 (환자명·번호 포함)",
+  { id: "jabo.history", match: exact("jabo.history"), label: "자보 정산 기록", detail: "정산 요약 (가명 환자번호 포함)",
     purpose: "보험사별 삭감 추세 집계 (대시보드)", basis: "동일 — 통계 목적, 최소 보존", encrypted: true, retention: "90일", days: 90,
     purge: (v, cutoff) => (Array.isArray(v) ? v.filter(h => (h.at || 0) >= cutoff) : v) },
   { id: "ai.draft", match: exact("ai.draft"), label: "AI 어시스트 진료 메모", detail: "자유 텍스트 (진료 메모)",
@@ -59,7 +60,7 @@ const REGISTRY = [
     purpose: "자보 탭 기본값", basis: "—", encrypted: false, retention: "설정", days: null },
   { id: "attachments", store: "IndexedDB", label: "면허증 사진", detail: "카메라 촬영 이미지 (data URL)",
     purpose: "면허신고일 OCR 확인", basis: "동일", encrypted: true, retention: "직원 삭제 시까지 · 고아 첨부는 잠금 해제 시 파기", days: null },
-  { id: "intake-cards", match: exact("intake-cards"), label: "접수 보드 로컬 카드", detail: "고정 가상 환자명·메모·상태",
+  { id: "intake-cards", match: exact("intake-cards"), label: "접수 보드 로컬 카드", detail: "가명 환자번호·메모·상태",
     purpose: "실시간 접수 현황 데모 (오프라인 사본)", basis: "데모 데이터 — 실명 입력 불가", encrypted: true, retention: "삭제 시까지", days: null },
   { id: "player-id", match: exact("player-id"), label: "접수 보드 기기 식별자", detail: "무작위 UUID — 「내가 추가」 표시용 (개인정보 아님)",
     purpose: "공유 보드에서 이 기기가 올린 카드 표시", basis: "—", encrypted: false, retention: "전체 파기 시까지", days: null },
@@ -220,6 +221,7 @@ async function destroyAll({ server = false } = {}) {
   let wiped = null;
   Sync.discardPending(); // the audit entry above must not race the tombstones back onto the server
   if (server && Session.isOwner()) { try { wiped = await Sync.wipeServer(); } catch (e) { console.warn("server wipe", e); } }
+  Attachments.shut();
   await Store.wipeAll({ keepWorkspace: false });
   try { await Masters.destroy(); } catch (e) { console.warn("masters wipe", e); }
   await Session.destroy(); // drops the IndexedDB session store (incl. the sealed server token) too
@@ -263,7 +265,7 @@ async function exportBackup() {
     attachments: await Attachments.exportRaw()
   };
   const json = JSON.stringify(bk);
-  downloadText(json, `clinic-admin_backup_${new Date().toISOString().slice(0, 10)}.json`);
+  downloadText(json, `clinic-admin_backup_${localISO()}.json`);
   ActivityLog.add({ tag: "system", action: t("lifecycle.backupAction", { n: Object.keys(sensitive).length + Object.keys(plain).length, a: bk.attachments.length }) });
   return bk;
 }

@@ -1,5 +1,5 @@
 /* clinic-admin — Tab 05 · 의무기록 보존기간 점검 */
-import { $, esc, todayISO, relTime, setStatus, bindDrop, Toast, emptyHTML, flowStatus } from "../core/ui.js";
+import { $, esc, todayISO, localISO, relTime, setStatus, bindDrop, Toast, emptyHTML, flowStatus } from "../core/ui.js";
 import { t, pick, onLangChange } from "../core/i18n.js";
 import { Store, EventBus, ActivityLog } from "../core/store.js";
 import { readSpreadsheet, downloadXLSX, headerRow, pocMark } from "../core/files.js";
@@ -112,7 +112,7 @@ export function init(ctx) {
       else { kind = "ok"; stats.ok++; }
       if (fallback) notes.push(["retention.noteRecalc"]);
 
-      out.push({ id, pid, type: cat.key, cat, basisDate, basis, years: cat.years, expiry: expiry.toISOString().slice(0, 10), remaining: remainingDays, kind, notes, fallback });
+      out.push({ id, pid, type: cat.key, cat, basisDate, basis, years: cat.years, expiry: localISO(expiry), remaining: remainingDays, kind, notes, fallback });
     }
     return { rows: out, stats };
   };

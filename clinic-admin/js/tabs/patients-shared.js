@@ -99,6 +99,29 @@ export function collection(key) {
   };
 }
 
+/* ── recordStore(prefix): one encrypted Store key PER RECORD ("<prefix><id>"), same facade as collection().
+   Sync is last-write-wins per key, so two people editing different records at the same time both keep their work
+   (a whole-list key would drop one of the two). Used by 입원·병상 (stays.) and 입금 관리 (payments.). ── */
+export function recordStore(prefix) {
+  const api = {
+    prefix,
+    list() { return Store.keys().filter(k => k.startsWith(prefix)).map(k => Store.get(k)).filter(r => r && r.id).map(r => JSON.parse(JSON.stringify(r))); },
+    get(id) { const r = Store.get(prefix + id); return r ? JSON.parse(JSON.stringify(r)) : null; },
+    upsert(rec) {
+      assertUnlocked();
+      const id = rec.id || rid("r"), cur = Store.get(prefix + id), now = Date.now();
+      const next = { ...(cur || {}), ...rec, id, createdAt: cur?.createdAt || rec.createdAt || now, updatedAt: now };
+      Store.set(prefix + id, next);
+      return next;
+    },
+    remove(id) { assertUnlocked(); const r = api.get(id); if (r) Store.remove(prefix + id); return r; },
+    onChange(fn) { EventBus.on("*", (ev) => { if (typeof ev === "string" && ev.startsWith("store:" + prefix)) fn(); }); EventBus.on("session:unlocked", () => fn()); }
+  };
+  return api;
+}
+export const Stays = recordStore("stays.");
+export const daysBetween = (a, b) => Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 86400000);
+
 /* ── 자보 지불보증 derived state (shared by tab-guarantee.js and 홈) ──
    Status values stay Korean (stored): 요청중 · 보증 · 연장요청 · 만료 · 거절.
    "expired" — status 만료, or an active guarantee whose end date has passed; "expiring" — active and ending within 7 days. */
@@ -141,7 +164,7 @@ export function guaranteeDeadlines() {
 /* ── per-patient counts (홈 · the strip) ── */
 const countFor = (key, pid) => (Store.get(key, []) || []).filter(r => r && r.pid === pid).length;
 export function patientCounts(pid) {
-  return { guarantees: countFor(KEYS.guarantee, pid), docs: countFor(KEYS.docs, pid), consents: countFor(KEYS.consent, pid) };
+  return { guarantees: countFor(KEYS.guarantee, pid), docs: countFor(KEYS.docs, pid), consents: countFor(KEYS.consent, pid), stays: Stays.list().filter(s => s.pid === pid).length };
 }
 /* Patient strip — alias · tags · counts, each count a link into that tracker filtered on the pid. `self` hides the
    link of the panel the strip sits in. */
@@ -156,9 +179,10 @@ export function renderPatientStrip(host, pid, { self = "" } = {}) {
   host.hidden = false;
   host.innerHTML = `
     <span class="p3-strip-alias">${esc(Patients.alias(pid))}</span>
-    ${(p?.tags || []).map(tg => `<span class="pill info">${esc(tg)}</span>`).join("")}
+    ${shownTags(p?.tags).map(tg => `<span class="pill info">${esc(tg)}</span>`).join("")}
     ${p?.firstSeen ? `<span class="p3-strip-dates">${esc(t("patients.strip.seen", { first: p.firstSeen, last: p.lastSeen || p.firstSeen }))}</span>` : `<span class="p3-strip-dates">${esc(t("patients.strip.unregistered"))}</span>`}
     <span class="spacer"></span>
+    ${link("tab-beds", "patients.strip.stays", c.stays)}
     ${link("tab-guarantee", "patients.strip.guarantees", c.guarantees)}
     ${link("tab-docs", "patients.strip.docs", c.docs)}
     ${link("tab-consent", "patients.strip.consents", c.consents)}`;
@@ -166,13 +190,15 @@ export function renderPatientStrip(host, pid, { self = "" } = {}) {
 }
 
 /* ── pickers ── */
+// Older data carries internal tags (claims:2026-08 · jabo · ai) — never shown.
+export const shownTags = (tags) => (tags || []).filter(x => !/^(claims|jabo$|ai$)/.test(x));
 // <option>s over the pseudonymous register: "환자 ****0142 · 자보, 교통사고". `extra` pids (a ctx pid not yet registered) are appended.
 export function pidOptions(selected, { placeholder = true, extra = [] } = {}) {
   const list = Session.isUnlocked() ? Patients.list() : [];
   const pids = new Set(list.map(p => p.pid));
   const rows = [...list, ...extra.filter(Boolean).filter(pid => !pids.has(pid)).map(pid => ({ pid, alias: Patients.alias(pid), tags: [] }))];
   return (placeholder ? `<option value="">${esc(t("patients.pickPatient"))}</option>` : "")
-    + rows.map(p => `<option value="${esc(p.pid)}"${p.pid === selected ? " selected" : ""}>${esc(p.alias)}${p.tags.length ? ` · ${esc(p.tags.join(", "))}` : ""}</option>`).join("");
+    + rows.map(p => `<option value="${esc(p.pid)}"${p.pid === selected ? " selected" : ""}>${esc(p.alias)}${shownTags(p.tags).length ? ` · ${esc(shownTags(p.tags).join(", "))}` : ""}</option>`).join("");
 }
 // <option>s over the roster: "한의사 윤지훈" (the picker needs the full name to tell two 한의사 apart; every other surface shows Staff.ref).
 export function staffOptions(selected, { jobs = null, placeholder = true } = {}) {
@@ -221,7 +247,7 @@ export function onPanelCtx(tabId, { onPid, onCreate, onId }) {
     if (p?.id !== tabId) return;
     const c = p.ctx;
     if (!c) return;
-    const id = c.id || c.guaranteeId || c.docId || c.consentId;
+    const id = c.id || c.guaranteeId || c.docId || c.consentId || c.stayId || c.payId;
     if (id && onId) onId(id);
     else if (c.create && onCreate) onCreate(c);
     else if (c.pid && onPid) onPid(c.pid);

@@ -16,7 +16,7 @@
    and registers guaranteeDeadlines as a core/calendar.js deadline source at load, so 홈's todo, the D-day list, the topbar
    chip and the .ics export carry every expiring / expired guarantee ({ key: "guar-<id>", label, due, ctx: { guaranteeId } }).
    ctx handled: { pid } (filter + strip) · { pid, create: true } (editor prefilled) · { id } | { guaranteeId } (highlight + editor). */
-import { Toast, Haptic, todayISO } from "../core/ui.js";
+import { Toast, Haptic, todayISO, localISO, localStamp } from "../core/ui.js";
 import { t, onLangChange } from "../core/i18n.js";
 import { downloadXLSX, headerRow, orgHeader } from "../core/files.js";
 import { registerDeadlineSource } from "../core/calendar.js";
@@ -194,7 +194,7 @@ export function init() {
       </div>
       <div class="p3-log">
         <h6>${esc(t("guarantee.logH"))}</h6>
-        <ul class="p3-log-list" data-log>${draft.log.length ? draft.log.map(l => `<li><span class="code">${esc(new Date(l.at).toISOString().slice(0, 16).replace("T", " "))}</span> <span class="pill">${esc(kindLabel(l.kind))}</span> <span>${esc(l.text)}</span> <span class="p3-sub">${esc(staffRef(l.actor))}</span></li>`).join("") : `<li class="p3-sub">${esc(t("guarantee.logEmpty"))}</li>`}</ul>
+        <ul class="p3-log-list" data-log>${draft.log.length ? draft.log.map(l => `<li><span class="code">${esc(localStamp(l.at))}</span> <span class="pill">${esc(kindLabel(l.kind))}</span> <span>${esc(l.text)}</span> <span class="p3-sub">${esc(staffRef(l.actor))}</span></li>`).join("") : `<li class="p3-sub">${esc(t("guarantee.logEmpty"))}</li>`}</ul>
         <div class="p3-log-add">
           <select data-log-kind>${LOG_KINDS.map(k => `<option value="${k}">${esc(kindLabel(k))}</option>`).join("")}</select>
           <input type="text" data-log-text placeholder="${esc(t("guarantee.logPh"))}">
@@ -254,7 +254,7 @@ export function init() {
       ["guarantee.f.from", r.from || ""], ["guarantee.f.to", r.to || ""], ["guarantee.col.status", statusLabel(r.status)],
       ["guarantee.col.state", guaranteeState(r) ? t(guaranteeState(r) === "expired" ? "guarantee.badgeExpired" : "guarantee.chipSoon") : ""],
       ["guarantee.f.contactName", r.contact?.name || ""], ["guarantee.f.contactPhone", r.contact?.phone || ""], ["guarantee.f.contactFax", r.contact?.fax || ""],
-      ["guarantee.col.log", (r.log || []).map(l => `${new Date(l.at).toISOString().slice(0, 10)} ${kindLabel(l.kind)}: ${l.text}`).join(" | ")],
+      ["guarantee.col.log", (r.log || []).map(l => `${localISO(l.at)} ${kindLabel(l.kind)}: ${l.text}`).join(" | ")],
       ["common.thNote", r.note || ""]
     ]));
     downloadXLSX(out, t("guarantee.fileName", { date: todayISO() }), t("guarantee.sheetName"));
@@ -309,7 +309,7 @@ export function seed() {
     G.upsert({
       id: "seed-gu-0418", pid: "P-2026-0418", insurer: "DB", accidentDate: "2026-08-06", claimNo: "DB-2026-30415", guaranteeNo: "DB-G-2608-0418",
       scope: { out: true, inp: false, herb: false }, from: "2026-08-08", to: lapsed, contact: { name: "보상센터", phone: "1588-0100", fax: "" },
-      status: "만료", note: "추나 횟수 한도 — 초과분 비급여 동의로 전환",
+      status: "만료", note: "추나 횟수 한도 — 초과분은 보험사와 협의 (환자 청구 불가 원칙)",
       log: [
         { at: Date.parse("2026-08-08T10:10:00"), actor: doctor, kind: "전화", text: `지불보증 접수 — 외래만, ${lapsed}까지 · 추나 주 1회 한도` },
         { at: Date.parse(addDays(today, -5) + "T09:00:00"), actor: doctor, kind: "메모", text: "보증 만료 — 연장 여부 환자와 상의" }

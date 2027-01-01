@@ -7,7 +7,7 @@ export default {
   "yearend.demoLabel": "5명 환자 · <strong>7건 진료</strong> — 주민번호 자릿수 오류·음수 금액·중복 행이 섞인 데이터로 사전점검 흐름을 미리 보실 수 있습니다.",
   "yearend.statusSample": "주민번호 자릿수 오류, 음수 금액, 중복 행이 섞인 5명 · 7건 (오류 {e}건). 주민등록번호는 자동 마스킹.",
   "retention.demoLabel": "<strong>9건 가상 기록 (2014–2016)</strong> — 보존기간 경과·만료 임박·분류 오류, 진료완료일이 없어 작성일자로 계산된 행까지 다양한 케이스로 점검표를 미리 보실 수 있습니다.",
-  "today.insJabo": "이번 달 자보 청구",
+  "today.insJabo": "자보 청구",
   "today.insCut": "조정률",
 
   /* ── shared: institution block (03/04) + export columns ── */
@@ -88,7 +88,7 @@ export default {
   "accred.autoLabel": "자동 판정",
   "accred.autoTitle": "직원 명부·비급여 단가표·최근 점검 결과로 앱이 판정한 항목",
   "accred.autoLegend": "<span class=\"accred-auto ok\"><span class=\"glyph\">✓</span> 자동 판정</span> 항목은 직원 명부·비급여 단가표·최근 점검 결과로 앱이 판정합니다 — 체크박스 대신 상태와 사유가 표시되고, 나머지는 직접 체크합니다.",
-  "accred.auto.noAudit": "보존기간 점검 미실시 — 보고·기록 › 보존 감사에서 기록 대장을 점검하세요",
+  "accred.auto.noAudit": "보존기간 점검 미실시 — 보고·기록 › 보존기간 점검에서 기록 대장을 점검하세요",
   "accred.auto.hr1.none": "직원 명부에 신고 대상(한의사·간호사 등)이 없음",
   "accred.auto.hr1.unreported": "신고 이력 미확인 {n}/{total}명",
   "accred.auto.hr1.imminent": "신고 기한 90일 이내 {n}명",

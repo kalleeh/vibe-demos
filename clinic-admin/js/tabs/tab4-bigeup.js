@@ -1,5 +1,5 @@
 /* clinic-admin — Tab 04 · 비급여 보고 준비표 */
-import { $, $$, esc, fmtKRW, todayISO, relTime, setStatus, debounce, emptyHTML, flowStatus } from "../core/ui.js";
+import { $, $$, esc, fmtKRW, todayISO, localISO, localStamp, relTime, setStatus, debounce, emptyHTML, flowStatus } from "../core/ui.js";
 import { t, tOr, pick, getLang, onLangChange } from "../core/i18n.js";
 import { Store, EventBus, ActivityLog } from "../core/store.js";
 import { downloadXLSX, downloadCSV, headerRow, pocMark } from "../core/files.js";
@@ -199,7 +199,7 @@ export function init(ctx) {
       <tbody>${hist.slice(0, 30).map(h => {
         const ch = h.changes || [];
         const head = ch.slice(0, 2).map(changeText).join(" · ");
-        return `<tr><td class="code">${esc(new Date(h.at).toISOString().slice(0, 10))} <span class="bg-unit">${esc(relTime(h.at))}</span></td><td class="code">${esc(h.effectiveDate || "—")}</td><td class="code" style="text-align:right">${ch.length}</td><td class="code">${esc(head)}${ch.length > 2 ? ` <span class="bg-unit">${esc(t("bigeup.history.more", { n: ch.length - 2 }))}</span>` : ""}</td><td>${esc(staffRef(h.staffId))}</td></tr>`;
+        return `<tr><td class="code">${esc(localISO(h.at))} <span class="bg-unit">${esc(relTime(h.at))}</span></td><td class="code">${esc(h.effectiveDate || "—")}</td><td class="code" style="text-align:right">${ch.length}</td><td class="code">${esc(head)}${ch.length > 2 ? ` <span class="bg-unit">${esc(t("bigeup.history.more", { n: ch.length - 2 }))}</span>` : ""}</td><td>${esc(staffRef(h.staffId))}</td></tr>`;
       }).join("")}</tbody></table>`;
   };
   $("#bg-web-csv")?.addEventListener("click", () => {
@@ -212,7 +212,7 @@ export function init(ctx) {
   $("#bg-history-csv")?.addEventListener("click", () => {
     const rows = [];
     for (const h of readHistory()) for (const c of h.changes || []) rows.push(headerRow([
-      ["bigeup.history.col.when", new Date(h.at).toISOString()], ["bigeup.history.col.date", h.effectiveDate || ""], ["bigeup.col.code", c.code], ["bigeup.col.name", itemName(c.code)],
+      ["bigeup.history.col.when", localStamp(h.at)], ["bigeup.history.col.date", h.effectiveDate || ""], ["bigeup.col.code", c.code], ["bigeup.col.name", itemName(c.code)],
       ["bigeup.history.col.from", c.from ? priceOf(c.from) : ""], ["bigeup.history.col.to", c.to ? priceOf(c.to) : ""], ["bigeup.history.col.by", staffRef(h.staffId)]
     ]));
     if (!rows.length) return;

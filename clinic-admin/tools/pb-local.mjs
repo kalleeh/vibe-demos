@@ -20,7 +20,7 @@ import { randomBytes } from "node:crypto";
 const here = dirname(fileURLToPath(import.meta.url));
 const PB_VERSION = "0.40.2";
 const DIR = "/tmp/pb-clinic-test";
-const PORT = 8095;
+const PORT = Number(process.env.CLINIC_PB_PORT) || (process.argv.includes("--mobile") ? 8096 : 8095); // the phone run gets its own port + data, so both runs can go at once
 const URL_ = `http://127.0.0.1:${PORT}`;
 const MIGRATIONS = resolve(here, "..", "pb", "pb_migrations");
 const HOOKS = resolve(here, "..", "pb", "pb_hooks");
@@ -69,7 +69,7 @@ for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(sig, () => { killA
 /* Starts a fresh instance. `quiet` hides PB's own stdout (the e2e keeps it for failures via log()). */
 export async function startLocalPB({ quiet = true } = {}) {
   const bin = ensureBinary();
-  const data = join(DIR, "pb_data");
+  const data = join(DIR, PORT === 8095 ? "pb_data" : `pb_data-${PORT}`);
   const common = ["--dir", data, "--migrationsDir", MIGRATIONS, "--hooksDir", HOOKS, "--dev=false"];
   let child = null, log = [];
   // The e2e's server-side scan (every sync_blob payload is ciphertext) reads the collections as this superuser — the

@@ -42,7 +42,7 @@ export default {
   "today.sum.nonpayNone": "비급여 매출 추정: — (동의 기록 없음)",
   "today.sum.guar": "지불보증 만료 임박(7일): {n}건 · 이미 만료 {o}건",
   "today.sum.retention": "보존: 보존기간 경과 {o}건 · 파기 대장 {d}건",
-  "today.sum.retentionNone": "보존: 감사 기록 없음",
+  "today.sum.retentionNone": "보존: 점검 기록 없음",
   "today.sum.foot": "— {date} 기준 · {poc}",
   "today.sum.copyFallback": "요약을 화면에 표시했습니다 — 클립보드 복사는 이 브라우저에서 허용되지 않았습니다.",
   "today.sum.log": "원장 보고용 요약 복사 ({m})",
@@ -59,7 +59,6 @@ export default {
   "bigeup.history.h": "가격표 변경 이력",
   "bigeup.history.summary": "홈페이지 게시용 가격표는 <em>항목 · 가격 · 적용일</em> 세 컬럼의 CSV로, 변경 이력은 단가를 저장할 때마다 자동으로 쌓입니다 (변경 시각 · 적용일 · 이전 → 이후 금액 · 담당).",
 
-  "bigeup.history.count": "변경 기록",
   "bigeup.history.empty": "단가를 저장하면 변경 이력이 여기에 쌓입니다.",
   "bigeup.history.thWhen": "변경 시각", "bigeup.history.thCount": "항목 수", "bigeup.history.thChanges": "변경 (코드 이전 → 이후)", "bigeup.history.thBy": "담당",
   "bigeup.history.more": "외 {n}건",
@@ -81,7 +80,6 @@ export default {
   "retention.method.shred": "파쇄", "retention.method.erase": "전자삭제",
   "retention.ledger.h": "파기 대장 (누적)",
   "retention.ledger.summary": "생성된 파기 대장은 여기에 누적됩니다 — 인증 자체점검(기록부 폐기 심의 절차)의 증빙으로 쓰입니다.",
-
   "retention.ledger.empty": "아직 파기 대장이 없습니다.",
   "retention.ledger.thDate": "파기일", "retention.ledger.more": "외 {n}건 (XLSX에는 전체)",
   "retention.ledger.col.rec": "기록ID(가명)", "retention.ledger.col.pid": "환자(별칭)", "retention.ledger.col.type": "기록종류", "retention.ledger.col.expiry": "보존기한",

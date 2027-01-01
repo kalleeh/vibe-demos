@@ -39,7 +39,7 @@ export default {
   "today.sum.nonpayNone": "Est. non-covered revenue: — (no consents recorded)",
   "today.sum.guar": "Guarantees expiring within 7 days: {n} · already expired {o}",
   "today.sum.retention": "Records: {o} past retention · disposal ledger {d}",
-  "today.sum.retentionNone": "Records: no audit yet",
+  "today.sum.retentionNone": "Records: no check yet",
   "today.sum.foot": "— as of {date} · {poc}",
   "today.sum.copyFallback": "Summary shown on screen — clipboard access was not allowed in this browser.",
   "today.sum.log": "Director's summary copied ({m})",
@@ -56,7 +56,6 @@ export default {
   "bigeup.history.h": "Price table change history",
   "bigeup.history.summary": "The website price list is a three-column CSV (<em>item · price · effective date</em>); the change history accumulates automatically every time prices are saved (when · effective date · before → after · by).",
 
-  "bigeup.history.count": "Changes",
   "bigeup.history.empty": "Save prices and the change history appears here.",
   "bigeup.history.thWhen": "When", "bigeup.history.thCount": "Items", "bigeup.history.thChanges": "Changes (code before → after)", "bigeup.history.thBy": "By",
   "bigeup.history.more": "+{n} more",
@@ -78,7 +77,6 @@ export default {
   "retention.method.shred": "Shredding", "retention.method.erase": "Electronic erasure",
   "retention.ledger.h": "Disposal ledger (cumulative)",
   "retention.ledger.summary": "Every generated ledger accumulates here — the evidence for the accreditation self-check (record-disposal review procedure).",
-
   "retention.ledger.empty": "No disposal ledger yet.",
   "retention.ledger.thDate": "Disposed on", "retention.ledger.more": "+{n} more (all rows in the XLSX)",
   "retention.ledger.col.rec": "Record ID (pseudonymised)", "retention.ledger.col.pid": "Patient (alias)", "retention.ledger.col.type": "Record type", "retention.ledger.col.expiry": "Retention until",

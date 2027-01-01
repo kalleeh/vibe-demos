@@ -149,7 +149,6 @@ export function init(ctx) {
         <div class="appeal-actions">
           <button type="button" class="btn secondary sm" data-act="recon">${esc(t("appeal.act.recon"))}</button>
           <button type="button" class="btn secondary sm" data-act="kcd">${esc(t("jabo.actKcd"))}</button>
-          <button type="button" class="btn secondary sm" data-act="ai">${esc(t("appeal.act.ai"))}</button>
           <button type="button" class="btn secondary sm" data-act="draft">${esc(t("appeal.act.draft"))}</button>
           <button type="button" class="ghost danger" data-act="remove">${esc(t("common.delete"))}</button>
           <span class="hint">${esc(t("appeal.autosave"))}</span>
@@ -211,11 +210,6 @@ export function init(ctx) {
     }));
     ed.querySelector('[data-act="recon"]').addEventListener("click", () => activateTab(reconTabOf(a.payer), { stmt: a.stmt }));
     ed.querySelector('[data-act="kcd"]').addEventListener("click", () => activateTab("tab-kcd", { stmt: a.stmt, batchId: a.batchId }));
-    ed.querySelector('[data-act="ai"]').addEventListener("click", () => {
-      const cur = Appeals.get(a.id);
-      ActivityLog.push("appeal", t("appeal.logAi", { stmt: cur.stmt }), { pid: cur.pid });
-      activateTab("tab-ai", { prefill: t("appeal.askPrefill", { stmt: cur.stmt, who: cur.pid ? Patients.alias(cur.pid) : "—", dx: cur.dx.join(", ") || "—", code: cur.code, name: procName(cur.code, cur.name), reason: reasonOf(cur), amt: won(cur.cutAmount), payer: payerLabel(cur.payer) }), pid: cur.pid, stmt: cur.stmt });
-    });
     ed.querySelector('[data-act="draft"]').addEventListener("click", () => { draftId = a.id; renderDraft(); $("#appeal-draft-card")?.scrollIntoView({ block: "start", behavior: "smooth" }); });
     ed.querySelector('[data-act="remove"]').addEventListener("click", () => {
       const removed = Appeals.remove(a.id); openId = null; if (draftId === a.id) draftId = null;

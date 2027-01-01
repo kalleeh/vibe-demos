@@ -1,4 +1,5 @@
 /* clinic-admin — Tesseract.js wrapper (lazy CDN load) + 면허증 field heuristics (면허번호 · 취득일) */
+import { localISO } from "./dom.js";
 
 // ── OCR via Tesseract.js (lazy-loaded from CDN) ──
 const OCR = (() => {
@@ -34,7 +35,7 @@ const OCR = (() => {
       const ymd = `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
       candidates.push({ date: ymd, score: 0, idx: m.index, src: m[0] });
     }
-    const todayISO = new Date().toISOString().slice(0, 10);
+    const todayISO = localISO();
     for (const c of candidates) {
       const ctx = norm.slice(Math.max(0, c.idx - 16), c.idx).toLowerCase();
       if (/취득|면허일|자격일|발급|교부|issue|licen/.test(ctx)) c.score += 10;
