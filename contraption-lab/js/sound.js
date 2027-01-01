@@ -19,6 +19,19 @@ export function sfxParams(name) {
     ],
     bounce: { type: "sine", freq: 330, dur: 0.05, vary: 0.1 },
     explode: { type: "noise", freq: 0, dur: 0.3 },
+    turn: { type: "triangle", freq: 620, dur: 0.05, vary: 0.05 },
+    remove: { type: "sine", freq: 300, dur: 0.09, layer: { type: "sine", freq: 200, dur: 0.09, gain: 0.6 } },
+    portal: [
+      { type: "sine", freq: 880, dur: 0.07 },
+      { type: "sine", freq: 1320, dur: 0.14, layer: { type: "triangle", freq: 660, dur: 0.14, gain: 0.5 } },
+    ],
+    boost: { type: "sawtooth", freq: 260, dur: 0.14, vary: 0.08, gain: 0.6 },
+    button: { type: "square", freq: 500, dur: 0.06, gain: 0.7, layer: { type: "sine", freq: 250, dur: 0.14, gain: 0.8 } },
+    pull: { type: "sine", freq: 180, dur: 0.22, layer: { type: "sine", freq: 184, dur: 0.22, gain: 0.8 } },
+    lost: [
+      { type: "triangle", freq: 330, dur: 0.14 },
+      { type: "triangle", freq: 247, dur: 0.26, layer: { type: "sine", freq: 123, dur: 0.26, gain: 0.6 } },
+    ],
     cut: { type: "square", freq: 900, dur: 0.04, vary: 0.15 },
     "cannon-fire": { type: "noise", freq: 0, dur: 0.16, layer: { type: "triangle", freq: 140, dur: 0.14, gain: 0.6 } },
   };
@@ -79,6 +92,8 @@ export function sfx(name) {
         return; // Failed to create context
       }
     }
+
+    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {}); // iOS parks it in the background
 
     // Play the sound(s). One pitch-jitter per invocation keeps a multi-note
     // sequence (e.g. the win arpeggio) in tune with itself while still varying

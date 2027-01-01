@@ -19,7 +19,37 @@ export async function editorCases() {
   };
   const level4 = {...level3, _solvedInTest:true};
 
+  const withParts = (...fixed) => ({ ...E.emptyLevel(), fixed, inventory:[{type:"ramp",count:1}] });
+  const expect = (ok, why) => { if (!ok) throw new Error(why); };
+
   return [
+    { name:"linkUp pairs portals and keeps pairs apart", fn:()=>{
+        const l = E.emptyLevel(), add = () => { const s = E.linkUp(l, {type:"portal",x:0,y:0}); l.fixed.push(s); return s; };
+        const [a,b,c,d] = [add(),add(),add(),add()];
+        expect(a.link===b.link && c.link===d.link && a.link!==c.link, [a,b,c,d].map(x=>x.link).join());
+      }},
+    { name:"linkUp ties a button to a gate in either order", fn:()=>{
+        for (const order of [["gate","button"],["button","gate"],["laser","gate"]]) {
+          const l = E.emptyLevel(); for (const type of order) l.fixed.push(E.linkUp(l, {type,x:0,y:0}));
+          const g = l.fixed.find(s=>s.type==="gate"), b = l.fixed.find(s=>s.type!=="gate");
+          expect(g.id && g.id===b.gate, order.join()+": "+g.id+" / "+b.gate);
+        }
+      }},
+    { name:"nextStep names what is missing, then clears", fn:()=>{
+        expect(/Drag parts/.test(E.nextStep(E.emptyLevel())), "empty");
+        expect(/pairs/.test(E.nextStep(withParts({type:"portal",x:1,y:1,link:"p1"}))), "portal");
+        expect(/gate/.test(E.nextStep(withParts({type:"button",x:1,y:1,gate:"g1"}))), "button");
+        expect(/Tray/.test(E.nextStep({...withParts({type:"wall",x:1,y:1}), inventory:[]})), "tray");
+        expect(E.nextStep(withParts({type:"wall",x:1,y:1}))===null, "done");
+      }},
+    { name:"openDraft keeps unfinished work and refuses junk", fn:()=>{
+        if (!globalThis.Matter || !globalThis.Matter.Engine) return; // needs the real engine (browser run)
+        const d = E.openDraft(JSON.stringify(withParts({type:"portal",x:1,y:1,link:"p1"})));
+        expect(d && d.fixed.length===1, "unfinished draft lost");
+        expect(E.openDraft("not json")===null, "junk accepted");
+        const noBall = E.openDraft(JSON.stringify({...E.emptyLevel(), start:[]}));
+        expect(noBall.start.some(s=>s.tag==="ball"), "no ball");
+      }},
     { name:"emptyLevel() returns valid schema", fn:()=>{
         const v = L.validateLevel(level1);
         if(!v.ok) throw new Error("emptyLevel invalid: "+v.reason);

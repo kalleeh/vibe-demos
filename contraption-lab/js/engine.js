@@ -1,8 +1,8 @@
 // Core simulation: build/run/reset state machine, player part placement, dwell win.
 
 import { buildWorld } from "./level.js";
-import { makePart, PARTS } from "./parts.js";
-import { aabbOverlap, reflect, raySegmentIntersect, rayCircleIntersect, pointInCone } from "./geom.js";
+import { makePart, conveyorDir } from "./parts.js";
+import { aabbOverlap, reflect, raySegmentIntersect, rayCircleIntersect, pointInCone, pickPart } from "./geom.js";
 
 // Types the saw is allowed to destroy — an explicit allow-list, never the ball
 // (or weight/gear/pinwheel/etc.), so it's a puzzle tool, not a hazard.
@@ -45,9 +45,10 @@ const MAX_RUN_MS = 30000;
 // rendering may run at any frame rate, but the physics result must not depend on it.
 export const STEP_MS = 1000 / 60;
 const MAX_STEPS_PER_FRAME = 4; // after a long stall, drop the remainder instead of spiralling
-// Tap-target radius (world units) for selecting a placed part — shared by play
-// (Sim.placedAt) and the editor's spec hit-test so the two feel identical.
-export const TAP_RADIUS = 80;
+// A run ends early once the ball has stayed within STUCK_R for this long while nothing
+// else that could still free it is going on.
+const STUCK_MS = 2500, STUCK_R = 3;
+const STUCK_MS_MOUSE = 8000; // a pacing mouse may still come round to a button
 // Portal re-entry cooldown in ms (was a tick count; ms keeps it frame-rate independent).
 const PORTAL_COOL_MS = 500;
 const M = () => Matter;
@@ -88,7 +89,9 @@ export class Sim {
     this._build();
   }
 
-  _build() {
+  // `live`: build for a run — placed parts get their real behaviour (crates fall, a
+  // seesaw turns on its pivot). Otherwise everything placed is frozen for editing.
+  _build(live = false) {
     const m = M();
     // Detach the collision listener from the engine we're about to replace, so old
     // engines (and their listener) don't accumulate across reset()/rebuild calls.
@@ -101,11 +104,11 @@ export class Sim {
     this.bodies = w.bodies;
     this.goalZone = w.goalZone;
 
-    // Re-add any placed parts (static during build phase). Old bodies are gone
+    // Re-add any placed parts (frozen during build phase). Old bodies are gone
     // with the previous world, so the spec->bodies map is rebuilt from scratch.
     this._specBodies.clear();
     for (const spec of this.placed) {
-      this._spawn(spec, true);
+      this._spawn(spec, !live);
     }
 
     // Install collision listener for bounce events
@@ -148,14 +151,19 @@ export class Sim {
   // Bodies currently spawned for a placed spec (selection highlight), or [].
   bodiesOf(spec) { return this._specBodies.get(spec) || []; }
 
-  // Index of the closest placed part within tap range of (wx,wy), or -1.
-  placedAt(wx, wy) {
-    let idx = -1, best = TAP_RADIUS * TAP_RADIUS;
-    this.placed.forEach((s, i) => {
-      const d = (s.x - wx) ** 2 + (s.y - wy) ** 2;
-      if (d < best) { best = d; idx = i; }
-    });
-    return idx;
+  // Index of the placed part at (wx,wy), or the nearest one within `slop` of its real
+  // outline, or -1.
+  placedAt(wx, wy, slop = 12) {
+    return pickPart(wx, wy, this.placed.map(s => this.bodiesOf(s)), slop);
+  }
+
+  // Move a placed part. Rebuilds, so multi-body parts and their pins move as one.
+  movePlacedAt(idx, x, y) {
+    const spec = this.placed[idx];
+    if (!spec) return false;
+    spec.x = x; spec.y = y;
+    this._build();
+    return true;
   }
 
   // Live-rotates the placed part at `idx` to `angle` (radians). Mutates the
@@ -180,29 +188,16 @@ export class Sim {
     return true;
   }
 
-  removeBodyAt(wx, wy) { return this.removePlacedAt(this.placedAt(wx, wy)); }
-
   run() {
-    const m = M();
-
     // Clean rebuild from level + placed snapshot
-    this._build();
-
-    // Unfreeze movable player parts: check placed flag & fixedByDefault
-    for (const b of this.bodies) {
-      if (b.plugin && b.plugin.placed) {
-        const pt = b.plugin.partType;
-        const def = PARTS[pt];
-        if (def && !def.fixedByDefault) {
-          m.Body.setStatic(b, false);
-        }
-      }
-    }
+    this._build(true);
 
     this.state = "running";
     this.elapsed = 0;
     this.dwell = 0;
     this._acc = 0;
+    this.lostReason = null;   // "fell" | "stuck" | "time" once state is "lost"
+    this._still = null;
   }
 
   // Frame-rate independent driver: accumulate wall-clock dt and run whole fixed
@@ -245,7 +240,7 @@ export class Sim {
       const p = b.position;
       const out = p.y > this.level.world.h + OOB_MARGIN || p.x < -OOB_MARGIN || p.x > this.level.world.w + OOB_MARGIN;
       if (!out) continue;
-      if (b.plugin && b.plugin.tag === this.level.goal.object) { this.state = "lost"; break; }
+      if (b.plugin && b.plugin.tag === this.level.goal.object) { this.state = "lost"; this.lostReason = "fell"; break; }
       try { m.Composite.remove(this.world, b); } catch {}
       this.bodies.splice(i, 1);
     }
@@ -273,12 +268,33 @@ export class Sim {
     }
 
     // 30s max-run timeout
-    if (this.elapsed > MAX_RUN_MS) {
-      this.state = "lost";
+    if (this.state === "running" && this.elapsed > MAX_RUN_MS) {
+      this.state = "lost"; this.lostReason = "time";
     }
+    if (this.state === "running" && obj && this._isStuck(obj)) { this.state = "lost"; this.lostReason = "stuck"; }
 
     return this.state;
   }
+
+  // True once the ball has come to rest for good: it has not left a small circle for
+  // STUCK_MS, and no fuse, zipline or other moving part could still change that.
+  _isStuck(ball) {
+    const p = ball.position, st = this._still;
+    const moved = !st || Math.hypot(p.x - st.x, p.y - st.y) > STUCK_R || this.dwell > 0;
+    let mouse = false;
+    const busy = moved || this.bodies.some(b => {
+      const pl = b.plugin || {};
+      if (b === ball || pl.partType === "gears" || pl.partType === "motor") return false; // turn in place for ever
+      if (pl.partType === "mouse") { mouse = true; return false; }
+      if (pl.armed && pl.partType !== "scissors") return true;
+      if (pl.partType === "zipline") return pl.t < 1;
+      return !b.isStatic && Math.hypot(b.velocity.x, b.velocity.y) > 0.2;
+    });
+    if (busy) { this._still = { x: p.x, y: p.y, since: this.elapsed }; return false; }
+    return this.elapsed - st.since > (mouse ? STUCK_MS_MOUSE : STUCK_MS);
+  }
+
+  _emit(name, data) { try { if (this.onEvent) this.onEvent(name, data); } catch { /* sound/fx must not break physics */ } }
 
   _applyForces(dtMs) {
     const m = M();
@@ -328,6 +344,7 @@ export class Sim {
           const dx = f.position.x - b.position.x, dy = f.position.y - b.position.y;
           const dist = Math.hypot(dx, dy);
           if (dist < range && dist > 1) {
+            if (b.plugin?.tag && !pl._caught) { pl._caught = true; this._emit("pull", { x: f.position.x, y: f.position.y }); }
             const falloff = 1 - dist / range;
             const mag = strength * falloff * pol;
             let fx = (dx / dist) * mag, fy = (dy / dist) * mag;
@@ -348,6 +365,8 @@ export class Sim {
             const boost = pl.boost || 9;
             // kick along the pad facing + a small lift, replacing current velocity
             m.Body.setVelocity(b, { x: ca * boost, y: sa * boost - 2 });
+            if (!(this.elapsed - pl._boostAt < 400)) this._emit("boost", { x: b.position.x, y: b.position.y });
+            pl._boostAt = this.elapsed;
           }
         }
       }
@@ -361,6 +380,7 @@ export class Sim {
           const dx = b.position.x - f.position.x, dy = b.position.y - f.position.y;
           if (Math.hypot(dx, dy) < (pl.r || 28)) {
             const exit = portalExit(partner);
+            this._emit("portal", { x: f.position.x, y: f.position.y, x2: exit.x, y2: exit.y });
             m.Body.setPosition(b, exit);
             partner.plugin._cool = PORTAL_COOL_MS;  // stop immediate re-entry on the other side
             pl._cool = PORTAL_COOL_MS;
@@ -370,6 +390,8 @@ export class Sim {
       }
       else if (pl.partType === "button") {
         const open = gateOpen(f, this.bodies);
+        if (open && !pl._pressed) this._emit("button", { x: f.position.x, y: f.position.y });
+        pl._pressed = open;
         const gate = this.bodies.find(o => o.plugin && o.plugin.partType === "gate" && o.plugin.id === pl.gate);
         if (gate) {
           const gp = gate.plugin;
@@ -417,7 +439,7 @@ export class Sim {
 
           if (nearY && nearX && above) {
             m.Body.setVelocity(b, {
-              x: pl.surfaceSpeed || 3,
+              x: conveyorDir(f) * Math.abs(pl.surfaceSpeed || 3),
               y: b.velocity.y,
             });
           }
@@ -449,55 +471,11 @@ export class Sim {
         }
       }
       else if (pl.partType === "laser") {
-        // Cast a beam from the emitter, reflecting off mirror-part edges, until it
-        // either hits a non-mirror DYNAMIC body (a trip — the beam is "blocked" and
-        // the linked gate opens) or exits the level bounds untouched. Static level
-        // geometry (walls, ramps, platforms) is intentionally transparent to the
-        // beam — only things the player can place/move can trip it.
-        const angle = f.angle || pl.angle || 0;
-        let origin = { x: f.position.x, y: f.position.y };
-        let dir = { x: Math.cos(angle), y: Math.sin(angle) };
-        const points = [origin];
-        let blocked = false;
-        const maxBounces = pl.maxBounces || 6;
-        const W = this.level.world.w, H = this.level.world.h;
-        const boundsEdges = [
-          [{ x: 0, y: 0 }, { x: W, y: 0 }], [{ x: W, y: 0 }, { x: W, y: H }],
-          [{ x: W, y: H }, { x: 0, y: H }], [{ x: 0, y: H }, { x: 0, y: 0 }],
-        ];
-        for (let bounce = 0; bounce < maxBounces; bounce++) {
-          let best = null, bestKind = null;
-          for (const b of this.bodies) {
-            if (b === f) continue;
-            const isMirror = b.plugin && b.plugin.partType === "mirror";
-            if (!isMirror && b.isStatic) continue; // only mirrors + dynamic bodies interact with the beam
-            if (b.circleRadius) {
-              const hit = rayCircleIntersect(origin, dir, b.position, b.circleRadius);
-              if (hit && (!best || hit.t < best.t)) { best = hit; bestKind = isMirror ? "mirror" : "body"; }
-            } else if (b.vertices) {
-              const vs = b.vertices;
-              for (let i = 0; i < vs.length; i++) {
-                const hit = raySegmentIntersect(origin, dir, vs[i], vs[(i + 1) % vs.length]);
-                if (hit && (!best || hit.t < best.t)) { best = hit; bestKind = isMirror ? "mirror" : "body"; }
-              }
-            }
-          }
-          for (const [a, c] of boundsEdges) {
-            const hit = raySegmentIntersect(origin, dir, a, c);
-            if (hit && (!best || hit.t < best.t)) { best = hit; bestKind = "bounds"; }
-          }
-          if (!best) break; // shouldn't happen (bounds always eventually hit), but never hang
-          points.push(best.point);
-          if (bestKind === "mirror") { origin = best.point; dir = reflect(dir, best.normal); continue; }
-          if (bestKind === "body") blocked = true;
-          break; // body hit or bounds hit both terminate the beam
-        }
-        pl._blocked = blocked;
-        pl._beamPoints = points;
+        const blocked = this._castLaser(f);
         const gate = this.bodies.find(o => o.plugin && o.plugin.partType === "gate" && o.plugin.id === pl.gate);
         if (gate) {
           const gp = gate.plugin;
-          if (blocked && !gp._retracted) { m.Body.setPosition(gate, { x: gp._solidX, y: gp._solidY - 10000 }); gp._retracted = true; }
+          if (blocked && !gp._retracted) { this._emit("button", { x: f.position.x, y: f.position.y }); m.Body.setPosition(gate, { x: gp._solidX, y: gp._solidY - 10000 }); gp._retracted = true; }
           else if (!blocked && gp._retracted) { m.Body.setPosition(gate, { x: gp._solidX, y: gp._solidY }); gp._retracted = false; }
         }
       }
@@ -581,6 +559,59 @@ export class Sim {
     }
   }
 
+  // Refresh every laser's beam without running (the build view shows where it points).
+  aimLasers() { for (const b of this.bodies) if (b.plugin?.partType === "laser") this._castLaser(b); }
+
+  _castLaser(f) {
+    const pl = f.plugin;
+    // Cast a beam from the emitter, reflecting off mirror-part edges, until it
+    // either hits a non-mirror DYNAMIC body (a trip — the beam is "blocked" and
+    // the linked gate opens) or exits the level bounds untouched. Static level
+    // geometry (walls, ramps, platforms) is intentionally transparent to the
+    // beam — only things the player can place/move can trip it.
+    const angle = f.angle || pl.angle || 0;
+    let origin = { x: f.position.x, y: f.position.y };
+    let dir = { x: Math.cos(angle), y: Math.sin(angle) };
+    const points = [origin];
+    let blocked = false;
+    const maxBounces = pl.maxBounces || 6;
+    const W = this.level.world.w, H = this.level.world.h;
+    const boundsEdges = [
+      [{ x: 0, y: 0 }, { x: W, y: 0 }], [{ x: W, y: 0 }, { x: W, y: H }],
+      [{ x: W, y: H }, { x: 0, y: H }], [{ x: 0, y: H }, { x: 0, y: 0 }],
+    ];
+    for (let bounce = 0; bounce < maxBounces; bounce++) {
+      let best = null, bestKind = null;
+      for (const b of this.bodies) {
+        if (b === f) continue;
+        const isMirror = b.plugin && b.plugin.partType === "mirror";
+        if (!isMirror && b.isStatic) continue; // only mirrors + dynamic bodies interact with the beam
+        if (b.circleRadius) {
+          const hit = rayCircleIntersect(origin, dir, b.position, b.circleRadius);
+          if (hit && (!best || hit.t < best.t)) { best = hit; bestKind = isMirror ? "mirror" : "body"; }
+        } else if (b.vertices) {
+          const vs = b.vertices;
+          for (let i = 0; i < vs.length; i++) {
+            const hit = raySegmentIntersect(origin, dir, vs[i], vs[(i + 1) % vs.length]);
+            if (hit && (!best || hit.t < best.t)) { best = hit; bestKind = isMirror ? "mirror" : "body"; }
+          }
+        }
+      }
+      for (const [a, c] of boundsEdges) {
+        const hit = raySegmentIntersect(origin, dir, a, c);
+        if (hit && (!best || hit.t < best.t)) { best = hit; bestKind = "bounds"; }
+      }
+      if (!best) break; // shouldn't happen (bounds always eventually hit), but never hang
+      points.push(best.point);
+      if (bestKind === "mirror") { origin = best.point; dir = reflect(dir, best.normal); continue; }
+      if (bestKind === "body") blocked = true;
+      break; // body hit or bounds hit both terminate the beam
+    }
+    pl._blocked = blocked;
+    pl._beamPoints = points;
+    return blocked;
+  }
+
   // One-shot TNT: decrement fuses, detonate at <=0 with a bounded radial impulse,
   // then remove the spent charge from the world. Fully wrapped so a misfire can
   // never throw inside step()/the rAF loop.
@@ -606,7 +637,7 @@ export class Sim {
             }
           }
           // Fire explode event (position+radius are render-only; physics ignores them)
-          try { if (this.onEvent) this.onEvent("explode", { x: t.position.x, y: t.position.y, radius }); } catch {}
+          this._emit("explode", { x: t.position.x, y: t.position.y, radius });
           t.plugin.armed = false;
           t.plugin._spent = true;
           m.Composite.remove(this.world, t);
@@ -641,7 +672,7 @@ export class Sim {
             for (const c of danglers) m.Composite.remove(this.world, c);
             m.Composite.remove(this.world, b);
             this.bodies.splice(i, 1);
-            try { if (this.onEvent) this.onEvent("cut", { x: b.position.x, y: b.position.y }); } catch {}
+            this._emit("cut", { x: b.position.x, y: b.position.y });
           }
         } catch (_inner) { /* one bad blade must not stop the others */ }
       }
@@ -673,7 +704,7 @@ export class Sim {
               break; // one shot, one target
             }
           }
-          try { if (this.onEvent) this.onEvent("cannon-fire", { x: c.position.x, y: c.position.y, angle }); } catch {}
+          this._emit("cannon-fire", { x: c.position.x, y: c.position.y, angle });
           c.plugin.armed = false;
           c.plugin._spent = true;
         } catch (_inner) { /* one bad cannon must not stop the others */ }
@@ -705,7 +736,7 @@ export class Sim {
           m.Composite.remove(this.world, target);
           const bi = this.bodies.indexOf(target);
           if (bi >= 0) this.bodies.splice(bi, 1);
-          try { if (this.onEvent) this.onEvent("cut", { x: target.position.x, y: target.position.y }); } catch {}
+          this._emit("cut", { x: target.position.x, y: target.position.y });
           sc.plugin.armed = false;
           sc.plugin._spent = true;
         } catch (_inner) { /* one bad pair of scissors must not stop the others */ }

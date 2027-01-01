@@ -1,6 +1,8 @@
 import { fitTransform, worldToScreen } from "./geom.js";
 import { resolveSprite, getImage } from "./sprites.js";
 import { squashStretch } from "./fx.js";
+import { drawPartArt, drawRopes, bodyOwnSize, effectRange } from "./part-art.js";
+import { drawBackdrop } from "./backdrop.js";
 
 // Pure helper: compute render-only sprite rotation (NEVER affects physics).
 // Returns baseAngle when not running/reduced-motion/no-spin; else baseAngle + spin*time.
@@ -13,149 +15,8 @@ export function spinAngle(baseAngle, spin, nowMs, running, reduced) {
 function bodyDrawSize(body, fit) {
   const b = body.bounds, w = b.max.x - b.min.x, h = b.max.y - b.min.y;
   if (fit === "circle") { const d = (body.circleRadius ? body.circleRadius*2 : Math.max(w,h)); return { w:d, h:d }; }
-  if (fit === "plank" || fit === "box") {
-    // use the body's own (unrotated) dimensions when available; bounds are AABB (post-rotation),
-    // so prefer vertices-derived oriented size: width = max edge, height = min edge for plank.
-    const verts = body.vertices;
-    if (verts && verts.length >= 4) {
-      const e1 = Math.hypot(verts[1].x-verts[0].x, verts[1].y-verts[0].y);
-      const e2 = Math.hypot(verts[2].x-verts[1].x, verts[2].y-verts[1].y);
-      return { w: Math.max(e1,e2), h: Math.min(e1,e2) };
-    }
-    return { w, h };
-  }
+  if (fit === "plank" || fit === "box") return bodyOwnSize(body);
   return { w, h }; // compound: AABB union
-}
-
-// Procedural flat-shaded bar rendering for long "plank" parts (wall/ramp/seesaw/
-// platform/conveyor/ice/sticky/accelerator/wedge/pipe). These bodies range from
-// 24px uprights to 800px floors in the official levels, and a raster photo-texture
-// sprite can only ever look right at ONE length — stretched it distorts, tiled it
-// seams. The classic Incredible Machine drew planks/floors as flat 2D shapes with
-// evenly-spaced detail (grain lines, rivets, cracks) computed from the body's own
-// width, so they read as one continuous beam at any size. Same idea here: a solid
-// gradient fill (always looks right, any length) + detail marks spaced by a fixed
-// world-space period (never squashed/tiled-with-seams) — pure canvas vector, no PNG.
-const BAR_STYLES = {
-  wood: { top: ["#e6b478", "#a86d2c"], edge: "#3a2412", grainEvery: 42 },
-  steel: { top: ["#eef3f7", "#aab8c6"], edge: "#2a3340", rivetEvery: 46 },
-  ice: { top: ["#eaffff", "#8fd9ef"], edge: "#5aa8c8", crackEvery: 54 },
-  sticky: { top: ["#ffd166", "#e08a1a"], edge: "#a04a10", dripEvery: 48 },
-  dark: { top: ["#3a4452", "#1b222d"], edge: "#11161f", chevronEvery: 34 },
-  mirror: { top: ["#f4fdff", "#b7e6f5"], edge: "#5aa8c8", sparkleEvery: 44 },
-};
-function drawBar(ctx, bw, bh, style) {
-  const half = bw / 2, hh = bh / 2;
-  // base fill: vertical gradient, flat across the whole length — never distorts.
-  const grad = ctx.createLinearGradient(0, -hh, 0, hh);
-  grad.addColorStop(0, style.top[0]);
-  grad.addColorStop(1, style.top[1]);
-  ctx.fillStyle = grad;
-  const r = Math.min(6, hh * 0.5);
-  ctx.beginPath();
-  ctx.moveTo(-half + r, -hh);
-  ctx.lineTo(half - r, -hh);
-  ctx.quadraticCurveTo(half, -hh, half, -hh + r);
-  ctx.lineTo(half, hh - r);
-  ctx.quadraticCurveTo(half, hh, half - r, hh);
-  ctx.lineTo(-half + r, hh);
-  ctx.quadraticCurveTo(-half, hh, -half, hh - r);
-  ctx.lineTo(-half, -hh + r);
-  ctx.quadraticCurveTo(-half, -hh, -half + r, -hh);
-  ctx.closePath();
-  ctx.fill();
-  ctx.lineWidth = Math.max(1.5, hh * 0.12);
-  ctx.strokeStyle = style.edge;
-  ctx.stroke();
-  // top highlight sliver (reads as a lit top edge, like the hand-drawn icons)
-  ctx.save();
-  ctx.globalAlpha = 0.35;
-  ctx.beginPath();
-  ctx.moveTo(-half + r, -hh + hh * 0.18);
-  ctx.lineTo(half - r, -hh + hh * 0.18);
-  ctx.strokeStyle = "#fff";
-  ctx.lineWidth = Math.max(1, hh * 0.1);
-  ctx.stroke();
-  ctx.restore();
-  // detail marks at a fixed WORLD-space period so they never stretch/tile-seam —
-  // they simply repeat more or fewer times depending on the bar's own length.
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(-half, -hh, bw, bh);
-  ctx.clip();
-  if (style.grainEvery) {
-    ctx.strokeStyle = style.edge; ctx.globalAlpha = 0.3; ctx.lineWidth = Math.max(1, hh * 0.08);
-    for (let x = -half + style.grainEvery * 0.5; x < half; x += style.grainEvery) {
-      ctx.beginPath(); ctx.moveTo(x, -hh * 0.5); ctx.lineTo(x + hh * 0.3, hh * 0.6); ctx.stroke();
-    }
-  } else if (style.rivetEvery) {
-    ctx.fillStyle = style.edge; ctx.globalAlpha = 0.55;
-    const rr = Math.max(1.4, hh * 0.16);
-    for (let x = -half + style.rivetEvery * 0.5; x < half; x += style.rivetEvery) {
-      ctx.beginPath(); ctx.arc(x, 0, rr, 0, Math.PI * 2); ctx.fill();
-    }
-  } else if (style.crackEvery) {
-    ctx.strokeStyle = "#fff"; ctx.globalAlpha = 0.55; ctx.lineWidth = Math.max(1, hh * 0.09); ctx.lineCap = "round";
-    for (let x = -half + style.crackEvery * 0.5; x < half; x += style.crackEvery) {
-      ctx.beginPath(); ctx.moveTo(x, -hh * 0.4); ctx.lineTo(x + hh * 0.35, hh * 0.4); ctx.stroke();
-    }
-  } else if (style.dripEvery) {
-    ctx.fillStyle = style.edge; ctx.globalAlpha = 0.6;
-    for (let x = -half + style.dripEvery * 0.5; x < half; x += style.dripEvery) {
-      ctx.beginPath(); ctx.ellipse(x, hh * 0.55, hh * 0.22, hh * 0.32, 0, 0, Math.PI * 2); ctx.fill();
-    }
-  } else if (style.chevronEvery) {
-    ctx.strokeStyle = "#ffd45a"; ctx.globalAlpha = 0.9; ctx.lineWidth = Math.max(1.4, hh * 0.14);
-    ctx.lineCap = "round"; ctx.lineJoin = "round";
-    for (let x = -half + style.chevronEvery * 0.5; x < half; x += style.chevronEvery) {
-      ctx.beginPath(); ctx.moveTo(x - hh * 0.22, -hh * 0.4); ctx.lineTo(x + hh * 0.22, 0); ctx.lineTo(x - hh * 0.22, hh * 0.4); ctx.stroke();
-    }
-  } else if (style.sparkleEvery) {
-    ctx.fillStyle = "#fff"; ctx.globalAlpha = 0.65;
-    for (let x = -half + style.sparkleEvery * 0.5; x < half; x += style.sparkleEvery) {
-      const s = hh * 0.22;
-      ctx.beginPath();
-      ctx.moveTo(x, -s); ctx.lineTo(x + s, 0); ctx.lineTo(x, s); ctx.lineTo(x - s, 0); ctx.closePath();
-      ctx.fill();
-    }
-  }
-  ctx.restore();
-}
-// Per-part-type bar style + any extra decoration drawn after the base bar.
-const BAR_PARTS = {
-  wall: "steel", platform: "steel", ramp: "wood", seesaw: "wood", wedge: "wood",
-  conveyor: "dark", ice: "ice", sticky: "sticky", accelerator: "dark", mirror: "mirror",
-};
-function drawBarPart(ctx, body, transform, opts = {}) {
-  const key = body.plugin && body.plugin.partType;
-  const styleKey = BAR_PARTS[key];
-  if (!styleKey) return false;
-  const t = transform;
-  const center = worldToScreen(body.position.x, body.position.y, t);
-  const { w, h } = bodyDrawSize(body, "plank");
-  const bw = w * t.scale, bh = Math.max(h * t.scale, 10);
-  ctx.save();
-  ctx.translate(center.x, center.y);
-  ctx.rotate(body.angle || 0);
-  if (opts.squash) ctx.scale(opts.squash.sx, opts.squash.sy);
-  drawBar(ctx, bw, bh, BAR_STYLES[styleKey]);
-  // conveyor: small rolling belt arrows on top, in its direction of travel (render-only)
-  if (key === "conveyor" && opts.running && !opts.reducedMotion) {
-    const speed = (body.plugin && body.plugin.surfaceSpeed) || 3;
-    const dir = speed < 0 ? -1 : 1;
-    const period = 34, phase = ((opts.now || 0) / 12) % period;
-    ctx.save();
-    ctx.strokeStyle = "#ffd45a"; ctx.globalAlpha = 0.85; ctx.lineWidth = Math.max(1.4, bh * 0.14);
-    ctx.lineCap = "round"; ctx.lineJoin = "round";
-    for (let x = -bw / 2 + ((dir * phase) % period); x < bw / 2; x += period) {
-      ctx.beginPath();
-      ctx.moveTo(x - dir * bh * 0.22, -bh * 0.22); ctx.lineTo(x + dir * bh * 0.22, 0); ctx.lineTo(x - dir * bh * 0.22, bh * 0.22);
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
-  ctx.restore();
-  return true;
 }
 
 // Saw: a steel disc with radial teeth, spinning via the same render-only
@@ -219,25 +80,21 @@ function drawMotor(ctx, body, transform, opts = {}) {
   return true;
 }
 
-// One-way gate: a static plank with a bold chevron pointing the allowed direction,
-// drawn in the plate's own rotated frame (matches drawBarPart's plank sizing).
-function drawOneway(ctx, body, transform, opts = {}) {
+// One-way plate: dashed plank (bodies pass through it) with arrows along the plate's own
+// +y, the way bodies may travel — matches `velNormal` in engine.js's oneway branch.
+function drawOneway(ctx, body, transform) {
   if (!body.plugin || body.plugin.partType !== "oneway") return false;
-  const t = transform;
-  const center = worldToScreen(body.position.x, body.position.y, t);
-  const { w, h } = bodyDrawSize(body, "plank");
-  const bw = w * t.scale, bh = Math.max(h * t.scale, 10);
-  ctx.save();
-  ctx.translate(center.x, center.y);
-  ctx.rotate(body.angle || 0);
-  drawBar(ctx, bw, bh, BAR_STYLES.steel);
-  // chevrons point along the plate's own +y (the allowed pass direction), i.e.
-  // "down" in the plate's local frame before rotation — matches the engine's
-  // `velNormal` sign convention in engine.js's oneway branch.
-  ctx.strokeStyle = "#ffd45a"; ctx.globalAlpha = 0.95; ctx.lineWidth = Math.max(1.6, bh * 0.16);
-  ctx.lineCap = "round"; ctx.lineJoin = "round";
-  const cw = bh * 0.3;
-  ctx.beginPath(); ctx.moveTo(-cw, -cw * 0.8); ctx.lineTo(0, cw * 0.6); ctx.lineTo(cw, -cw * 0.8); ctx.stroke();
+  const s = transform.scale, c = worldToScreen(body.position.x, body.position.y, transform);
+  const { w, h } = bodyOwnSize(body), bw = w * s, bh = Math.max(h * s, 5);
+  ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(body.angle || 0);
+  ctx.fillStyle = "rgba(255,212,90,.22)"; ctx.fillRect(-bw / 2, -bh / 2, bw, bh);
+  ctx.strokeStyle = "#ffd45a"; ctx.lineWidth = Math.max(1.3, 2.4 * s); ctx.setLineDash([7 * s, 5 * s]);
+  ctx.strokeRect(-bw / 2, -bh / 2, bw, bh); ctx.setLineDash([]);
+  ctx.lineCap = ctx.lineJoin = "round"; ctx.lineWidth = Math.max(1.5, 4 * s);
+  const q = 8 * s;
+  for (let x = -bw / 2 + 20 * s; x <= bw / 2 - 18 * s; x += 35 * s) {
+    ctx.beginPath(); ctx.moveTo(x - q, -q * 0.6); ctx.lineTo(x, q * 0.7); ctx.lineTo(x + q, -q * 0.6); ctx.stroke();
+  }
   ctx.restore();
   return true;
 }
@@ -434,26 +291,6 @@ function drawSprite(ctx, body, spr, transform, opts = {}) {
   // canvas scale around the body center — never touches the collision shape.
   if (opts.squash) { ctx.scale(opts.squash.sx, opts.squash.sy); }
 
-  // Wide-wall tiling fix: for plank/box bodies whose width is >2.2× the sprite's natural aspect,
-  // tile horizontally instead of stretching.
-  if ((spr.fit === "plank" || spr.fit === "box") && img.naturalWidth && img.naturalHeight) {
-    const ar = img.naturalWidth / img.naturalHeight;
-    const naturalDrawWidth = sh * ar; // width sprite would have at body's height
-    if (sw > 2.2 * naturalDrawWidth) {
-      const tileCount = Math.ceil(sw / naturalDrawWidth);
-      const tileW = naturalDrawWidth;
-      const offsetX = -(tileCount * tileW) / 2;
-      ctx.beginPath();
-      ctx.rect(-sw/2, -sh/2, sw, sh);
-      ctx.clip();
-      for (let i = 0; i < tileCount; i++) {
-        ctx.drawImage(img, offsetX + i * tileW, -sh/2, tileW, sh);
-      }
-      ctx.restore();
-      return true;
-    }
-  }
-
   ctx.drawImage(img, -sw/2, -sh/2, sw, sh);
   // Hit-flash: brief white wash on hard impact (uses the sprite as a mask).
   if (opts.flash > 0) {
@@ -479,20 +316,27 @@ export function resizeCanvas(canvas, world) {
 }
 
 // Selection ring around a placed part's bodies (play-mode select → rotate/delete).
-// Dashed accent circle sized to the union AABB, marching so it reads as "active".
+// A dashed outline that follows the part, marching so it reads as "active".
 function drawSelection(ctx, bodies, t, theme, opts) {
   if (!bodies || !bodies.length) return;
-  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-  for (const b of bodies) { minX = Math.min(minX, b.bounds.min.x); minY = Math.min(minY, b.bounds.min.y); maxX = Math.max(maxX, b.bounds.max.x); maxY = Math.max(maxY, b.bounds.max.y); }
-  const c = worldToScreen((minX + maxX) / 2, (minY + maxY) / 2, t);
-  const r = (Math.hypot(maxX - minX, maxY - minY) / 2 + 14) * t.scale;
   ctx.save();
   ctx.strokeStyle = theme.accent || "#ffd166";
   ctx.lineWidth = Math.max(1.5, 2.5 * t.scale);
   ctx.setLineDash([8, 6]);
   ctx.lineDashOffset = opts.reducedMotion ? 0 : -(opts.now || 0) / 40;
-  ctx.globalAlpha = 0.9;
-  ctx.beginPath(); ctx.arc(c.x, c.y, r, 0, Math.PI * 2); ctx.stroke();
+  const pad = 9;
+  for (const b of bodies) {
+    if (b.plugin && b.plugin.partType === "rope" && bodies.length > 1 && !b.isStatic) continue;
+    const c = worldToScreen(b.position.x, b.position.y, t);
+    ctx.save(); ctx.translate(c.x, c.y);
+    ctx.beginPath();
+    if (b.circleRadius) ctx.arc(0, 0, (b.circleRadius + pad) * t.scale, 0, Math.PI * 2);
+    else if (b.vertices.length === 4 && b.parts.length === 1) {
+      const { w, h } = bodyOwnSize(b);
+      ctx.rotate(b.angle || 0); ctx.rect(-(w / 2 + pad) * t.scale, -(h / 2 + pad) * t.scale, (w + 2 * pad) * t.scale, (h + 2 * pad) * t.scale);
+    } else ctx.rect((b.bounds.min.x - b.position.x - pad) * t.scale, (b.bounds.min.y - b.position.y - pad) * t.scale, (b.bounds.max.x - b.bounds.min.x + 2 * pad) * t.scale, (b.bounds.max.y - b.bounds.min.y + 2 * pad) * t.scale);
+    ctx.stroke(); ctx.restore();
+  }
   ctx.restore();
 }
 
@@ -566,85 +410,52 @@ function withAlpha(c, a) {
   const al = Number.isFinite(a) ? Math.max(0, Math.min(1, a)) : 0; // never emit NaN
   return `rgba(${r},${g},${b},${al})`;
 }
-// Scale a color toward black (f<1) or white (f>1) — for cheap gradient stops.
-function shade(c, f) {
-  const { r, g, b } = parseColor(c);
-  const cl = (v) => Math.max(0, Math.min(255, Math.round(v)));
-  if (f <= 1) return `rgb(${cl(r * f)},${cl(g * f)},${cl(b * f)})`;
-  const t = f - 1;
-  return `rgb(${cl(r + (255 - r) * t)},${cl(g + (255 - g) * t)},${cl(b + (255 - b) * t)})`;
-}
-
-// Themed atmospheric backdrop: a soft vertical gradient (depth) plus a few slow
-// drifting motes (parallax dust). Screen-space, drawn behind the shaken world so
-// it stays steady while the camera kicks. Deterministic from `now` (no state).
-function drawBackground(ctx, theme, now, reduced) {
-  const w = ctx.canvas.width, h = ctx.canvas.height;
-  const g = ctx.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, shade(theme.bg, 1.18));
-  g.addColorStop(0.55, theme.bg);
-  g.addColorStop(1, shade(theme.bg, 0.82));
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, w, h);
-  if (reduced) return;
-  // drifting motes — incommensurate sines so they wander, low alpha so they whisper
-  ctx.save();
-  ctx.fillStyle = withAlpha(theme.accent, 0.06);
-  const n = 14;
-  for (let i = 0; i < n; i++) {
-    const px = (0.5 + 0.5 * Math.sin(now / (5200 + i * 240) + i * 1.7)) * w;
-    const py = (0.5 + 0.5 * Math.sin(now / (6100 + i * 180) + i * 0.9)) * h;
-    const r = (1.5 + (i % 4)) * (w / 1280);
-    ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.restore();
-}
-
-// Screen-space vignette: darkens the corners to focus the eye on the playfield.
-// Drawn last (over the shaken world) so it never moves.
-function drawVignette(ctx) {
-  const w = ctx.canvas.width, h = ctx.canvas.height;
-  const g = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.42, w / 2, h / 2, Math.max(w, h) * 0.72);
-  g.addColorStop(0, "rgba(0,0,0,0)");
-  g.addColorStop(1, "rgba(0,0,0,0.28)");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, w, h);
-}
-
-// Offscreen grid cache: the static grid is re-strokeable every frame, but caching
-// it to an offscreen canvas (keyed by size+theme) removes ~66 line strokes/frame —
-// the research's top Canvas2D perf win, and headroom for the new effects.
-let _gridCache = null, _gridKey = "";
-function getGrid(theme, transform, w, h) {
-  const key = `${w}x${h}:${theme.grid}`;
-  if (_gridCache && _gridKey === key) return _gridCache;
-  const off = (typeof OffscreenCanvas !== "undefined")
-    ? new OffscreenCanvas(w, h)
-    : Object.assign(document.createElement("canvas"), { width: w, height: h });
-  const g = off.getContext("2d");
-  g.strokeStyle = theme.grid; g.lineWidth = 1; g.beginPath();
-  for (let x = 0; x <= 1280; x += 40) { const a = worldToScreen(x, 0, transform), b = worldToScreen(x, 720, transform); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); }
-  for (let y = 0; y <= 720; y += 40) { const a = worldToScreen(0, y, transform), b = worldToScreen(1280, y, transform); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); }
-  g.stroke();
-  _gridCache = off; _gridKey = key;
-  return off;
-}
-
-// Soft contact shadow blob under a body (cheap depth cue; static parts get a
-// flatter shadow, dynamic parts a rounder one). World-space, behind everything.
+// Drop shadow: the part's own outline, offset — so it follows the real shape.
 function drawBodyShadow(ctx, body, t) {
-  const b = body.bounds;
-  const w = (b.max.x - b.min.x) * t.scale;
-  const cx = body.position.x * t.scale + t.ox;
-  const top = b.max.y * t.scale + t.oy;
-  const rx = Math.max(6, w * 0.45), ry = Math.max(3, rx * 0.22);
+  const d = 5 * t.scale;
+  ctx.fillStyle = "rgba(0,0,0,.2)";
+  for (const part of body.parts && body.parts.length > 1 ? body.parts.slice(1) : [body]) {
+    ctx.beginPath();
+    part.vertices.forEach((v, i) => { const p = worldToScreen(v.x, v.y, t); i ? ctx.lineTo(p.x + d, p.y + d * 1.4) : ctx.moveTo(p.x + d, p.y + d * 1.4); });
+    ctx.closePath(); ctx.fill();
+  }
+}
+
+// Dashed circle: how far a magnet, fan, charge… reaches.
+function drawRange(ctx, body, t, theme) {
+  const range = effectRange(body); if (!range) return;
+  const c = worldToScreen(body.position.x, body.position.y, t);
   ctx.save();
-  ctx.globalAlpha = 0.18;
-  ctx.fillStyle = "#000";
-  ctx.beginPath();
-  ctx.ellipse(cx, top + ry * 0.6, rx, ry, 0, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.beginPath(); ctx.arc(c.x, c.y, range * t.scale, 0, Math.PI * 2);
+  ctx.fillStyle = withAlpha(theme.accent, 0.07); ctx.fill();
+  ctx.setLineDash([3, 7]); ctx.lineWidth = 1.5; ctx.strokeStyle = withAlpha(theme.accent, 0.75); ctx.stroke();
   ctx.restore();
+}
+
+// Where the ball went on the last try: a faint dotted line with a cross at the end.
+function drawTrail(ctx, trail, t, theme) {
+  if (!trail || trail.length < 2) return;
+  ctx.save();
+  ctx.fillStyle = theme.ink; ctx.strokeStyle = theme.accent;
+  const r = Math.max(1.3, 3.4 * t.scale);
+  trail.forEach((q, i) => {
+    const p = worldToScreen(q.x, q.y, t);
+    ctx.globalAlpha = 0.18 + 0.4 * (i / trail.length);
+    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
+  });
+  const e = worldToScreen(trail[trail.length - 1].x, Math.min(trail[trail.length - 1].y, 704), t), k = Math.max(4, 11 * t.scale);
+  ctx.globalAlpha = 0.9; ctx.lineWidth = Math.max(1.6, 4 * t.scale); ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(e.x - k, e.y - k); ctx.lineTo(e.x + k, e.y + k); ctx.moveTo(e.x + k, e.y - k); ctx.lineTo(e.x - k, e.y + k); ctx.stroke();
+  ctx.restore();
+}
+
+// One part, whichever routine owns it. Returns false if only the plain outline is left.
+function drawPart(ctx, body, t, theme, o) {
+  if (drawPartArt(ctx, body, t, o) || drawSaw(ctx, body, t, o) || drawOneway(ctx, body, t) || drawZipline(ctx, body, t, o)
+    || drawLaser(ctx, body, t, theme, o) || drawMouse(ctx, body, t, o) || drawMotor(ctx, body, t, o)
+    || drawCannon(ctx, body, t, o) || drawVacuum(ctx, body, t, theme, o)) return true;
+  const spr = resolveSprite(body.plugin && body.plugin.partType, o.themeId);
+  return !!(spr && drawSprite(ctx, body, spr, t, o));
 }
 
 export function drawWorld(ctx, state, transform, theme, opts = {}) {
@@ -652,8 +463,9 @@ export function drawWorld(ctx, state, transform, theme, opts = {}) {
   const fx = opts.fx || null;
   const shake = fx ? fx.shakeOffset(22) : { x: 0, y: 0, angle: 0 };
 
-  // Steady backdrop (does NOT shake) — gradient depth + drifting motes.
-  drawBackground(ctx, theme, opts.now || 0, opts.reducedMotion);
+  // Steady themed room (does NOT shake).
+  if (opts.loupe) { ctx.fillStyle = theme.bg; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); } // magnifier: plain ground
+  else drawBackdrop(ctx, theme, opts.themeId, t, state.level && state.level.world);
 
   ctx.save();
   // Everything below the chrome shakes together (camera trauma). Rotate/translate
@@ -665,44 +477,29 @@ export function drawWorld(ctx, state, transform, theme, opts = {}) {
     ctx.translate(-cw / 2, -ch / 2);
   }
 
-  // grid (cached offscreen; re-rendered only when size/theme changes)
-  try { ctx.drawImage(getGrid(theme, t, ctx.canvas.width, ctx.canvas.height), 0, 0); }
-  catch { // fallback to direct strokes if OffscreenCanvas/cache fails
-    ctx.strokeStyle = theme.grid; ctx.lineWidth = 1; ctx.beginPath();
-    for (let x = 0; x <= 1280; x += 40) { const a = worldToScreen(x,0,t), b = worldToScreen(x,720,t); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); }
-    for (let y = 0; y <= 720; y += 40) { const a = worldToScreen(0,y,t), b = worldToScreen(1280,y,t); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); }
-    ctx.stroke();
-  }
-
   // goal zone (animated target)
   if (state.goalZone) drawGoal(ctx, state.goalZone, t, theme, opts);
+  if (opts.trail) drawTrail(ctx, opts.trail, t, theme);
 
   // soft shadows first (so they sit under every body)
   for (const body of state.bodies || []) {
     if (body.plugin && body.plugin.partType === "boundary") continue;
-    if (body.plugin && (body.plugin.partType === "goal")) continue;
+    if (body.plugin && ["goal", "rope", "gate", "portal", "vortex", "oneway"].includes(body.plugin.partType)) continue;
     drawBodyShadow(ctx, body, t);
   }
 
+  drawRopes(ctx, state.bodies, t);
+
   // bodies
-  for (const body of state.bodies || []) {
+  const isBall = (b) => b.plugin && b.plugin.partType === "ball"; // drawn last, so nothing placed over it hides it
+  for (const body of [...(state.bodies || []).filter(b => !isBall(b)), ...(state.bodies || []).filter(isBall)]) {
     if (body.plugin && body.plugin.partType === "boundary") continue;
     // The goal body is a sensor-only marker; drawGoal() above already drew the
     // zone's bullseye sized to the real win rectangle — never draw the old
     // fixed-size trophy sprite/vector shape on top of it.
     if (body.plugin && body.plugin.partType === "goal") continue;
     const bodyOpts = bodyFxOpts(body, fx, opts);
-    if (drawBarPart(ctx, body, t, bodyOpts)) continue;   // procedural bar → skip sprite/vector
-    if (drawSaw(ctx, body, t, bodyOpts)) continue;
-    if (drawOneway(ctx, body, t, bodyOpts)) continue;
-    if (drawZipline(ctx, body, t, bodyOpts)) continue;
-    if (drawLaser(ctx, body, t, theme, bodyOpts)) continue;
-    if (drawMouse(ctx, body, t, bodyOpts)) continue;
-    if (drawMotor(ctx, body, t, bodyOpts)) continue;
-    if (drawCannon(ctx, body, t, bodyOpts)) continue;
-    if (drawVacuum(ctx, body, t, theme, bodyOpts)) continue;
-    const spr = resolveSprite(body.plugin && body.plugin.partType, opts.themeId);
-    if (spr && drawSprite(ctx, body, spr, t, bodyOpts)) continue;   // sprite drawn → skip vector
+    if (drawPart(ctx, body, t, theme, bodyOpts)) continue;
     const parts = body.parts && body.parts.length > 1 ? body.parts.slice(1) : [body];
     ctx.fillStyle = body.isStatic ? theme.fixedFill : theme.partFill;
     ctx.strokeStyle = theme.partStroke; ctx.lineWidth = 2;
@@ -752,40 +549,41 @@ export function drawWorld(ctx, state, transform, theme, opts = {}) {
   }
 
   // selection ring (build mode: the tapped placed part, target of ⟲ ✕ ⟳ / R keys)
-  if (opts.selectedBodies) drawSelection(ctx, opts.selectedBodies, t, theme, opts);
+  if (opts.selectedBodies) { opts.selectedBodies.forEach(b => drawRange(ctx, b, t, theme)); drawSelection(ctx, opts.selectedBodies, t, theme, opts); }
 
   // particles (impacts, explosions, confetti) ride above the bodies
   if (fx) fx.drawParticles(ctx, t);
 
-  // ghost (part being placed)
-  if (opts.ghost) {
-    const g = opts.ghost;
-    const ghostSpr = g.partType ? resolveSprite(g.partType, opts.themeId) : null;
-    if (g.body && BAR_PARTS[g.partType]) {
-      ctx.globalAlpha = 0.6;
-      drawBarPart(ctx, g.body, t, opts);
-      ctx.globalAlpha = 1;
-    } else if (ghostSpr && g.body) {
-      ctx.globalAlpha = 0.6;
-      drawSprite(ctx, g.body, ghostSpr, t, opts);
-      ctx.globalAlpha = 1;
-    } else {
-      ctx.globalAlpha = 0.5; ctx.fillStyle = g.valid ? theme.accent : "#e23";
-      ctx.beginPath();
-      const v = g.vertices; const p0 = worldToScreen(v[0].x,v[0].y,t); ctx.moveTo(p0.x,p0.y);
-      for (let i=1;i<v.length;i++){ const p = worldToScreen(v[i].x,v[i].y,t); ctx.lineTo(p.x,p.y); }
-      ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
-    }
+  // see-through parts: the one being placed, and the spot a hint points at
+  for (const g of [opts.hint, opts.ghost]) {
+    if (!g) continue;
+    const isHint = g === opts.hint;
+    const beat = isHint && !opts.reducedMotion ? 0.5 + 0.5 * Math.sin((opts.now || 0) / 260) : 1;
+    ctx.globalAlpha = isHint ? 0.5 + 0.3 * beat : 0.7;
+    g.bodies.forEach(b => drawRange(ctx, b, t, theme));
+    if (g.bodies[0].plugin.partType === "rope") drawRopes(ctx, g.bodies, t);
+    for (const b of g.bodies) drawGhostPart(ctx, b, t, theme, opts, ctx.globalAlpha);
+    ctx.globalAlpha = 1;
+    drawSelection(ctx, g.bodies, t, { accent: g.valid === false ? "#ff4d4d" : isHint ? theme.goal : theme.accent }, opts);
   }
   ctx.restore();
+}
 
-  // vignette sits over the (shaken) world, in steady screen space
-  drawVignette(ctx);
+// The part routines set their own alpha, so ghosts are painted on a scratch canvas and
+// stamped once at the wanted strength.
+let _scratch = null;
+function drawGhostPart(ctx, body, t, theme, opts, alpha) {
+  const w = ctx.canvas.width, h = ctx.canvas.height;
+  if (!_scratch || _scratch.width !== w || _scratch.height !== h) _scratch = Object.assign(document.createElement("canvas"), { width: w, height: h });
+  const g = _scratch.getContext("2d");
+  g.clearRect(0, 0, w, h);
+  if (!drawPart(g, body, t, theme, { ...opts, running: false, flash: 0, squash: null })) return;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(_scratch, 0, 0); ctx.restore();
 }
 
 // Per-body fx options: flash level (from collision) + ball squash-stretch by speed.
 function bodyFxOpts(body, fx, opts) {
-  const o = { now: opts.now, running: opts.running, reducedMotion: opts.reducedMotion, flash: 0, squash: null };
+  const o = { themeId: opts.themeId, now: opts.now, running: opts.running, reducedMotion: opts.reducedMotion, flash: 0, squash: null };
   if (!fx) return o;
   o.flash = fx.flashLevel(body.id);
   if (opts.running && !opts.reducedMotion && body.plugin && body.plugin.partType === "ball" && body.velocity) {

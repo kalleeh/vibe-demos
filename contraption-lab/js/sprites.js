@@ -47,6 +47,10 @@ export const SPRITES = {
   portal:      P("./assets/parts/portal.png","circle"),
   button:      P("./assets/parts/button.png","box"),
   gate:        P("./assets/parts/gate.png","box"),
+  // Square parts drawn with their tray emblem (src is only a fallback name; see resolveSprite)
+  cheese:   P("./assets/parts/wedge.png","box", { overflow: 0.3 }),
+  outlet:   P("./assets/parts/button.png","box", { overflow: 0.2 }),
+  scissors: P("./assets/parts/wedge.png","box", { overflow: 0.4 }),
 };
 
 import { canvasEmblem, spriteDataURI } from "./part-icons.js";
