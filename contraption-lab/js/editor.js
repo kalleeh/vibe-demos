@@ -3,7 +3,8 @@
 
 import { validateLevel, serializeLevel, cloneLevel } from "./level.js";
 import { fitTransform, screenToWorld } from "./geom.js";
-import { Sim, TAP_RADIUS } from "./engine.js";
+import { Sim } from "./engine.js";
+const TAP_RADIUS = 80;
 import { drawWorld, resizeCanvas } from "./render.js";
 import { tokens } from "./theme.js";
 import { PARTS, PALETTE_TYPES } from "./parts.js";

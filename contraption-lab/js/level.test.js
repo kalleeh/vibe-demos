@@ -1,3 +1,4 @@
+const RealMatter = globalThis.Matter; // some case sets below swap in a stub
 import { snap, aabbOverlap, pointInRect, fitTransform, screenToWorld, reflect, raySegmentIntersect, rayCircleIntersect, pointInCone } from "./geom.js";
 
 export async function levelCases() {
@@ -491,3 +492,49 @@ export async function runTests(extra = []) {
   return { passed, failed };
 }
 function assert(cond, msg="assertion failed") { if (!cond) throw new Error(msg); }
+
+// Behaviour of placed parts, hit-testing and how a run ends.
+export async function playCases() {
+  const { Sim, STEP_MS } = await import("./engine.js");
+  const { conveyorDir } = await import("./parts.js");
+  const { barFrame, drawPartArt } = await import("./part-art.js");
+  const { OFFICIAL_LEVELS } = await import("./levels/official.js");
+  const { DEMO_TRACK_D_LEVELS } = await import("./levels/demo-track-d.js");
+  const { DEMO_TRACK_E_LEVELS } = await import("./levels/demo-track-e.js");
+  const level = (fixed, inventory, ball = { x: 470, y: 100 }) => ({ schema: 1, world: { w: 1280, h: 720, gravity: 1 },
+    goal: { type: "dwell", object: "ball", zone: { x: 1240, y: 40, w: 20, h: 20 }, ms: 400 }, fixed, start: [{ type: "ball", tag: "ball", ...ball }], inventory });
+  const run = (sim, ms) => { while (sim.state === "running" && sim.elapsed < ms) sim.step(STEP_MS); return sim; };
+  const placed = (type, angle = 0) => { const s = new Sim(level([], [{ type, count: 1 }])); s.addPlayerPart(type, 400, 400, angle); return s; };
+  return [
+    { name: "upright bars are drawn upright (every level)", fn: () => {
+        for (const l of [...OFFICIAL_LEVELS, ...DEMO_TRACK_D_LEVELS, ...DEMO_TRACK_E_LEVELS]) for (const b of new Sim(l).bodies) {
+          if (b.vertices.length !== 4 || b.parts.length > 1) continue;
+          const f = barFrame(b), c = Math.abs(Math.cos(f.angle)), s = Math.abs(Math.sin(f.angle));
+          const w = f.len * c + f.thick * s, h = f.len * s + f.thick * c; // extent of what gets painted
+          const bw = b.bounds.max.x - b.bounds.min.x, bh = b.bounds.max.y - b.bounds.min.y;
+          if (Math.abs(w - bw) > 1 || Math.abs(h - bh) > 1) throw new Error(`${l.id} ${b.plugin.partType}: painted ${w | 0}x${h | 0}, body ${bw | 0}x${bh | 0}`);
+        } } },
+    { name: "a placed seesaw turns once the run starts", fn: () => {
+        const s = placed("seesaw"); s.run(); const p = s.bodies.find(b => b.plugin.partType === "seesaw"); run(s, 2500);
+        if (p.isStatic || Math.abs(p.angle) < 0.1) throw new Error("seesaw stayed frozen"); } },
+    { name: "a turned conveyor pushes the other way; old scenery keeps pushing right", fn: () => {
+        const s = placed("conveyor", Math.PI); if (conveyorDir(s.bodies.at(-1)) !== -1) throw new Error("placed belt should push left");
+        const o = new Sim(level([{ type: "conveyor", x: 400, y: 400, angle: Math.PI }], [])); if (conveyorDir(o.bodies.find(b => b.plugin.partType === "conveyor")) !== 1) throw new Error("scenery belt changed"); } },
+    { name: "placedAt follows the part's outline", fn: () => {
+        const s = placed("ramp", 0);
+        if (s.placedAt(470, 400, 5) !== 0) throw new Error("end of the ramp not hit");
+        if (s.placedAt(400, 440, 5) !== -1) throw new Error("40 below should miss"); } },
+    { name: "two dominoes 40 apart are separate targets", fn: () => {
+        const s = placed("domino"); if (s.placedAt(440, 400, 5) !== -1) throw new Error("spot beside a domino is taken"); } },
+    { name: "moving a part keeps it after reset", fn: () => {
+        const s = placed("gears"); s.movePlacedAt(0, 500, 300); s.reset(); if (s.bodies.at(-2).position.x !== 500) throw new Error("not moved"); } },
+    { name: "lost reasons: fell, stuck", fn: () => {
+        const a = new Sim(level([], [])); a.run(); run(a, 9000); if (a.lostReason !== "fell") throw new Error("fell: " + a.lostReason);
+        const b = new Sim(level([{ type: "wall", x: 470, y: 300, w: 300 }], [])); b.run(); run(b, 31000);
+        if (b.lostReason !== "stuck" || b.elapsed > 9000) throw new Error("stuck: " + b.lostReason + " " + b.elapsed); } },
+    { name: "a burning fuse keeps a resting ball's run alive", fn: () => {
+        const s = new Sim(level([{ type: "wall", x: 470, y: 300, w: 300 }, { type: "tnt", x: 900, y: 600, fuseMs: 12000 }, { type: "wall", x: 900, y: 660 }], []));
+        s.run(); run(s, 11000); if (s.state !== "running") throw new Error("ended early: " + s.lostReason); } },
+    { name: "drawPartArt leaves unknown parts to the sprites", fn: () => { if (drawPartArt(null, { plugin: { partType: "crate" } }, {}, {})) throw new Error("crate is a sprite"); } },
+  ].map(c => ({ name: c.name, fn: () => { globalThis.Matter = RealMatter; c.fn(); } }));
+}

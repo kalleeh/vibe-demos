@@ -30,7 +30,7 @@ export const DEFS = `
 // Ported verbatim from the handoff where a part maps; authored in the same style
 // (same gradients, stroke weights, drop-shadow) for parts the mockup didn't cover.
 const ART = {
-  ramp: `<path d="M5 31 H35 L5 13 Z" fill="url(#clWoodL)" stroke="#3a2412" stroke-width="2.4" stroke-linejoin="round"/><path d="M5 31 H35 V34 H5 Z" fill="url(#clWoodD)" stroke="#3a2412" stroke-width="2.4" stroke-linejoin="round"/><path d="M10 27 H27 M10 23 L22 23" stroke="#6e4520" stroke-width="1.5" stroke-linecap="round" opacity=".55"/>`,
+  ramp: `<g transform="rotate(18 20 20)"><rect x="4" y="16" width="32" height="8" rx="2" fill="url(#clWoodL)" stroke="#3a2412" stroke-width="1.8"/><path d="M12 18 l2 4 M21 18 l2 4 M29 18 l2 4" stroke="#3a2412" stroke-width="1.2" opacity=".5"/></g>`,
   fan: `<circle cx="20" cy="20" r="14" fill="url(#clSteel)" stroke="#2a3340" stroke-width="2.4"/><g stroke="#2a3340" stroke-width="1.4"><path d="M20 20 C18 10 27 10 26 18 Z" fill="url(#clSteelD)"/><path d="M20 20 C30 22 27 30 21 26 Z" fill="url(#clSteelD)"/><path d="M20 20 C10 23 11 13 18 15 Z" fill="url(#clSteelD)"/></g><circle cx="20" cy="20" r="3.4" fill="url(#clRed)" stroke="#7a1d12" stroke-width="1.6"/>`,
   conveyor: `<rect x="4" y="14" width="32" height="13" rx="6.5" fill="url(#clDark)" stroke="#11161f" stroke-width="2.4"/><circle cx="12" cy="20.5" r="3" fill="url(#clSteel)" stroke="#11161f" stroke-width="1.5"/><circle cx="28" cy="20.5" r="3" fill="url(#clSteel)" stroke="#11161f" stroke-width="1.5"/><path d="M16 20.5 H24 M21.5 18 L24.5 20.5 L21.5 23" stroke="#ffd45a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`,
   seesaw: `<path d="M14 31 H26 L20 21 Z" fill="url(#clSteelD)" stroke="#2a3340" stroke-width="2"/><g transform="rotate(-9 20 20)"><rect x="5" y="14" width="30" height="6" rx="3" fill="url(#clWoodL)" stroke="#3a2412" stroke-width="2.2"/></g>`,
@@ -42,7 +42,7 @@ const ART = {
   tnt: `<rect x="9" y="15" width="22" height="16" rx="2" fill="url(#clRedF)" stroke="#7a1d12" stroke-width="2.2"/><rect x="9" y="19" width="22" height="3.6" fill="#f4e4c0" opacity=".92"/><path d="M9 26 H31" stroke="#7a1d12" stroke-width="1"/><path d="M20 15 V10 C20 8 23 8 23 10" fill="none" stroke="#3a2412" stroke-width="1.8"/><circle cx="23.5" cy="9" r="1.8" fill="#ffb13a"/>`,
   spring: `<path d="M11 9 H29 M11 31 H29" stroke="#2a3340" stroke-width="2.4" stroke-linecap="round"/><path d="M14 9 C7 12 33 14 26 17 C19 20 7 22 14 25 C21 28 33 29 26 31" fill="none" stroke="#5b6878" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 9 C7 12 33 14 26 17 C19 20 7 22 14 25 C21 28 33 29 26 31" fill="none" stroke="url(#clSteelD)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`,
   weight: `<path d="M13.5 13 A6.5 6.5 0 0 1 26.5 13" fill="none" stroke="#1c232e" stroke-width="3.6"/><circle cx="20" cy="24" r="11" fill="url(#clIron)" stroke="#11161f" stroke-width="2.4"/><ellipse cx="16" cy="20" rx="3.2" ry="2" fill="#aebcc9" opacity=".5"/>`,
-  wedge: `<path d="M6 30 H34 L6 18 Z" fill="url(#clWoodL)" stroke="#3a2412" stroke-width="2.4" stroke-linejoin="round"/><path d="M6 30 H34 V33 H6 Z" fill="url(#clWoodD)" stroke="#3a2412" stroke-width="2.4" stroke-linejoin="round"/><path d="M12 27 H27" stroke="#6e4520" stroke-width="1.4" opacity=".5"/>`,
+  wedge: `<path d="M6 32 H34 L34 9 Z" fill="url(#clWoodL)" stroke="#3a2412" stroke-width="2.4" stroke-linejoin="round"/><path d="M6 30 H34 V33 H6 Z" fill="url(#clWoodD)" stroke="#3a2412" stroke-width="2.4" stroke-linejoin="round"/><path d="M12 27 H27" stroke="#6e4520" stroke-width="1.4" opacity=".5"/>`,
   rope: `<g fill="none" stroke-linecap="round"><path d="M11 13 C31 9 31 18 12 18 C31 18 31 27 12 26 C28 25 28 32 15 31" stroke="#7a4a20" stroke-width="5.4"/><path d="M11 13 C31 9 31 18 12 18 C31 18 31 27 12 26 C28 25 28 32 15 31" stroke="url(#clCopper)" stroke-width="3.4"/></g>`,
   bumper: `<circle cx="20" cy="21" r="13" fill="url(#clYellow)" stroke="#8a5a10" stroke-width="2.2"/><circle cx="20" cy="21" r="8" fill="url(#clRed)" stroke="#7a1d12" stroke-width="2"/><ellipse cx="17" cy="17.5" rx="2.6" ry="1.8" fill="#fff" opacity=".55"/>`,
   trampoline: `<path d="M6 16 L9 30 M34 16 L31 30" stroke="#2a3340" stroke-width="2.4" stroke-linecap="round"/><g stroke="url(#clSteelD)" stroke-width="1.6"><path d="M10 17 V25 M20 18 V28 M30 17 V25"/></g><ellipse cx="20" cy="16" rx="15" ry="5" fill="url(#clBlue)" stroke="#1d4f86" stroke-width="2.2"/><ellipse cx="16" cy="14.5" rx="3.5" ry="1.4" fill="#fff" opacity=".4"/>`,
@@ -97,7 +97,7 @@ export const hasIcon = (type) => !!ART[type];
 //     sticky/accelerator) — keep their tiling PNG.
 export const CANVAS_EMBLEM = new Set([
   "gear", "bumper", "vortex", "portal",
-  "balloon", "crate", "weight", "tnt", "magnet", "wedge",
+  "balloon", "crate", "weight", "tnt", "magnet", "cheese", "outlet", "scissors",
 ]);
 export const canvasEmblem = (type) => CANVAS_EMBLEM.has(type) && !!ART[type];
 

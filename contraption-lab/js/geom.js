@@ -77,3 +77,37 @@ export function rayCircleIntersect(origin, dir, center, radius) {
   if (t == null) return null;
   return { t, point: { x: origin.x + dir.x * t, y: origin.y + dir.y * t } };
 }
+
+// Distance from (px,py) to a convex polygon given by its vertices; 0 inside.
+export function distToPolygon(px, py, vs) {
+  let inside = true, best = Infinity;
+  for (let i = 0; i < vs.length; i++) {
+    const a = vs[i], b = vs[(i + 1) % vs.length];
+    const ex = b.x - a.x, ey = b.y - a.y, len2 = ex * ex + ey * ey || 1;
+    if (ex * (py - a.y) - ey * (px - a.x) < 0) inside = false; // Matter winds clockwise on screen
+    const k = Math.max(0, Math.min(1, ((px - a.x) * ex + (py - a.y) * ey) / len2));
+    best = Math.min(best, Math.hypot(px - a.x - ex * k, py - a.y - ey * k));
+  }
+  return inside ? 0 : best;
+}
+// Same for a whole part (one or more Matter bodies, compound ones included).
+export function distToBodies(px, py, bodies) {
+  let best = Infinity;
+  for (const b of bodies) for (const part of b.parts && b.parts.length > 1 ? b.parts.slice(1) : [b]) {
+    best = Math.min(best, distToPolygon(px, py, part.vertices));
+  }
+  return best;
+}
+// Index of the part under (or nearest within `slop` of) the point, or -1. `list` is an
+// array of body arrays. Among parts the point lies inside, the closest centre wins.
+export function pickPart(px, py, list, slop) {
+  let idx = -1, best = Infinity;
+  list.forEach((bodies, i) => {
+    if (!bodies.length) return;
+    const d = distToBodies(px, py, bodies);
+    if (d > slop) return;
+    const score = d * 1000 + Math.hypot(bodies[0].position.x - px, bodies[0].position.y - py);
+    if (score < best) { best = score; idx = i; }
+  });
+  return idx;
+}

@@ -2,171 +2,219 @@ import { screenToWorld, snap, snapAngle, ROTATE_STEP, PLACE_GRID } from "./geom.
 import { makePart } from "./parts.js";
 import { isRotatable } from "./engine.js";
 
-// Touch/pointer placement, only active in the "build" state.
-// Tap model (no fragile double-tap timing):
-//   • tap on empty space with a selected part type and remaining > 0 → place it
-//     (the new part becomes the selection so it can be rotated right away)
-//   • tap ON a placed part → select it (highlight + ⟲ ✕ ⟳ controls appear)
-//   • tap the already-selected part again → delete it (refunds inventory)
-//   • ⟲/⟳ buttons, R / Shift+R, [ / ] → rotate the selection by one 15° step
-//   • two fingers down near a placed (single-body) part → twist to rotate it
-// Every angle snaps to the absolute 15° grid (geom.js ROTATE_STEP) so the verifier's
-// documented solutions are exactly reproducible by hand.
-// A tap that moved more than DRAG_SLOP between down and up is treated as a drag
-// (ignored for now — kept simple), so a stray finger-slide never mis-places.
-const DRAG_SLOP = 18; // world units
+// Pointer + keyboard handling for the play field, only active in the "build" state.
+//   • press a placed part → select it (⟲ ✕ ⟳ appear); keep holding and slide → move it
+//   • slide a part off the field → take it back to the tray
+//   • press an empty spot with a tray part chosen → place it where the finger lifts
+//   • drag a tile out of the tray → place it where it is dropped (main.js calls trayDrag)
+//   • two fingers → twist the selected (or nearest) part
+//   • arrows / Enter / R / Delete → the same without a pointer
+// Nothing is ever removed by a plain tap. Positions snap to PLACE_GRID and angles to
+// ROTATE_STEP, so the verifier's documented solutions are reproducible by hand.
+const DRAG_PX = 6;        // finger/mouse travel (CSS px) before a press becomes a drag
+const SLOP_PX = { mouse: 10, touch: 16, placing: 5 }; // how near to a part counts as on it
+const FINGER_LIFT = 46;   // a part dragged from the tray by touch floats this far above the finger
 
-// Each part's own default angle (ramp tilts, mirror's 45°, etc. — see parts.js
-// build() defaults) so a tray-placed part lands at the same tilt the ghost
-// preview already shows while hovering, instead of always snapping flat.
+// Each part's own default angle (ramp tilts, mirror's 45°, …, see parts.js build()).
 export function defaultAngleFor(type) {
   try { return makePart(type, { x: 0, y: 0 }).bodies[0].angle || 0; }
   catch { return 0; }
 }
+// The angle a tray part arrives at: the level may say (inventory entry `angle`),
+// otherwise the part's default.
+export function trayAngle(level, type) {
+  const inv = (level.inventory || []).find(i => i.type === type);
+  return inv && typeof inv.angle === "number" ? inv.angle : defaultAngleFor(type);
+}
 
 export class PlacementController {
   constructor(canvas, sim, opts) {
-    this.canvas = canvas; this.sim = sim; this.opts = opts; this.ghost = null;
-    this._down = this._down.bind(this); this._move = this._move.bind(this); this._up = this._up.bind(this);
-    canvas.addEventListener("pointerdown", this._down);
-    canvas.addEventListener("pointermove", this._move);
-    canvas.addEventListener("pointerup", this._up);
-    canvas.addEventListener("pointercancel", this._up);
-    this.pointers = new Map();  // pointerId -> world {x,y}, tracks concurrent touches
-    this.rotating = null;       // {idx, pointerIds:[a,b], startAngle, startFingerAngle} while twisting
-    this.rotatedIds = null;     // pointerIds from a just-ended twist still awaiting their own pointerup
-    this.selectedIdx = -1;      // index into sim.placed of the selected part, or -1
+    this.canvas = canvas; this.sim = sim; this.opts = opts;
+    this._on = { pointerdown: e => this._down(e), pointermove: e => this._move(e), pointerup: e => this._up(e),
+      pointercancel: e => this._cancel(e), pointerleave: () => { if (!this.pointers.size && this.ghost && !this.keyGhost) { this.ghost = null; opts.onChange(); } } };
+    for (const k in this._on) canvas.addEventListener(k, this._on[k]);
+    this._reset();
   }
-  setSim(sim) { this.sim = sim; this.ghost = null; this._clearGesture(); this.selectedIdx = -1; }
-  _clearGesture() { this.pointers.clear(); this.rotating = null; this.rotatedIds = null; }
+  setSim(sim) { this.sim = sim; this._reset(); }
+  _reset() {
+    this.pointers = new Map();  // pointerId -> world {x,y}
+    this.drag = null;           // {mode:"part"|"new", …} while one pointer is down
+    this.twist = null;          // {idx, startAngle, startFinger} while two are
+    this.ghost = null;          // {x, y, type, valid}
+    this.keyGhost = false;      // the ghost is being steered with the arrow keys
+    this.focus = null;          // {x, y, clientX} the spot a finger is working on (magnifier)
+    this.selectedIdx = -1;
+  }
   get selectedSpec() { return this.selectedIdx >= 0 ? (this.sim.placed[this.selectedIdx] || null) : null; }
+  get building() { return this.sim.state === "build"; }
 
-  // Select (idx >= 0) or clear (-1) the selection; notifies the UI so the ⟲ ✕ ⟳
-  // controls can follow the part.
   select(idx) {
     this.selectedIdx = idx >= 0 && idx < this.sim.placed.length ? idx : -1;
-    if (this.opts.onSelect) this.opts.onSelect(this.selectedSpec);
+    if (this.selectedIdx >= 0) { this.ghost = null; this.keyGhost = false; }
+    this.opts.onSelect(this.selectedSpec);
     this.opts.onChange();
   }
-  // Rotate the selected part by `steps` × 15°, snapped to the absolute 15° grid.
   rotateSelected(steps) {
     const spec = this.selectedSpec;
-    if (!spec || this.sim.state !== "build" || !isRotatable(spec.type)) return false;
+    if (!spec || !this.building || !isRotatable(spec.type)) return false;
     this.sim.rotatePlacedAt(this.selectedIdx, snapAngle((spec.angle || 0) + steps * ROTATE_STEP));
-    if (this.opts.onSelect) this.opts.onSelect(spec);
+    this.opts.onSelect(spec); this.opts.onEdited(); this.opts.onChange();
+    return true;
+  }
+  deleteSelected() {
+    if (this.selectedIdx < 0 || !this.building) return false;
+    const ok = this.sim.removePlacedAt(this.selectedIdx);
+    this.select(-1);
+    if (ok) this.opts.onRemoved();
+    return ok;
+  }
+  place(type, x, y) {
+    if (!this.building || !type || this.opts.remaining(type) <= 0) return false;
+    const p = this._inWorld(x, y);
+    this.sim.addPlayerPart(type, p.x, p.y, this.opts.trayAngle(type));
+    this.ghost = null; this.keyGhost = false;
+    this.opts.onPlaced(type);
+    this.select(this.sim.placed.length - 1);
+    return true;
+  }
+
+  // ---- keyboard ----
+  nudge(dx, dy) {
+    if (!this.building) return false;
+    const spec = this.selectedSpec;
+    if (spec) {
+      const p = this._inWorld(spec.x + dx * PLACE_GRID, spec.y + dy * PLACE_GRID);
+      this.sim.movePlacedAt(this.selectedIdx, p.x, p.y);
+      this.opts.onSelect(spec); this.opts.onEdited(); this.opts.onChange();
+      return true;
+    }
+    const type = this.opts.getSelectedType();
+    if (!type || this.opts.remaining(type) <= 0) return false;
+    const g = this.ghost || { x: this.sim.level.world.w / 2, y: this.sim.level.world.h / 2 };
+    const p = this._inWorld(g.x + dx * PLACE_GRID, g.y + dy * PLACE_GRID);
+    this.ghost = { ...p, type, valid: true }; this.keyGhost = true;
     this.opts.onChange();
     return true;
   }
-  // Remove the selected part (refunds inventory via onCountsChanged).
-  deleteSelected() {
-    if (this.selectedIdx < 0 || this.sim.state !== "build") return false;
-    const ok = this.sim.removePlacedAt(this.selectedIdx);
-    if (ok && this.opts.onCountsChanged) this.opts.onCountsChanged();
-    this.select(-1);
-    return ok;
-  }
+  placeGhost() { return !!(this.keyGhost && this.ghost) && this.place(this.ghost.type, this.ghost.x, this.ghost.y); }
 
-  _w(e) {
-    const r = this.canvas.getBoundingClientRect(); const t = this.opts.getTransform();
-    return screenToWorld((e.clientX - r.left) * this.canvas.width / r.width,
-                         (e.clientY - r.top) * this.canvas.height / r.height, t);
+  // ---- dragging a tile out of the tray ----
+  trayDrag(type, e) {
+    const y = e.clientY - (e.pointerType === "touch" ? FINGER_LIFT : 0);
+    if (!this._overCanvas(e.clientX, y)) { this.ghost = null; this.focus = null; this.opts.onChange(); return null; }
+    const w = this._toWorld(e.clientX, y), p = this._inWorld(w.x, w.y);
+    this.ghost = { ...p, type, valid: true };
+    this.focus = e.pointerType === "touch" ? { ...p, clientX: e.clientX } : null;
+    this.opts.onChange();
+    return p;
   }
-  _fingerAngle() {
-    const pts = [...this.pointers.values()];
-    return Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
+  trayDrop(type, e) { const p = this.trayDrag(type, e); this.ghost = null; this.focus = null; this.opts.onChange(); return p ? this.place(type, p.x, p.y) : false; }
+
+  // ---- helpers ----
+  _toWorld(cx, cy) {
+    const r = this.canvas.getBoundingClientRect();
+    return screenToWorld((cx - r.left) * this.canvas.width / r.width, (cy - r.top) * this.canvas.height / r.height, this.opts.getTransform());
   }
+  _inWorld(x, y) {
+    const { w, h } = this.sim.level.world;
+    return { x: snap(Math.max(0, Math.min(w, x)), PLACE_GRID), y: snap(Math.max(0, Math.min(h, y)), PLACE_GRID) };
+  }
+  _overCanvas(cx, cy) { const r = this.canvas.getBoundingClientRect(); return cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom; }
+  _pxToWorld(px) { return px * (this.canvas.width / this.canvas.clientWidth) / this.opts.getTransform().scale; }
+  _canPlace() { const t = this.opts.getSelectedType(); return !!t && this.opts.remaining(t) > 0; }
+  _hit(w, pointerType) {
+    const slop = this._canPlace() ? SLOP_PX.placing : pointerType === "touch" ? SLOP_PX.touch : SLOP_PX.mouse;
+    return this.sim.placedAt(w.x, w.y, this._pxToWorld(slop));
+  }
+  _fingerAngle() { const [a, b] = [...this.pointers.values()]; return Math.atan2(b.y - a.y, b.x - a.x); }
+
+  // ---- pointers ----
   _down(e) {
-    if (this.sim.state !== "build") return;
-    // Guard: a pointer that's already been released by the time this fires
-    // (rare event-ordering edge case, e.g. a very fast tap) throws here rather
-    // than silently no-op-ing — a stray gesture must never break placement.
-    try { this.canvas.setPointerCapture(e.pointerId); } catch {}
-    this.pointers.set(e.pointerId, this._w(e));
-    // Second concurrent finger landing near a rotatable placed part starts a twist.
-    if (this.pointers.size === 2 && !this.rotating) {
-      const [a, b] = [...this.pointers.keys()];
-      const [pa, pb] = [...this.pointers.values()];
-      const mid = { x: (pa.x + pb.x) / 2, y: (pa.y + pb.y) / 2 };
-      const idx = this.sim.placedAt(mid.x, mid.y);
-      const spec = idx >= 0 ? this.sim.placed[idx] : null;
-      if (spec && isRotatable(spec.type)) {
-        this.ghost = null;
-        this.rotating = { idx, pointerIds: [a, b], startAngle: spec.angle || 0, startFingerAngle: this._fingerAngle() };
-        this.select(idx);
-      }
+    if (!this.building || (e.pointerType === "mouse" && e.button !== 0)) return;
+    try { this.canvas.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
+    const w = this._toWorld(e.clientX, e.clientY);
+    this.pointers.set(e.pointerId, w);
+    if (this.pointers.size === 2) { this._startTwist(); return; }
+    if (this.pointers.size > 2) return;
+    const hit = this._hit(w, e.pointerType);
+    if (hit >= 0) {
+      const s = this.sim.placed[hit];
+      this.drag = { mode: "part", idx: hit, dx: s.x - w.x, dy: s.y - w.y, from: { x: s.x, y: s.y }, cx: e.clientX, cy: e.clientY, moved: false, out: false };
+      this.select(hit);
+    } else {
+      this.drag = { mode: "new" };
+      this.select(-1);
+      this._showGhost(w, e);
     }
   }
-  _move(e) {
-    if (this.sim.state !== "build") return;
-    if (!this.pointers.has(e.pointerId)) return;
-    this.pointers.set(e.pointerId, this._w(e));
-    if (this.rotating && this.rotating.pointerIds.includes(e.pointerId)) {
-      const delta = this._fingerAngle() - this.rotating.startFingerAngle;
-      this.sim.rotatePlacedAt(this.rotating.idx, snapAngle(this.rotating.startAngle + delta));
-      if (this.opts.onSelect) this.opts.onSelect(this.selectedSpec);
-      this.opts.onChange();
-      return;
-    }
-    // Single-finger ghost preview only (never while a twist is in progress).
-    if (this.pointers.size !== 1 || this.rotating) return;
-    const w = this._w(e); const type = this.opts.getSelectedType();
-    // ghost preview only when a type is selected and we're not hovering a placed part
-    if (type && this.sim.placedAt(w.x, w.y) < 0) {
-      this.ghost = { x: snap(w.x, PLACE_GRID), y: snap(w.y, PLACE_GRID), type, valid: this.opts.remaining(type) > 0 };
-    } else {
-      this.ghost = null;
-    }
+  _showGhost(w, e) {
+    const type = this.opts.getSelectedType();
+    this.ghost = this._canPlace() ? { ...this._inWorld(w.x, w.y), type, valid: true } : null;
+    this.keyGhost = false;
+    this.focus = this.ghost && e.pointerType === "touch" ? { x: this.ghost.x, y: this.ghost.y, clientX: e.clientX } : null;
     this.opts.onChange();
   }
+  _startTwist() {
+    if (this.drag && this.drag.mode === "part" && this.drag.moved) this.sim.movePlacedAt(this.drag.idx, this.drag.from.x, this.drag.from.y);
+    this.drag = null; this.ghost = null; this.focus = null;
+    const [a, b] = [...this.pointers.values()];
+    let idx = this.sim.placedAt((a.x + b.x) / 2, (a.y + b.y) / 2, this._pxToWorld(40));
+    if (idx < 0) idx = this.selectedIdx;
+    const spec = this.sim.placed[idx];
+    if (!spec || !isRotatable(spec.type)) { this.opts.onChange(); return; }
+    this.twist = { idx, startAngle: spec.angle || 0, startFinger: this._fingerAngle() };
+    this.select(idx);
+  }
+  _move(e) {
+    if (!this.building) return;
+    const w = this._toWorld(e.clientX, e.clientY);
+    if (!this.pointers.has(e.pointerId)) {               // mouse passing over, no button down
+      if (e.pointerType !== "mouse") return;
+      const hit = this._hit(w, "mouse");
+      this.canvas.style.cursor = hit >= 0 ? "grab" : this._canPlace() ? "crosshair" : "default";
+      if (hit < 0) this._showGhost(w, e); else if (this.ghost) { this.ghost = null; this.opts.onChange(); }
+      return;
+    }
+    this.pointers.set(e.pointerId, w);
+    if (this.twist) {
+      if (this.pointers.size < 2) return;
+      this.sim.rotatePlacedAt(this.twist.idx, snapAngle(this.twist.startAngle + this._fingerAngle() - this.twist.startFinger));
+      this.opts.onSelect(this.selectedSpec); this.opts.onEdited(); this.opts.onChange();
+      return;
+    }
+    const d = this.drag; if (!d) return;
+    if (d.mode === "new") { this._showGhost(w, e); return; }
+    if (!d.moved && Math.hypot(e.clientX - d.cx, e.clientY - d.cy) < DRAG_PX) return;
+    d.moved = true;
+    this.canvas.style.cursor = "grabbing";
+    d.out = !this._overCanvas(e.clientX, e.clientY);
+    const p = this._inWorld(w.x + d.dx, w.y + d.dy), s = this.sim.placed[d.idx];
+    if (p.x !== s.x || p.y !== s.y) { this.sim.movePlacedAt(d.idx, p.x, p.y); this.opts.onEdited(); }
+    this.focus = e.pointerType === "touch" ? { x: p.x, y: p.y, clientX: e.clientX } : null;
+    this.opts.onSelect(this.selectedSpec, d.out); this.opts.onChange();
+  }
   _up(e) {
-    const start = this.pointers.get(e.pointerId);
-    this.pointers.delete(e.pointerId);
-    // Releasing either finger of an active twist ends the rotation — the angle
-    // was already committed live, so both pointerIds are consumed with no
-    // further tap-to-place/tap-to-select action. The two fingers of a twist
-    // virtually never lift in the exact same event; track BOTH pointerIds in
-    // `this.rotatedIds` (not just clearing `this.rotating` on the first lift)
-    // so the second finger's own pointerup — arriving after `rotating` is
-    // already null — doesn't fall through and act on the part it just rotated.
-    // These two branches run regardless of sim state so a Run pressed mid-twist
-    // can never leave `rotating` set (which would suppress the ghost forever).
-    if (this.rotating && this.rotating.pointerIds.includes(e.pointerId)) {
-      this.rotatedIds = new Set(this.rotating.pointerIds);
-      this.rotating = null;
-      this.opts.onChange();
+    const known = this.pointers.delete(e.pointerId);
+    this.canvas.style.cursor = "";
+    if (this.twist) { if (!this.pointers.size) this.twist = null; return; } // both fingers must lift first
+    const d = this.drag; this.drag = null; this.focus = null;
+    if (!known || !d || !this.building) { this.ghost = null; return; }
+    if (d.mode === "part") {
+      if (d.moved && d.out) this.deleteSelected();
+      else { this.opts.onSelect(this.selectedSpec); this.opts.onChange(); }
       return;
     }
-    if (this.rotatedIds && this.rotatedIds.has(e.pointerId)) {
-      this.rotatedIds.delete(e.pointerId);
-      if (!this.rotatedIds.size) this.rotatedIds = null;
-      return;
-    }
-    if (this.sim.state !== "build") { this._clearGesture(); return; }
-    if (!start) return;
-    const w = this._w(e);
-    const moved = Math.abs(w.x - start.x) > DRAG_SLOP || Math.abs(w.y - start.y) > DRAG_SLOP;
     this.ghost = null;
-    if (moved) { this.opts.onChange(); return; }
-    // tap on a placed part → select it; tapping the selected part again deletes it
-    const hit = this.sim.placedAt(w.x, w.y);
-    if (hit >= 0) {
-      if (hit === this.selectedIdx) this.deleteSelected(); else this.select(hit);
-      return;
-    }
-    // tap on empty space → place the selected part type if any remain (and select it)
-    const type = this.opts.getSelectedType();
-    if (type && this.opts.remaining(type) > 0) {
-      this.sim.addPlayerPart(type, snap(w.x, PLACE_GRID), snap(w.y, PLACE_GRID), defaultAngleFor(type));
-      this.opts.onPlaced(type);
-      this.select(this.sim.placed.length - 1);
-      return;
-    }
-    this.select(-1);
+    if (!this._overCanvas(e.clientX, e.clientY)) { this.opts.onChange(); return; }
+    const w = this._toWorld(e.clientX, e.clientY);
+    if (!this.place(this.opts.getSelectedType(), w.x, w.y)) { this.opts.onChange(); this.opts.onNothingToPlace(); }
   }
-  destroy() {
-    this.canvas.removeEventListener("pointerdown", this._down);
-    this.canvas.removeEventListener("pointermove", this._move);
-    this.canvas.removeEventListener("pointerup", this._up);
-    this.canvas.removeEventListener("pointercancel", this._up);
+  _cancel(e) {
+    this.pointers.delete(e.pointerId);
+    if (this.drag && this.drag.mode === "part" && this.drag.moved && this.building) this.sim.movePlacedAt(this.drag.idx, this.drag.from.x, this.drag.from.y);
+    this.drag = null; this.ghost = null; this.focus = null;
+    if (!this.pointers.size) this.twist = null;
+    this.opts.onSelect(this.selectedSpec); this.opts.onChange();
   }
+  destroy() { for (const k in this._on) this.canvas.removeEventListener(k, this._on[k]); }
 }

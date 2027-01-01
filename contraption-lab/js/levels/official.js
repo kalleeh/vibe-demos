@@ -5,8 +5,11 @@
 // center-based. Levels build a gentle sloped floor toward a goal pocket so a
 // gravity-fed roll is the core mechanic; later levels add parts and steeper paths.
 
-const lvl = (id, title, goal, fixed, start, inventory, par) =>
-  ({ schema:1, id, title, author:"official", world:{w:1280,h:720,gravity:1}, goal, fixed, start, inventory, par });
+// `text`: { goal: the one-line aim, hint: { text, part } } — the hint first shows its
+// sentence, then outlines `part` (one placement of the documented solution).
+const lvl = (id, title, goal, fixed, start, inventory, par, text = {}) =>
+  ({ schema:1, id, title, author:"official", world:{w:1280,h:720,gravity:1}, goal, fixed, start, inventory, par, goalText: text.goal, hint: text.hint });
+const D = Math.PI / 12; // one rotate step (15°)
 
 const goalAt = (x, y, w=180, h=150) => ({ type:"dwell", object:"ball", zone:{x,y,w,h}, ms:400 });
 
@@ -19,7 +22,8 @@ export const OFFICIAL_LEVELS = [
       {type:"wall",x:1200,y:520,w:24,h:260},
       {type:"goal",x:1040,y:560} ],
     [ {type:"ball",x:170,y:220,tag:"ball"} ],
-    [ {type:"ramp",count:1} ], {parts:1}),
+    [ {type:"ramp",count:1,angle:D} ], {parts:1},
+    { goal:"Bridge the gap so the ball rolls to the target.", hint:{ text:"The ramp belongs between the two slopes.", part:{type:"ramp",x:520,y:400,angle:D} } }),
 
   // 02 — Bounce: teach bumper. The ball falls off the first slope into open air; the
   // bumper redirects the fall onto the goal slope below. The tall right wall catches

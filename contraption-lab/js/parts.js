@@ -49,7 +49,7 @@ export const PARTS = {
   conveyor: {
     label: "Conveyor", movable: true, fixedByDefault: true,
     // engine reads plugin.surfaceSpeed to set tangential velocity on contact
-    build: (s, M) => { const b = M.Bodies.rectangle(s.x, s.y, s.w||160, 18, { isStatic:true, angle:s.angle||0, friction:0.9 }); b.plugin = { partType:"conveyor", tag:s.tag||null, surfaceSpeed:s.surfaceSpeed||3 }; return { bodies:[b], constraints:[] }; },
+    build: (s, M) => { const b = M.Bodies.rectangle(s.x, s.y, s.w||160, 18, { isStatic:true, angle:s.angle||0, friction:0.9 }); b.plugin = { partType:"conveyor", tag:s.tag||null, surfaceSpeed:s.surfaceSpeed||3, follow:!!s.follow }; return { bodies:[b], constraints:[] }; },
   },
   seesaw: {
     label: "Seesaw", movable: true, fixedByDefault: true,
@@ -97,6 +97,7 @@ export const PARTS = {
         const link=cat(M,"rope",s.tag)(M.Bodies.circle(x,y,5,{density:0.004,frictionAir:0.02}));
         if(i===0) M.Body.setStatic(link,true);            // anchor
         if(i===segs) M.Body.setDensity(link,0.02);         // heavy bob
+        if(prev) link.plugin.ropePrev=prev.id;             // render hint: which link this one hangs from
         bodies.push(link);
         if(prev) constraints.push(M.Constraint.create({bodyA:prev,bodyB:link,stiffness:0.9,length:Math.hypot(x2-s.x,y2-s.y)/segs}));
         prev=link;
@@ -231,6 +232,14 @@ export const PARTS = {
       b.plugin={partType:"scissors",tag:s.tag||null,range:s.range??50,armed:true,_spent:false};
       return {bodies:[b],constraints:[]};
     } },
+};
+
+// Which way a belt pushes (+1 right, −1 left). A belt the player turns round pushes the
+// other way; belts that are part of a level's scenery always push to the right unless
+// the level says `follow` — levels published before the flag existed rely on that.
+export const conveyorDir = (body) => {
+  const pl = body.plugin;
+  return (pl.surfaceSpeed < 0 ? -1 : 1) * ((pl.follow || pl.placed) && Math.cos(body.angle) < -0.01 ? -1 : 1);
 };
 
 export const PALETTE_TYPES = ["ramp","wall","fan","conveyor","seesaw","balloon","domino","bucket","trampoline","gear","crate","pipe","pinwheel","spring","wedge","platform","bowlingpin","weight","rope","gears","tnt","ice","sticky","bumper","magnet","accelerator","vortex","portal","button","gate","saw","oneway","zipline","laser","mirror","cheese","mouse","outlet","motor","cannon","vacuum","scissors"];
