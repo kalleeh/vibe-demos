@@ -24,7 +24,7 @@
     --paper:#fbf3e2; --ink:#3a3026; --accent:#c94f28; --accent2:#f7b733;
     --muted:#7a6b58; /* ≥4.5:1 on white and on paper */
     --blue:#7ec4e6; --green:#9cd07f; --pink:#f4a6c0; --purple:#c4a6e6;
-    --chip:#fff; --shadow:rgba(58,48,38,.12);
+    --shadow:rgba(58,48,38,.12);
     font-size:17px;
   }
   *{box-sizing:border-box}
@@ -46,16 +46,25 @@
   h1{
     margin:.1em 0 .25em;font-weight:900;line-height:1.05;
     font-size:clamp(2rem,8vw,2.9rem);letter-spacing:-.01em;
-    color:var(--ink);filter:url(#crayon);
+    color:var(--ink);
     text-shadow:2px 3px 0 rgba(247,183,51,.45);
   }
-  .sub{margin:0 auto;max-width:30em;font-size:.96rem;color:#6b5d4c;line-height:1.5;}
+  .sub{margin:0 auto;max-width:30em;font-size:.96rem;color:#6b5d4c;line-height:1.5;word-break:keep-all;text-wrap:balance;}
+
+  /* ── Hand-drawn frame ──
+     The crayon wobble sits on an empty box that only carries the border, so letters and
+     pictures inside stay sharp. Each user sets --bw (border width) and its own radius. */
+  .card, .chip, #findBtn, .reroll, .bookcard, .shelfbox{position:relative;border:0;isolation:isolate;}
+  .card::before, .chip::before, #findBtn::before, .reroll::before, .bookcard::before, .shelfbox::before{
+    content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+    background:var(--fill,#fff);border:var(--bw,2.5px) solid var(--ink);filter:url(#crayon);
+  }
 
   /* ── Panel card ── */
   .card{
-    background:#fff;border:3px solid var(--ink);border-radius:26px;
+    --bw:3px;border-radius:26px;
     padding:20px 18px 18px;margin-top:22px;
-    box-shadow:6px 8px 0 var(--shadow);filter:url(#crayon);
+    box-shadow:6px 8px 0 var(--shadow);
   }
   .group{margin-bottom:18px;}
   .group:last-of-type{margin-bottom:8px;}
@@ -68,17 +77,17 @@
   .group > .lab .hint[hidden]{display:none;}
 
   .chips{display:flex;flex-wrap:wrap;gap:9px;}
+  #ageChips{display:grid;grid-template-columns:repeat(4,1fr);}   /* all four ages on one row */
+  #ageChips .chip{padding:9px 4px;}
 
   /* ── Chip pills (app.js fills the containers; this styles them) ── */
   .chip{
     display:inline-flex;align-items:center;justify-content:center;
     min-height:44px;padding:9px 16px;
     font:inherit;font-weight:700;font-size:.96rem;
-    background:var(--chip);color:var(--ink);
-    border:2.5px solid var(--ink);border-radius:22px;
+    background:none;color:var(--ink);border-radius:22px;
     cursor:pointer;user-select:none;
-    filter:url(#crayon);
-    transition:transform .12s ease, background .12s ease, box-shadow .12s ease;
+    transition:transform .12s ease, box-shadow .12s ease;
   }
   .chip:active{transform:scale(.96);}
   /* hover lifts only on devices that actually hover — on touch, :hover sticks after a
@@ -92,19 +101,18 @@
   .chip.has-ic{padding-left:10px;gap:6px;}
   .chip-ic{
     width:26px;height:26px;object-fit:contain;display:block;flex:0 0 auto;
-    /* the icon is full-color art; the crayon filter would smear it, so leave it un-filtered */
     pointer-events:none;
   }
   .chip-tx{display:inline-block;}
   /* pastel rotation so a row of chips reads like crayons */
-  .chips .chip:nth-child(5n+1){background:#fff4dd;}
-  .chips .chip:nth-child(5n+2){background:#e7f4fb;}
-  .chips .chip:nth-child(5n+3){background:#eef8e6;}
-  .chips .chip:nth-child(5n+4){background:#fdeaf1;}
-  .chips .chip:nth-child(5n+5){background:#f1eafb;}
+  .chips .chip:nth-child(5n+1){--fill:#fff4dd;}
+  .chips .chip:nth-child(5n+2){--fill:#e7f4fb;}
+  .chips .chip:nth-child(5n+3){--fill:#eef8e6;}
+  .chips .chip:nth-child(5n+4){--fill:#fdeaf1;}
+  .chips .chip:nth-child(5n+5){--fill:#f1eafb;}
   /* must out-rank the .chips .chip:nth-child pastel rules (specificity 0-3-0) */
   .chips .chip[aria-pressed="true"]{
-    background:var(--accent);color:#fff;border-color:var(--ink);
+    --fill:var(--accent);color:#fff;
     box-shadow:3px 4px 0 var(--shadow);
     animation:wiggle .4s ease;
   }
@@ -121,22 +129,21 @@
     font:inherit;font-size:.98rem;line-height:1.5;color:var(--ink);
     padding:12px 14px;background:#fffdf7;
     border:2.5px solid var(--ink);border-radius:18px;
-    filter:url(#crayon);
   }
-  #noteBox::placeholder{color:#b3a692;}
-  #noteBox:focus{outline:none;box-shadow:3px 4px 0 var(--shadow);}
+  #noteBox::placeholder{color:var(--muted);opacity:1;}
 
   /* ── Footer actions ── */
+  /* stays at the bottom of the screen while the form is taller than it, so one tap on an age is enough */
   .actions{
-    display:flex;flex-wrap:wrap;align-items:center;gap:12px;
-    margin-top:16px;
+    position:sticky;bottom:0;z-index:2;
+    display:flex;margin:16px -12px -10px;padding:12px 12px calc(10px + env(safe-area-inset-bottom));
+    background:linear-gradient(rgba(255,255,255,0), #fff 14px);border-radius:0 0 20px 20px;
   }
   #findBtn{
     flex:1 1 auto;min-height:56px;padding:14px 22px;
     font:inherit;font-weight:900;font-size:1.18rem;color:#fff;
-    background:var(--accent);
-    border:3px solid var(--ink);border-radius:24px;
-    cursor:pointer;filter:url(#crayon);
+    --fill:var(--accent);--bw:3px;background:none;border-radius:24px;
+    cursor:pointer;
     box-shadow:5px 6px 0 var(--shadow);
     transition:transform .12s ease, box-shadow .12s ease;
   }
@@ -150,34 +157,37 @@
     display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 12px;
     margin-bottom:14px;font-weight:800;font-size:1.04rem;color:var(--ink);
   }
-  .resbar > span{display:inline-flex;align-items:center;flex-wrap:wrap;gap:.1em;position:relative;}
-  /* on a narrow phone the pill + two buttons don't fit one line: buttons drop to their own row */
+  .resbar .cnt{margin:0;font-size:1.1rem;font-weight:900;}
+  .resbar .cnt:focus{outline:none;}   /* focused by script, so a screen reader starts here */
   .resbar .btns{display:flex;gap:8px;flex:0 0 auto;margin-left:auto;}
+  .resnote{margin:0 0 10px;font-size:.96rem;font-weight:700;line-height:1.5;word-break:keep-all;}
+  .examples{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;}
+  .example{
+    min-height:44px;padding:8px 14px;font:inherit;font-size:.92rem;font-weight:700;color:var(--ink);
+    background:#fff;border:2px dashed var(--ink);border-radius:16px;cursor:pointer;
+  }
   .reroll{
     flex:0 0 auto;min-height:44px;padding:9px 16px;
     font:inherit;font-weight:800;font-size:.92rem;color:var(--ink);
-    background:var(--accent2);
-    border:2.5px solid var(--ink);border-radius:20px;
-    cursor:pointer;filter:url(#crayon);
+    --fill:var(--accent2);background:none;border-radius:20px;
+    cursor:pointer;
     box-shadow:3px 4px 0 var(--shadow);
     transition:transform .12s ease, box-shadow .12s ease;
   }
   .reroll:active{transform:translateY(1px);box-shadow:2px 2px 0 var(--shadow);}
-  .reroll.copy{background:#fff;}
+  .reroll.copy{--fill:#fff;}
 
   .grid{display:grid;grid-template-columns:1fr;gap:16px;}
   @media (min-width:640px){ .grid{grid-template-columns:1fr 1fr;} }
 
   .bookcard{
-    display:flex;gap:14px;align-items:flex-start;
-    background:#fff;border:2.5px solid var(--ink);border-radius:20px;
-    padding:14px;box-shadow:5px 6px 0 var(--shadow);
-    filter:url(#crayon);height:100%;
+    display:grid;grid-template-columns:92px 1fr;gap:10px 14px;align-content:start;
+    border-radius:20px;padding:14px;box-shadow:5px 6px 0 var(--shadow);height:100%;
   }
-  @media (max-width:380px){ .bookcard{flex-direction:column;} }
+  .more{grid-column:1 / -1;}
 
   .cover{
-    flex:0 0 auto;width:92px;aspect-ratio:4/5;
+    width:92px;aspect-ratio:4/5;
     border-radius:8px;overflow:hidden;
     background:#fffdf7;
   }
@@ -192,68 +202,81 @@
   }
   @keyframes coverIn{ from{opacity:0;} to{opacity:1;} }
 
-  .info{flex:1 1 auto;min-width:0;}
+  .info{min-width:0;}
   .toprow{display:flex;align-items:center;gap:7px;margin-bottom:5px;flex-wrap:wrap;}
   .flag{font-size:1.25rem;line-height:1;}
   .lvl{
     font-size:.74rem;font-weight:800;padding:3px 9px;border-radius:12px;
     background:var(--blue);color:var(--ink);border:1.5px solid var(--ink);
   }
-  .btitle{margin:.1em 0 .15em;font-weight:900;font-size:1.05rem;line-height:1.2;}
-  .bmeta{font-size:.82rem;color:var(--muted);margin-bottom:8px;}
-  .why, .tip{margin:.35em 0;font-size:.92rem;line-height:1.45;}
-  .why b, .tip b{color:var(--accent);font-weight:800;margin-right:.2em;}
-  /* per-book "find it" link (알라딘 for ko, Open Library for en) */
+  .btitle{margin:.1em 0 .15em;font-weight:900;font-size:1.05rem;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere;}
+  .bmeta{font-size:.82rem;color:var(--muted);line-height:1.4;}
+  .fit{margin:.5em 0 0;font-size:.9rem;font-weight:800;line-height:1.4;word-break:keep-all;}
+  .why{margin:0;font-size:.94rem;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere;}
+  .why b{color:var(--accent);font-weight:800;margin-right:.2em;}
+  .tip{font-size:.88rem;line-height:1.5;word-break:keep-all;}
+  .tip summary{
+    display:inline-flex;align-items:center;gap:6px;min-height:44px;cursor:pointer;list-style:none;
+    color:var(--accent);font-weight:800;
+  }
+  .tip summary::-webkit-details-marker{display:none;}
+  .tip summary::after{content:"▾";transition:transform .15s ease;}
+  .tip[open] summary::after{transform:rotate(180deg);}
+  .tip p{margin:0 0 8px;font-size:.94rem;}
+  /* where to find the book: 알라딘 and the public library search */
+  .links{display:flex;flex-wrap:wrap;gap:0 14px;}
+  .links .tip[open]{flex-basis:100%;}
   .findlink{
-    display:inline-block;margin-top:6px;font-size:.84rem;font-weight:800;color:var(--ink);
+    display:inline-flex;align-items:center;min-height:44px;font-size:.88rem;font-weight:800;color:var(--ink);
     text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;
     text-decoration-color:var(--accent2);
   }
 
-  /* per-card shelf actions: "이미 있어요" / "숨기기" */
-  .cardacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}
+  /* per-card buttons: 읽고 싶어요 / 있어요 / 숨기기 */
+  .cardacts{display:flex;gap:8px;margin-top:4px;}
   .act{
-    min-height:36px;padding:5px 11px;
-    font:inherit;font-weight:800;font-size:.8rem;color:var(--ink);
+    flex:1 1 auto;min-height:44px;padding:5px 6px;white-space:nowrap;
+    font:inherit;font-weight:800;font-size:.84rem;color:var(--ink);
     background:#fffdf7;border:2px dashed var(--ink);border-radius:14px;
     cursor:pointer;transition:transform .12s ease, background .12s ease;
   }
+  .act[aria-pressed="true"]{background:#ffeeb8;border-style:solid;}
   .act:active{transform:scale(.96);}
-  @media (hover:hover){ .act:hover{background:#fff4dd;transform:translateY(-1px) rotate(-.6deg);} }
+  @media (hover:hover){ .act:hover{background:#fff4dd;} }
 
-  /* first-run hint (phones only; hidden by default, app.js reveals once) */
-  .firsthint{
-    display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;
-    margin-top:18px;padding:12px 14px;
-    background:#fff4dd;border:2.5px dashed var(--ink);border-radius:18px;
-    font-size:.92rem;font-weight:700;line-height:1.45;color:var(--ink);
-    filter:url(#crayon);
-    animation:drawOn .45s ease both;
+  /* short message at the bottom ("숨겼어요 · 되돌리기") */
+  .toast{
+    position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));z-index:5;transform:translateX(-50%);
+    display:flex;align-items:center;gap:6px 14px;width:max-content;max-width:calc(100vw - 28px);
+    padding:6px 10px 6px 18px;min-height:52px;border-radius:18px;
+    background:var(--ink);color:#fff;font-size:.94rem;font-weight:700;line-height:1.4;word-break:keep-all;
   }
-  .firsthint[hidden]{display:none;}
-  .firsthint span{flex:1 1 200px;word-break:keep-all;}
-  .hintclose{
-    min-height:40px;padding:7px 14px;font:inherit;font-weight:800;font-size:.86rem;
-    color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:16px;cursor:pointer;
+  .toast[hidden]{display:none;}
+  .toast button{
+    flex:0 0 auto;min-height:44px;padding:6px 12px;font:inherit;font-weight:900;color:#ffd35c;
+    background:none;border:0;border-radius:12px;cursor:pointer;
   }
+  :focus-visible{outline:3px solid #1f6fb2;outline-offset:2px;}
+  .toast button:focus-visible{outline-color:#fff;}
 
-  /* footer shelf: 우리 책장 (owned) + 숨긴 책 관리 (hidden) */
+  /* footer shelf: 읽고 싶은 책 (want), 우리 책장 (owned), 숨긴 책 (hidden) */
   .shelf:empty{display:none;}
   .shelfbox{
     margin-top:22px;padding:12px 16px;
-    background:#fff;border:2.5px solid var(--ink);border-radius:18px;
-    box-shadow:4px 5px 0 var(--shadow);filter:url(#crayon);
+    border-radius:18px;
+    box-shadow:4px 5px 0 var(--shadow);
   }
   .shelfbox summary{
     cursor:pointer;font-weight:800;font-size:.98rem;color:var(--ink);
-    list-style:none;display:flex;align-items:center;gap:8px;min-height:32px;
+    list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;
   }
   .shelfbox summary::-webkit-details-marker{display:none;}
   .shelfbox summary::after{content:"▾";margin-left:auto;font-size:.9rem;transition:transform .15s ease;}
   .shelfbox[open] summary::after{transform:rotate(180deg);}
   .shelfbox.hiddenbox{
-    background:transparent;border:none;box-shadow:none;filter:none;margin-top:14px;padding:4px 6px;
+    box-shadow:none;margin-top:14px;padding:4px 6px;
   }
+  .shelfbox.hiddenbox::before{content:none;}
   .shelfbox.hiddenbox summary{
     font-size:.84rem;font-weight:700;color:var(--muted);
     text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;text-decoration-color:var(--accent2);
@@ -266,10 +289,12 @@
   }
   .sflag{font-size:1.1rem;line-height:1;flex:0 0 auto;}
   .sname{flex:1 1 auto;min-width:0;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;}
-  .stitle{font-weight:800;}
+  .stitle{font-weight:800;word-break:keep-all;}
+  .sname .links{flex-basis:100%;}
+  #sendWant{margin:6px 0 4px;}
   .sauth{font-size:.8rem;color:var(--muted);}
   .restore{
-    flex:0 0 auto;min-height:36px;padding:5px 12px;
+    flex:0 0 auto;min-height:44px;padding:5px 12px;
     font:inherit;font-weight:800;font-size:.8rem;color:var(--ink);
     background:#fff;border:2px solid var(--ink);border-radius:14px;cursor:pointer;
   }
@@ -303,12 +328,6 @@
     <p class="sub">나이와 좋아하는 것을 골라 보세요 — 한국어·영어 그림책을 함께 추천해 드려요</p>
   </header>
 
-  <!-- one-time phone hint (≤600px); app.js shows it until dismissed or the first recommendation -->
-  <div class="firsthint" id="firstHint" hidden>
-    <span>나이와 관심사를 고르면 책 6권을 골라 드려요 — 🎲로 다시 섞을 수 있어요</span>
-    <button type="button" class="hintclose" aria-label="안내 닫기">알겠어요</button>
-  </div>
-
   <main class="card">
     <div class="group">
       <span class="lab" id="ageLab">나이 <span class="hint err" id="ageHint" role="alert" hidden>나이를 골라 주세요</span></span>
@@ -327,7 +346,7 @@
 
     <div class="group">
       <label class="lab" for="noteBox">한마디 <span class="hint">(선택)</span></label>
-      <textarea id="noteBox" placeholder="예: 요즘 공룡에 푹 빠져있어요"></textarea>
+      <textarea id="noteBox" placeholder="예: 곧 동생이 태어나요, 공룡은 빼 주세요"></textarea>
     </div>
 
     <div class="actions">
@@ -336,12 +355,13 @@
   </main>
 
   <section id="results"></section>
-  <!-- "우리 책장" (owned) + "숨긴 책 N권 · 관리" (hidden) — rendered by app.js from localStorage -->
+  <!-- 읽고 싶은 책 · 우리 책장 · 숨긴 책: rendered by app.js from localStorage -->
   <footer class="shelf" id="shelf"></footer>
 </div>
+<div class="toast" id="toast" role="status" hidden></div>
 
-<script src="./catalog.js"></script>
-<script src="./app.js?v=10"></script>
+<script src="./catalog.js?v=11"></script>
+<script src="./app.js?v=11"></script>
 <script>
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(()=>{}));
