@@ -51,12 +51,12 @@ Inject before `</body>`:
 
 ## Root SW must not shadow demo SWs
 
-The root `sw.js` is scoped to `./` (the whole deployment). Its `fetch` handler skips any path containing `/` after the scope root — except the landing's own `thumbs/` folder and a small `LANDING_CROSSDEMO` allow-list (e.g. `tinywings/assets/hero-mood.webp`) — so a demo subroute is handled exclusively by that demo's SW once registered:
+The root `sw.js` is scoped to `./` (the whole deployment). Its `fetch` handler skips any path containing `/` after the scope root — except the landing's own `thumbs/` folder — so a demo subroute is handled exclusively by that demo's SW once registered:
 
 ```js
 const root = new URL(self.registration.scope);
 const path = url.pathname.slice(root.pathname.length);
-if (path.includes("/") && !path.startsWith("thumbs/") && !LANDING_CROSSDEMO.has(path)) return;
+if (path.includes("/") && !path.startsWith("thumbs/")) return;
 ```
 
 ## Cache invalidation

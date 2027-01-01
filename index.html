@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Vibe Studio — Selected Works</title>
-  <meta name="description" content="A studio of small interactive demos, built live. Editorial-grade web miniatures.">
-  <meta property="og:title" content="Vibe Studio — Selected Works">
-  <meta property="og:description" content="A studio of small interactive demos, built live.">
+  <title>Vibe Studio — Small interactive miniatures</title>
+  <meta name="description" content="Small games, 3D worlds, tools and films that open right in your browser.">
+  <meta property="og:title" content="Vibe Studio — Small interactive miniatures">
+  <meta property="og:description" content="Small games, 3D worlds, tools and films that open right in your browser.">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="https://kalleeh.github.io/vibe-demos/thumbs/hero-band.jpg">
+  <meta property="og:image" content="https://kalleeh.github.io/vibe-demos/thumbs/flygverkstan.jpg">
   <meta property="og:url" content="https://kalleeh.github.io/vibe-demos/">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -27,245 +27,153 @@
       --paper-2:  #e3dccb;
       --ink:      #14110d;
       --ink-2:    #2a241c;
-      --muted:    #6b6457;
-      --faint:    #9a9384;
+      --muted:    #625b4f;
       --accent:   #b04a2f;
       --line:     rgba(20,17,13,0.14);
+      --serif: "Fraunces", "Playfair Display", Georgia, serif;
+      --mono: "JetBrains Mono", monospace;
+      --ease: cubic-bezier(.2,.8,.2,1);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
 
     html { scroll-behavior: smooth; }
 
     body {
-      background:
-        linear-gradient(rgba(236, 230, 216, 0.65), rgba(236, 230, 216, 0.65)),
-        url("./thumbs/paper-texture.jpg") center / cover fixed,
-        var(--paper);
+      background: var(--paper) url("./thumbs/paper-tile.jpg") 0 0 / 420px;
       color: var(--ink);
       font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       font-size: 16px;
       line-height: 1.55;
       min-height: 100vh;
-      overflow-x: hidden;
       -webkit-font-smoothing: antialiased;
-      cursor: default;
     }
 
-    /* paper grain — subtle SVG noise overlay */
-    body::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.08 0 0 0 0 0.07 0 0 0 0 0.05 0 0 0 0.16 0'/></filter><rect width='240' height='240' filter='url(%23n)' opacity='0.55'/></svg>");
-      mix-blend-mode: multiply;
-      opacity: 0.5;
-      pointer-events: none;
-      z-index: 1;
+    a { color: inherit; }
+    a:focus-visible, button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 6px;
+      border-radius: 3px;
     }
 
-    .frame {
-      position: relative;
-      z-index: 2;
-      max-width: 1280px;
-      margin: 0 auto;
-      padding: 0 32px;
-    }
+    .frame { max-width: 1344px; margin: 0 auto; padding: 0 48px; }
 
     /* ── Top bar ── */
     .topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 28px 0;
+      padding: 22px 0;
       border-bottom: 1px solid var(--line);
-      font-family: "JetBrains Mono", monospace;
-      font-size: 12px;
-      letter-spacing: 0.5px;
-      text-transform: uppercase;
+      font-family: var(--mono);
+      font-size: 13px;
     }
     .mark {
       display: inline-flex;
       align-items: center;
       gap: 10px;
       font-weight: 600;
-      color: var(--ink);
       text-decoration: none;
     }
-    .mark .dot {
-      width: 9px; height: 9px;
-      border-radius: 50%;
-      background: var(--ink);
-      display: inline-block;
-    }
+    .mark .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ink); }
     .topbar nav { display: flex; gap: 28px; }
-    .topbar nav a {
-      color: var(--ink-2);
-      text-decoration: none;
-      transition: color .2s;
-    }
+    .topbar nav a { color: var(--ink-2); text-decoration: none; padding: 6px 0; transition: color .2s; }
     .topbar nav a:hover { color: var(--accent); }
-    .status {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 5px 11px 5px 9px;
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      background: rgba(255,255,255,0.25);
-    }
+    .status { display: inline-flex; align-items: center; gap: 9px; }
     .status .pulse {
       width: 7px; height: 7px;
       border-radius: 50%;
       background: var(--accent);
-      box-shadow: 0 0 0 0 rgba(176,74,47,0.55);
       animation: pulse 1.8s ease-out infinite;
     }
     @keyframes pulse {
       0%   { box-shadow: 0 0 0 0 rgba(176,74,47,0.55); }
-      70%  { box-shadow: 0 0 0 10px rgba(176,74,47,0); }
-      100% { box-shadow: 0 0 0 0 rgba(176,74,47,0); }
+      70%, 100% { box-shadow: 0 0 0 10px rgba(176,74,47,0); }
     }
 
-    @media (max-width: 720px) {
-      .topbar nav { display: none; }
-    }
-
-    /* ── Hero ── */
-    .hero {
-      padding: 96px 0 80px;
-      position: relative;
-      isolation: isolate;
-    }
-    /* Hero band — sits BEHIND the headline as ambient backdrop,
-       absolute-positioned inside .hero so it scrolls as one unit with
-       the text rather than as a separate band above it. */
-    .hero-band {
-      position: absolute;
-      top: -32px;
-      right: -48px;
-      width: clamp(420px, 60%, 780px);
-      aspect-ratio: 4 / 3;
-      z-index: -1;
+    /* ── Shared: picture plate + titles ── */
+    .thumb {
+      display: block;
+      aspect-ratio: 16 / 9;
       overflow: hidden;
-      pointer-events: none;
-      -webkit-mask-image: radial-gradient(ellipse at 70% 40%, #000 25%, transparent 75%);
-              mask-image: radial-gradient(ellipse at 70% 40%, #000 25%, transparent 75%);
+      border-radius: 3px;
+      background: var(--paper-2);
+      position: relative;
     }
-    .hero-band img {
+    .thumb::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      box-shadow: inset 0 0 0 1px rgba(20,17,13,0.12);
+    }
+    .thumb img {
       display: block;
       width: 100%;
       height: 100%;
       object-fit: cover;
-      object-position: center 55%;
-      filter: saturate(0.8) contrast(1.02);
-      mix-blend-mode: multiply;
-      opacity: 0.62;
+      transition: transform .7s var(--ease);
     }
-    @media (max-width: 720px) {
-      .hero-band {
-        top: -8px;
-        right: -32px;
-        width: 90%;
-        aspect-ratio: 1 / 1;
-      }
-      .hero-band img { opacity: 0.45; }
+    .title {
+      font-family: var(--serif);
+      font-weight: 400;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      transition: color .25s;
     }
-    .hero .eyebrow {
-      font-family: "JetBrains Mono", monospace;
-      font-size: 11px;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-      color: var(--muted);
-      margin-bottom: 28px;
-      display: flex;
+    .title em { font-style: italic; }
+    .title:lang(ko) { letter-spacing: -0.03em; word-break: keep-all; }
+    .gloss { font-family: var(--serif); font-style: italic; color: var(--muted); }
+    .desc { color: var(--ink-2); text-wrap: pretty; }
+    :is(.lead, .pick, .work) { text-decoration: none; }
+    :is(.lead, .pick, .work):hover .title { color: var(--accent); }
+    :is(.lead, .pick, .work):hover .thumb img { transform: scale(1.035); }
+
+    /* ── Hero ── */
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+      gap: 56px;
       align-items: center;
-      gap: 14px;
-    }
-    .hero .eyebrow::before {
-      content: "";
-      width: 36px; height: 1px;
-      background: var(--ink);
-      display: inline-block;
+      padding: 56px 0 88px;
     }
     .hero h1 {
-      font-family: "Fraunces", "Playfair Display", Georgia, serif;
+      font-family: var(--serif);
       font-weight: 300;
-      font-size: clamp(56px, 11vw, 168px);
-      line-height: 0.9;
-      letter-spacing: -0.04em;
-      color: var(--ink);
-      margin-bottom: 32px;
+      font-size: clamp(48px, 6.6vw, 92px);
+      line-height: 0.96;
+      letter-spacing: -0.035em;
+      margin-bottom: 28px;
     }
-    .hero h1 em {
-      font-style: italic;
-      font-weight: 400;
-      color: var(--accent);
-    }
+    .hero h1 em { font-style: italic; font-weight: 400; color: var(--accent); }
     .hero .deck {
-      max-width: 540px;
+      max-width: 27em;
       font-size: 19px;
       line-height: 1.5;
       color: var(--ink-2);
-      margin-bottom: 42px;
+      margin-bottom: 32px;
     }
-    .hero .deck strong { color: var(--ink); font-weight: 600; }
-    .hero .meta {
+    .go {
+      display: inline-block;
+      padding: 12px 20px;
+      border: 1px solid var(--ink);
+      border-radius: 999px;
+      font-weight: 500;
+      text-decoration: none;
+      transition: background .2s, color .2s;
+    }
+    .go:hover { background: var(--ink); color: var(--paper); }
+    .lead { display: block; }
+    .lead .thumb { aspect-ratio: 4 / 3; }
+    .lead .caption {
       display: flex;
-      gap: 48px;
+      align-items: baseline;
       flex-wrap: wrap;
-      padding-top: 28px;
-      border-top: 1px solid var(--line);
-      font-family: "JetBrains Mono", monospace;
-      font-size: 12px;
-      letter-spacing: 0.5px;
-      text-transform: uppercase;
-      color: var(--muted);
+      gap: 4px 18px;
+      margin-top: 16px;
     }
-    .hero .meta div strong {
-      display: block;
-      color: var(--ink);
-      font-weight: 600;
-      font-size: 13px;
-      margin-bottom: 3px;
-    }
-
-    /* ── Marquee ── */
-    .marquee {
-      overflow: hidden;
-      border-top: 1px solid var(--line);
-      border-bottom: 1px solid var(--line);
-      padding: 22px 0;
-      margin-bottom: 56px;
-    }
-    .marquee-track {
-      display: flex;
-      gap: 56px;
-      width: max-content;
-      animation: marquee 38s linear infinite;
-      font-family: "Fraunces", serif;
-      font-style: italic;
-      font-weight: 300;
-      font-size: 38px;
-      color: var(--ink);
-    }
-    .marquee-track span { white-space: nowrap; }
-    .marquee-track span::after {
-      content: " ✦ ";
-      margin-left: 56px;
-      color: var(--accent);
-      font-style: normal;
-    }
-    @keyframes marquee {
-      0%   { transform: translateX(0); }
-      100% { transform: translateX(-50%); }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
-      .status .pulse { animation: none; }
-      .marquee-track { animation: none; transform: translateX(0); }
-    }
+    .lead .title { font-size: 30px; }
 
     /* ── Section header ── */
     .section-head {
@@ -273,276 +181,203 @@
       align-items: baseline;
       justify-content: space-between;
       gap: 24px;
-      margin-bottom: 32px;
-      flex-wrap: wrap;
+      margin-bottom: 28px;
     }
-    .section-head h2 {
-      font-family: "Fraunces", serif;
+    .section-head h2, .about h2 {
+      font-family: var(--serif);
       font-weight: 300;
-      font-size: clamp(34px, 5vw, 56px);
-      line-height: 1;
-      letter-spacing: -0.02em;
-    }
-    .section-head h2 em { font-style: italic; color: var(--accent); font-weight: 400; }
-    .section-head .count {
-      font-family: "JetBrains Mono", monospace;
-      font-size: 12px;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-      color: var(--muted);
-    }
-
-    /* ── Works index ── */
-    .works {
-      position: relative;
-      margin-bottom: 24px;
-    }
-    .work {
-      display: grid;
-      grid-template-columns: 56px 1fr auto 200px auto;
-      align-items: center;
-      gap: 28px;
-      padding: 22px 0;
-      border-top: 1px solid var(--line);
-      color: inherit;
-      text-decoration: none;
-      transition: padding-left .35s cubic-bezier(.2,.8,.2,1), color .25s;
-      position: relative;
-    }
-    .work:last-of-type { border-bottom: 1px solid var(--line); }
-    .work .num {
-      font-family: "JetBrains Mono", monospace;
-      font-size: 13px;
-      color: var(--muted);
-      letter-spacing: 1px;
-    }
-    .work .title {
-      font-family: "Fraunces", serif;
-      font-weight: 300;
-      font-size: clamp(30px, 5vw, 52px);
+      font-size: clamp(36px, 4.6vw, 60px);
       line-height: 1;
       letter-spacing: -0.025em;
-      transition: transform .35s cubic-bezier(.2,.8,.2,1);
     }
-    .work .title em { font-style: italic; }
-    .work .tags {
-      font-family: "JetBrains Mono", monospace;
-      font-size: 11px;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      color: var(--muted);
-      text-align: right;
-      max-width: 220px;
-      line-height: 1.7;
+    .section-head h2 em, .about h2 em { font-style: italic; color: var(--accent); font-weight: 400; }
+    .count { font-family: var(--mono); font-size: 13px; color: var(--muted); white-space: nowrap; }
+
+    /* ── Start here ── */
+    .start { padding: 44px 0 104px; border-top: 1px solid var(--line); }
+    .picks { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 48px 32px; }
+    .pick { grid-column: span 7; }
+    .pick:nth-child(4n + 1), .pick:nth-child(4n) { grid-column: span 5; }
+    .pick .thumb { aspect-ratio: auto; height: clamp(220px, 30vw, 396px); margin-bottom: 18px; }
+    .pick .title { display: inline; font-size: 34px; }
+    .pick .gloss { font-size: 20px; margin-left: 10px; }
+    .pick .desc { display: block; margin-top: 8px; }
+
+    /* ── Works index ── */
+    .works { padding-top: 44px; border-top: 1px solid var(--line); scroll-margin-top: 0; }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 36px; }
+    .filters button {
+      font: inherit;
+      font-size: 15px;
+      color: var(--ink);
+      background: transparent;
+      border: 1px solid rgba(20,17,13,0.28);
+      border-radius: 999px;
+      padding: 9px 18px;
+      cursor: pointer;
+      transition: background .2s, color .2s, border-color .2s;
     }
-    /* Thumbnail plate — reads as printed *of* the paper, not laid on top.
-       Multiply blend bonds the image to the cream page; the filter chain
-       pulls every plate toward the same warm/muted register. */
-    .work .thumb {
-      width: 200px;
-      aspect-ratio: 16 / 10;
-      overflow: hidden;
-      border-radius: 2px;
-      background: var(--paper-2);
-      box-shadow: inset 0 0 0 1px rgba(20,17,13,0.10);
+    .filters button:hover { border-color: var(--ink); }
+    .filters button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+    .filters button:focus-visible { outline-offset: 3px; border-radius: 999px; }
+    .index { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 56px 32px; }
+    .work {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-rows: auto auto auto 1fr auto;
+      align-content: start;
       position: relative;
-      isolation: isolate;
     }
-    /* Cream wash + soft corner vignette — the rectangle ages into the page */
-    .work .thumb::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background:
-        linear-gradient(rgba(236, 230, 216, 0.20), rgba(236, 230, 216, 0.20)),
-        radial-gradient(ellipse at center, transparent 45%, rgba(20, 17, 13, 0.12) 100%);
-      pointer-events: none;
-      z-index: 2;
-      transition: opacity .45s cubic-bezier(.2,.8,.2,1);
-    }
-    .work .thumb img {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      filter: saturate(0.55) sepia(0.15) contrast(0.95) brightness(1.04);
-      mix-blend-mode: multiply;
-      transition: filter .45s cubic-bezier(.2,.8,.2,1),
-                  transform .6s cubic-bezier(.2,.8,.2,1);
-      transform: scale(1.001);
-    }
-    .work .year {
-      font-family: "JetBrains Mono", monospace;
-      font-size: 13px;
-      color: var(--muted);
-    }
+    .work > * { grid-column: 1 / -1; }
+    .work .thumb { margin-bottom: 16px; }
+    .work .num, .work .year, .work .tags { font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+    .work .title { grid-column: 1; grid-row: 2; font-size: 30px; }
+    .work .num { grid-column: 2; grid-row: 2; align-self: center; }
+    .work .gloss { font-size: 18px; margin-top: 2px; }
+    .work .desc { grid-row: 4; margin: 8px 0 14px; }
+    .work .tags { grid-column: 1; grid-row: 5; }
+    .work .year { grid-column: 2; grid-row: 5; }
     .work .arrow {
       position: absolute;
-      right: -28px;
-      top: 50%;
-      transform: translate(20px, -50%) rotate(-45deg);
+      top: 12px;
+      right: 12px;
+      width: 38px; height: 38px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: var(--paper);
+      color: var(--accent);
+      font-size: 17px;
       opacity: 0;
-      font-size: 18px;
-      color: var(--accent);
-      transition: opacity .3s, transform .35s cubic-bezier(.2,.8,.2,1);
+      transform: translateX(-10px);
+      transition: opacity .25s, transform .35s var(--ease);
       pointer-events: none;
     }
-    .work:hover { padding-left: 22px; }
-    .work:hover .title { color: var(--accent); }
-    .work:hover .thumb img {
-      filter: saturate(0.95) sepia(0.04) contrast(1) brightness(1);
-      transform: scale(1.04);
-    }
-    .work:hover .thumb::after { opacity: 0.4; }
-    .work:hover .arrow { opacity: 1; transform: translate(0, -50%) rotate(0); }
-    .work:focus-visible { outline: none; padding-left: 22px; }
-    .work:focus-visible .title { color: var(--accent); }
-    .work:focus-visible .thumb img {
-      filter: saturate(0.95) sepia(0.04) contrast(1) brightness(1);
-      transform: scale(1.04);
-    }
-    .work:focus-visible .thumb::after { opacity: 0.4; }
+    :is(.work:hover, .work:focus-visible) .arrow { opacity: 1; transform: none; }
+    .work[data-status="soon"] { pointer-events: none; opacity: 0.5; }
 
-    .work[data-status="soon"] {
-      pointer-events: none;
-      opacity: 0.5;
-    }
-    .work[data-status="soon"] .title em::after {
-      content: " · soon";
-      font-family: "JetBrains Mono", monospace;
-      font-size: 12px;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-      vertical-align: middle;
-      color: var(--accent);
-      margin-left: 14px;
-      font-style: normal;
-    }
+    .divider { display: block; width: 100%; max-width: 720px; height: auto; margin: 48px auto 0; opacity: 0.85; }
 
-    /* Mid-width: drop tags + year, keep thumb */
-    @media (max-width: 960px) {
-      .work {
-        grid-template-columns: 40px 1fr 132px;
-        gap: 18px;
-        padding: 18px 0;
-      }
-      .work .tags, .work .year { display: none; }
-      .work .thumb { width: 132px; }
-    }
-    /* Phone: keep thumb, smaller */
-    @media (max-width: 560px) {
-      .work {
-        grid-template-columns: 28px 1fr 96px;
-        gap: 14px;
-        padding: 16px 0;
-      }
-      .work .title { font-size: clamp(22px, 6vw, 30px); }
-      .work .thumb { width: 96px; aspect-ratio: 4 / 3; }
-    }
-
-    /* Section divider — sparse watercolor marks on transparent background.
-       The image *is* the divider; no surrounding rules. */
-    .divider {
-      display: block;
-      width: 100%;
-      max-width: 720px;
-      height: auto;
-      margin: 24px auto 0;
-      opacity: 0.85;
-    }
-
-    /* ── About / Process ── */
+    /* ── About ── */
     .about {
-      padding: 0 0 56px;
       display: grid;
-      grid-template-columns: 1fr 2fr;
-      gap: 80px;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+      gap: 56px;
+      padding: 24px 0 96px;
     }
-    .about .label {
-      font-family: "JetBrains Mono", monospace;
-      font-size: 11px;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-      color: var(--muted);
-    }
-    .about p.lede {
-      font-family: "Fraunces", serif;
+    .about .lede {
+      font-family: var(--serif);
       font-weight: 300;
-      font-style: italic;
-      font-size: clamp(22px, 2.6vw, 32px);
-      line-height: 1.35;
-      color: var(--ink);
-      margin-bottom: 36px;
+      font-size: clamp(24px, 2.6vw, 34px);
+      line-height: 1.3;
+      margin-bottom: 24px;
+      text-wrap: balance;
     }
-    .about p.lede em { color: var(--accent); }
-    .about .grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 40px;
-      padding-top: 36px;
-      border-top: 1px solid var(--line);
-    }
-    .about .grid h3 {
-      font-family: "JetBrains Mono", monospace;
-      font-size: 11px;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-      color: var(--muted);
-      margin-bottom: 12px;
-    }
-    .about .grid p {
-      font-size: 15px;
-      color: var(--ink-2);
-      line-height: 1.6;
-    }
-    @media (max-width: 880px) {
-      .about { grid-template-columns: 1fr; gap: 40px; padding: 0 0 40px; }
-      .about .grid { grid-template-columns: 1fr; gap: 28px; }
-    }
+    .about p { max-width: 40em; color: var(--ink-2); font-size: 17px; }
+    .about a { text-underline-offset: 3px; }
+    .about a:hover { color: var(--accent); }
 
     /* ── Footer ── */
-    footer {
-      padding: 80px 0 56px;
-      border-top: 1px solid var(--line);
-    }
-    footer .row {
-      display: flex;
-      justify-content: space-between;
-      align-items: end;
-      flex-wrap: wrap;
-      gap: 32px;
-    }
+    footer { padding: 72px 0 40px; border-top: 1px solid var(--line); }
     footer h2 {
-      font-family: "Fraunces", serif;
+      font-family: var(--serif);
       font-weight: 300;
       font-size: clamp(40px, 7vw, 88px);
-      line-height: 0.95;
+      line-height: 1;
       letter-spacing: -0.03em;
     }
-    footer h2 em { font-style: italic; color: var(--accent); }
-    footer .colophon {
-      font-family: "JetBrains Mono", monospace;
-      font-size: 11px;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      color: var(--muted);
-      margin-top: 56px;
-      padding-top: 24px;
-      border-top: 1px solid var(--line);
+    footer h2 a { text-decoration: none; color: var(--accent); background: linear-gradient(currentColor, currentColor) 0 96% / 0 2px no-repeat; transition: background-size .5s var(--ease); }
+    footer h2 a:hover { background-size: 100% 2px; }
+    .colophon {
       display: flex;
       justify-content: space-between;
       flex-wrap: wrap;
       gap: 12px;
+      margin-top: 64px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: var(--muted);
     }
-    footer .colophon a { color: var(--ink); text-decoration: none; }
-    footer .colophon a:hover { color: var(--accent); }
-    footer .links { display: flex; gap: 22px; flex-wrap: wrap; }
+    .colophon .links { display: flex; gap: 22px; }
+    .colophon a { color: var(--ink); text-decoration: none; }
+    .colophon a:hover { color: var(--accent); }
 
-    /* clock */
-    .clock {
-      font-family: "JetBrains Mono", monospace;
-      font-size: 12px;
-      letter-spacing: 1px;
+    /* ── Tablet ── */
+    @media (max-width: 1020px) {
+      .frame { padding: 0 32px; }
+      .index { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .hero { gap: 36px; }
+    }
+
+    /* ── Phone ── */
+    @media (max-width: 720px) {
+      .frame { padding: 0 20px; }
+      .topbar { padding: 16px 0; }
+      .topbar nav { gap: 20px; }
+      .topbar .status, .topbar nav a[href^="http"] { display: none; }
+      .hero { grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 32px 0 52px; }
+      .hero h1 { font-size: clamp(44px, 13.4vw, 72px); margin-bottom: 20px; }
+      .hero .deck { font-size: 17px; margin-bottom: 0; }
+      .go { display: none; }
+      .lead .thumb { aspect-ratio: 16 / 10; }
+      .lead .caption { margin-top: 12px; }
+      .start { padding: 32px 0 52px; }
+      .section-head { margin-bottom: 20px; }
+      /* sideways strip: the next picture peeks in from the edge */
+      .picks {
+        display: flex;
+        gap: 14px;
+        margin: 0 -20px;
+        padding: 0 20px 4px;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scroll-padding: 0 20px;
+        scrollbar-width: none;
+      }
+      .picks::-webkit-scrollbar { display: none; }
+      .pick { flex: 0 0 78%; scroll-snap-align: start; }
+      .pick .thumb { height: 48vw; margin-bottom: 12px; }
+      .pick .title { font-size: 27px; }
+      .pick .gloss { font-size: 17px; margin-left: 6px; }
+      .pick:focus-visible { outline-offset: -2px; }
+      .works { padding-top: 32px; }
+      .filters { margin-bottom: 8px; }
+      .filters button { padding: 10px 16px; }
+      .index { grid-template-columns: minmax(0, 1fr); gap: 0; }
+      .work {
+        grid-template-columns: 128px minmax(0, 1fr);
+        grid-template-rows: auto auto auto auto;
+        column-gap: 16px;
+        padding: 20px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .work > * { grid-column: 2; }
+      .work .thumb { grid-column: 1; grid-row: 1 / 5; aspect-ratio: 4 / 3; align-self: start; margin: 2px 0 0; }
+      .work .title { grid-column: 2; grid-row: 1; font-size: 23px; }
+      .work .gloss { grid-row: 2; font-size: 16px; }
+      .work .desc { grid-row: 3; font-size: 15px; line-height: 1.45; margin: 5px 0 7px; }
+      .work .tags { grid-column: 2; grid-row: 4; font-size: 11.5px; }
+      .work .num, .work .year, .work .arrow { display: none; }
+      .divider { margin-top: 24px; }
+      .about { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 16px 0 60px; }
+      .about p { font-size: 16px; }
+      footer { padding: 48px 0 32px; }
+      .colophon { margin-top: 40px; }
+    }
+
+    /* Pictures settle in as they scroll into view (where the browser can do it
+       without script); everything is simply there otherwise. */
+    @media (prefers-reduced-motion: no-preference) {
+      @supports (animation-timeline: view()) {
+        :is(.pick, .work) .thumb { animation: settle linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
+        @keyframes settle { from { opacity: .35; transform: translateY(22px); } }
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .status .pulse { animation: none; }
+      *, *::before, *::after { transition: none !important; }
+      :is(.lead, .pick, .work):hover .thumb img { transform: none; }
     }
   </style>
 </head>
@@ -552,9 +387,9 @@
 
     <header class="topbar">
       <a href="./" class="mark"><span class="dot"></span>Vibe Studio</a>
-      <nav>
+      <nav aria-label="Page">
         <a href="#works">Works</a>
-        <a href="#about">Studio</a>
+        <a href="#about">About</a>
         <a href="https://github.com/kalleeh/vibe-demos">Source</a>
       </nav>
       <span class="status">
@@ -564,253 +399,278 @@
     </header>
 
     <section class="hero">
-      <div class="hero-band" aria-hidden="true">
-        <img src="./thumbs/hero-band.jpg" alt="" width="2240" height="960" loading="eager" decoding="async">
+      <div class="hero-copy">
+        <h1>A studio of small <em>interactive</em> miniatures.</h1>
+        <p class="deck">
+          Games, 3D worlds, little tools and short films. They all open
+          right here in your browser, with nothing to install.
+        </p>
+        <a class="go" href="#works">See all 20 works <span aria-hidden="true">↓</span></a>
       </div>
-      <div class="eyebrow">Selected works · MMXXVI</div>
-      <h1>A studio of<br>small <em>interactive</em><br>miniatures.</h1>
-      <p class="deck">
-        <strong>Vibe Studio</strong> is an open notebook of one-shot demos —
-        editorial websites, micro-tools, and playful interactive pieces
-        built live, in conversation. No client, no brief. Just craft.
-      </p>
-      <div class="meta">
-        <div><strong>Est.</strong>2026</div>
-        <div><strong>Based</strong>Stockholm · Web</div>
-        <div><strong>Method</strong>Pair-coded with Claude</div>
-        <div><strong>Index</strong>14 of ∞</div>
+      <a class="lead" href="./flygverkstan/">
+        <span class="thumb"><img src="./thumbs/flygverkstan.jpg" alt="" width="1280" height="720" fetchpriority="high" decoding="async"></span>
+        <span class="caption">
+          <span class="title" lang="sv">Flyg<em>verkstan</em></span>
+          <span class="desc">Build a plane, test-fly it, sell it. In Swedish, made for phones.</span>
+        </span>
+      </a>
+    </section>
+
+    <section class="start" aria-labelledby="start-title">
+      <header class="section-head">
+        <h2 id="start-title">Start <em>here</em></h2>
+      </header>
+      <div class="picks">
+        <a class="pick" href="./tinywings/">
+          <span class="thumb"><img src="./thumbs/tinywings.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
+          <h3 class="title">Sketch<em>wings</em></h3>
+          <span class="desc">One button, pencil hills and a night that is right behind you.</span>
+        </a>
+        <a class="pick" href="./emberfall/">
+          <span class="thumb"><img src="./thumbs/emberfall.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
+          <h3 class="title"><em>Emberfall</em></h3>
+          <span class="desc">A dark adventure with swords, loot and a boss.</span>
+        </a>
+        <a class="pick" href="./molecule-journey/">
+          <span class="thumb"><img src="./thumbs/molecule.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
+          <h3 class="title" lang="ko">가스의 <em>여정</em></h3> <span class="gloss">A Molecule’s Journey</span>
+          <span class="desc">Scroll from a ship at sea to a flame in Seoul. In Korean.</span>
+        </a>
+        <a class="pick" href="./tandlakaren/">
+          <span class="thumb"><img src="./thumbs/tandlakaren.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
+          <h3 class="title" lang="sv">Tand<em>läkaren</em></h3> <span class="gloss">The Dentist</span>
+          <span class="desc">The patient is nervous. So are you. In Swedish.</span>
+        </a>
       </div>
     </section>
 
-  </div>
-
-  <div class="marquee" aria-hidden="true">
-    <div class="marquee-track">
-      <span>Editorial</span><span>Interactive</span><span>Typography</span><span>Motion</span>
-      <span>Built live</span><span>One-shot</span><span>Web miniatures</span><span>Studio practice</span>
-      <span>Editorial</span><span>Interactive</span><span>Typography</span><span>Motion</span>
-      <span>Built live</span><span>One-shot</span><span>Web miniatures</span><span>Studio practice</span>
-    </div>
-  </div>
-
-  <div class="frame">
-
-    <section class="works" id="works">
+    <section class="works" id="works" aria-labelledby="works-title">
       <header class="section-head">
-        <h2>Selected <em>Works</em></h2>
-        <div class="count">Index / 20 entries</div>
+        <h2 id="works-title">All <em>works</em></h2>
+        <div class="count" aria-live="polite">Index / 20 entries</div>
       </header>
-
-      <a class="work" href="./sweden-food-guide/">
-        <span class="num">01</span>
-        <span class="title">Svensk <em>Mat</em></span>
-        <span class="tags">Editorial<br>Interactive guide<br>Korean / Swedish</span>
-        <span class="thumb"><img src="./thumbs/sweden-food-guide.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
-        <span class="year">2026</span>
-        <span class="arrow">→</span>
-      </a>
-
-      <a class="work" href="./molecule-journey/">
-        <span class="num">02</span>
-        <span class="title" lang="ko">가스의 <em>여정</em></span>
-        <span class="tags">Scrollytelling<br>Three.js · WebGL<br>Korean primary</span>
-        <span class="thumb"><img src="./thumbs/molecule.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
-        <span class="year">2026</span>
-        <span class="arrow">→</span>
-      </a>
-
-      <a class="work" href="./live-globe/">
-        <span class="num">03</span>
-        <span class="title">Live <em>Globe</em></span>
-        <span class="tags">3D real-time<br>Seoul ⇄ Stockholm<br>Live data</span>
-        <span class="thumb"><img src="./thumbs/globe.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
-        <span class="year">2026</span>
-        <span class="arrow">→</span>
-      </a>
-
-      <a class="work" href="./intake-companion/">
-        <span class="num">04</span>
-        <span class="title">Intake <em>Companion</em></span>
-        <span class="tags"><span lang="ko">한방 · 진료 동반자</span><br>Voice · sample briefs<br>Clinical brief</span>
-        <span class="thumb"><img src="./thumbs/intake.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
-        <span class="year">2026</span>
-        <span class="arrow">→</span>
-      </a>
-
-      <a class="work" href="./korean-mbti/">
-        <span class="num">05</span>
-        <span class="title">MBTI · <span lang="ko">성격의 <em>결</em></span></span>
-        <span class="tags">Korean MBTI · <span lang="ko">별명</span><br>Quick &amp; full test<br>16-type index</span>
-        <span class="thumb"><img src="./thumbs/mbti.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
-        <span class="year">2026</span>
-        <span class="arrow">→</span>
-      </a>
-
-      <a class="work" href="./resonans/">
-        <span class="num">06</span>
-        <span class="title">Reso<em>nans</em></span>
-        <span class="tags">Wave physics sketchbook<br>Tap-in-rhythm game<br>Calm · meditative</span>
-        <span class="thumb"><img src="./thumbs/resonans.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
-        <span class="year">2026</span>
-        <span class="arrow">→</span>
-      </a>
-
-      <a class="work" href="./clinic-admin/">
-        <span class="num">07</span>
-        <span class="title">Clinic <em>Admin</em></span>
-        <span class="tags" lang="ko">한방병원 행정원장<br>카메라·OCR·음성·공유<br>좌측레일 · ⌘K · 시연 투어</span>
-        <span class="thumb"><img src="./thumbs/clinic-admin.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
-        <span class="year">2026</span>
-        <span class="arrow">→</span>
-      </a>
-
-      <a class="work" href="./tinywings/">
-        <span class="num">08</span>
-        <span class="title">Sketch<em>wings</em></span>
-        <span class="tags">Pencil hills · glide<br>One-tap arcade<br>Day-into-night cycle</span>
-        <span class="thumb"><img src="./tinywings/assets/hero-mood.webp" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
-        <span class="year">2026</span>
-        <span class="arrow">→</span>
-      </a>
-
-      <a class="work" href="./starwars-homage/">
-        <span class="num">09</span>
-        <span class="title">A New <em>Hope</em></span>
-        <span class="tags">Cinematic homage · 42s<br>HyperFrames · Rendered MP4<br>Crawl · sunset · trench</span>
-        <span class="thumb"><img src="./thumbs/starwars.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
-        <span class="year">2026</span>
-        <span class="arrow">→</span>
-      </a>
-
-      <a class="work" href="./changwon-homes/">
-        <span class="num">10</span>
-        <span class="title" lang="ko">창원 <em>아파트</em></span>
-        <span class="tags">국토부 <span lang="ko">실거래가</span> · 902<br><span lang="ko">동일조건 가치 비교</span><br>Leaflet · MOLIT data</span>
-        <span class="thumb"><img src="./thumbs/changwon-homes.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
-        <span class="year">2026</span>
-        <span class="arrow">→</span>
-      </a>
-
-      <a class="work" href="./kids-bookshelf/">
-        <span class="num">11</span>
-        <span class="title" lang="ko">우리 아이 <em>책</em></span>
-        <span class="tags"><span lang="ko">그림책 추천</span> · 한·영<br><span lang="ko">나이·관심사 맞춤</span><br>Curated catalog</span>
-        <span class="thumb"><img src="./thumbs/kids-bookshelf.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
-        <span class="year">2026</span>
-        <span class="arrow">→</span>
-      </a>
-
-      <a class="work" href="./contraption-lab/">
-        <span class="num">12</span>
-        <span class="title">Contraption <em>Lab</em></span>
-        <span class="tags">Rube Goldberg physics<br>Matter.js · themeable<br>Browser · iPad</span>
-        <span class="thumb"><img src="./thumbs/contraption-lab.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
-        <span class="year">2026</span>
-        <span class="arrow">→</span>
-      </a>
-
-      <a class="work" href="./hangul-particles/">
-        <span class="num">13</span>
-        <span class="title">Hangul <em>Particles</em></span>
-        <span class="tags">50k GPU particles<br>Three.js · custom shader<br>Type to reform</span>
-        <span class="thumb"><img src="./thumbs/hangul-particles.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
-        <span class="year">2026</span>
-        <span class="arrow">→</span>
-      </a>
-
-      <a class="work" href="./korean-words/">
-        <span class="num">14</span>
-        <span class="title">Korean <em>Words</em></span>
-        <span class="tags">Swedish ↔ Korean vocab<br>Web Speech TTS · no backend<br>Listen · Memory · True/False</span>
-        <span class="thumb"><img src="./thumbs/korean-words.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
-        <span class="year">2026</span>
-        <span class="arrow">→</span>
-      </a>
-      <a class="work" href="./emberfall/">
-        <span class="num">15</span>
-        <span class="title"><em>Emberfall</em></span>
-        <span class="tags">Isometric action RPG<br>Three.js r186 · WebGPU · TSL<br>Procedural dungeon · boss</span>
-        <span class="thumb"><img src="./thumbs/emberfall.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
-        <span class="year">2026</span>
-        <span class="arrow">→</span>
-      </a>
-      <a class="work" href="./apartment-walkthrough/">
-        <span class="num">16</span>
-        <span class="title">Apartment <em>Walkthrough</em></span>
-        <span class="tags">Two apartments · country villa<br>Walkthrough · 5v5 water game<br>Desktop · phone</span>
-        <span class="thumb"><img src="./thumbs/apartment-walkthrough.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
-        <span class="year">2026</span>
-        <span class="arrow">→</span>
-      </a>
-      <a class="work" href="./truck-cab-study/">
-        <span class="num">17</span>
-        <span class="title">Scania R-series <em>cab</em></span>
-        <span class="tags">Highline 4x2 tractor<br>WebXR VR · Living scenarios<br>Three.js</span>
-        <span class="thumb"><img src="./thumbs/truck-cab-study.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
-        <span class="year">2026</span>
-        <span class="arrow">→</span>
-      </a>
-      <a class="work" href="./flygverkstan/">
-        <span class="num">18</span>
-        <span class="title">Flyg<em>verkstan</em></span>
-        <span class="tags">Aircraft building game<br>Swedish · made for phones<br>Three.js</span>
-        <span class="thumb"><img src="./thumbs/flygverkstan.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
-        <span class="year">2026</span>
-        <span class="arrow">→</span>
-      </a>
-      <a class="work" href="./tandlakaren/">
-        <span class="num">19</span>
-        <span class="title">Tand<em>läkaren</em></span>
-        <span class="tags">Dentist simulator<br>Swedish · made for phones<br>Three.js</span>
-        <span class="thumb"><img src="./thumbs/tandlakaren.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
-        <span class="year">2026</span>
-        <span class="arrow">→</span>
-      </a>
-      <a class="work" href="./rope-access/">
-        <span class="num">20</span>
-        <span class="title">Rope access <em>basics</em></span>
-        <span class="tags">Two safety films<br>Swedish rules · SV + EN<br>Drawn in code</span>
+      <div class="filters" role="group" aria-label="Show" hidden>
+        <button type="button" data-show="" aria-pressed="true">All</button>
+        <button type="button" data-show="game" aria-pressed="false">Games</button>
+        <button type="button" data-show="3d" aria-pressed="false">3D</button>
+        <button type="button" data-show="korea" aria-pressed="false">Korea</button>
+        <button type="button" data-show="tool" aria-pressed="false">Tools</button>
+        <button type="button" data-show="film" aria-pressed="false">Films</button>
+      </div>
+      <div class="index">
+      <a class="work" href="./rope-access/" data-kind="film">
         <span class="thumb"><img src="./thumbs/rope-access.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
+        <span class="num">20</span>
+        <h3 class="title">Rope access <em>basics</em></h3>
+        <span class="desc">Two short films on how rope access workers go down, up and across a building safely.</span>
+        <span class="tags">Swedish, English · Any screen</span>
         <span class="year">2027</span>
-        <span class="arrow">→</span>
+        <span class="arrow" aria-hidden="true">→</span>
       </a>
+      <a class="work" href="./tandlakaren/" data-kind="game 3d">
+        <span class="thumb"><img src="./thumbs/tandlakaren.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
+        <span class="num">19</span>
+        <h3 class="title" lang="sv">Tand<em>läkaren</em></h3>
+        <span class="gloss">The Dentist</span>
+        <span class="desc">Calm the patient, find the bad tooth with a mirror, then scale, drill or pull. Half realistic, half silly.</span>
+        <span class="tags">Swedish · Made for phones</span>
+        <span class="year">2026</span>
+        <span class="arrow" aria-hidden="true">→</span>
+      </a>
+      <a class="work" href="./flygverkstan/" data-kind="game 3d">
+        <span class="thumb"><img src="./thumbs/flygverkstan.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
+        <span class="num">18</span>
+        <h3 class="title" lang="sv">Flyg<em>verkstan</em></h3>
+        <span class="gloss">The Aircraft Workshop</span>
+        <span class="desc">Bolt a plane together, test-fly it and sell it to pay for the next one. Or just fly around a miniature Sweden.</span>
+        <span class="tags">Swedish · Made for phones</span>
+        <span class="year">2026</span>
+        <span class="arrow" aria-hidden="true">→</span>
+      </a>
+      <a class="work" href="./truck-cab-study/" data-kind="3d">
+        <span class="thumb"><img src="./thumbs/truck-cab-study.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
+        <span class="num">17</span>
+        <h3 class="title">Scania R-series <em>cab</em></h3>
+        <span class="desc">Walk around a long-haul truck, open its doors and lockers, then climb into the driver’s seat.</span>
+        <span class="tags">English · Best on a computer</span>
+        <span class="year">2026</span>
+        <span class="arrow" aria-hidden="true">→</span>
+      </a>
+      <a class="work" href="./apartment-walkthrough/" data-kind="game 3d">
+        <span class="thumb"><img src="./thumbs/apartment-walkthrough.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
+        <span class="num">16</span>
+        <h3 class="title">Apartment <em>Walkthrough</em></h3>
+        <span class="desc">Wander through two flats and a country villa, switch on the lamps, or start a water fight.</span>
+        <span class="tags">English · Computer or phone</span>
+        <span class="year">2026</span>
+        <span class="arrow" aria-hidden="true">→</span>
+      </a>
+      <a class="work" href="./emberfall/" data-kind="game 3d">
+        <span class="thumb"><img src="./thumbs/emberfall.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
+        <span class="num">15</span>
+        <h3 class="title"><em>Emberfall</em></h3>
+        <span class="desc">A dark action role-playing game: a town, a moor and a dungeon that is new every time, with a boss at the bottom.</span>
+        <span class="tags">English · Best on a computer</span>
+        <span class="year">2026</span>
+        <span class="arrow" aria-hidden="true">→</span>
+      </a>
+      <a class="work" href="./korean-words/" data-kind="game korea">
+        <span class="thumb"><img src="./thumbs/korean-words.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
+        <span class="num">14</span>
+        <h3 class="title">Korean <em>Words</em></h3>
+        <span class="desc">Picture cards and small quizzes that teach children Korean words, spoken aloud.</span>
+        <span class="tags">Swedish, Korean · Any screen</span>
+        <span class="year">2026</span>
+        <span class="arrow" aria-hidden="true">→</span>
+      </a>
+      <a class="work" href="./hangul-particles/" data-kind="3d korea">
+        <span class="thumb"><img src="./thumbs/hangul-particles.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
+        <span class="num">13</span>
+        <h3 class="title">Hangul <em>Particles</em></h3>
+        <span class="desc">Type a word in Korean or English and watch a cloud of glowing grains fly apart and spell it.</span>
+        <span class="tags">Korean, English · Any screen</span>
+        <span class="year">2026</span>
+        <span class="arrow" aria-hidden="true">→</span>
+      </a>
+      <a class="work" href="./contraption-lab/" data-kind="game">
+        <span class="thumb"><img src="./thumbs/contraption-lab.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
+        <span class="num">12</span>
+        <h3 class="title">Contraption <em>Lab</em></h3>
+        <span class="desc">Place ramps, magnets and dominoes, press Run and see if the ball reaches the goal. Twenty levels.</span>
+        <span class="tags">English · Any screen</span>
+        <span class="year">2026</span>
+        <span class="arrow" aria-hidden="true">→</span>
+      </a>
+      <a class="work" href="./kids-bookshelf/" data-kind="tool korea">
+        <span class="thumb"><img src="./thumbs/kids-bookshelf.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
+        <span class="num">11</span>
+        <h3 class="title" lang="ko">우리 아이 <em>책</em></h3>
+        <span class="gloss">Books for Our Child</span>
+        <span class="desc">Pick an age and a few interests and get picture books worth reading together.</span>
+        <span class="tags">Korean · Any screen</span>
+        <span class="year">2026</span>
+        <span class="arrow" aria-hidden="true">→</span>
+      </a>
+      <a class="work" href="./changwon-homes/" data-kind="tool korea">
+        <span class="thumb"><img src="./thumbs/changwon-homes.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
+        <span class="num">10</span>
+        <h3 class="title" lang="ko">창원 <em>아파트</em></h3>
+        <span class="gloss">Changwon Apartments</span>
+        <span class="desc">A map of about 900 apartment complexes in one Korean city, coloured by how good the price is for the area.</span>
+        <span class="tags">Korean · Any screen</span>
+        <span class="year">2026</span>
+        <span class="arrow" aria-hidden="true">→</span>
+      </a>
+      <a class="work" href="./starwars-homage/" data-kind="film">
+        <span class="thumb"><img src="./thumbs/starwars.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
+        <span class="num">09</span>
+        <h3 class="title">A New <em>Hope</em></h3>
+        <span class="desc">A 42-second film tribute to a galaxy far, far away: the crawl, the two suns, the trench.</span>
+        <span class="tags">English · Any screen</span>
+        <span class="year">2026</span>
+        <span class="arrow" aria-hidden="true">→</span>
+      </a>
+      <a class="work" href="./tinywings/" data-kind="game">
+        <span class="thumb"><img src="./thumbs/tinywings.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
+        <span class="num">08</span>
+        <h3 class="title">Sketch<em>wings</em></h3>
+        <span class="desc">Dive down the pencil hills, let go at the right moment and fly on before night catches you. New hills every day.</span>
+        <span class="tags">English · Any screen</span>
+        <span class="year">2026</span>
+        <span class="arrow" aria-hidden="true">→</span>
+      </a>
+      <a class="work" href="./clinic-admin/" data-kind="tool korea">
+        <span class="thumb"><img src="./thumbs/clinic-admin.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
+        <span class="num">07</span>
+        <h3 class="title">Clinic <em>Admin</em></h3>
+        <span class="desc">The office side of a Korean medicine hospital in one place: beds, claims, payments and paperwork. Sample data only.</span>
+        <span class="tags">Korean, English · Any screen</span>
+        <span class="year">2026</span>
+        <span class="arrow" aria-hidden="true">→</span>
+      </a>
+      <a class="work" href="./resonans/" data-kind="game">
+        <span class="thumb"><img src="./thumbs/resonans.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
+        <span class="num">06</span>
+        <h3 class="title">Reso<em>nans</em></h3>
+        <span class="desc">Tap a string in rhythm until the wave settles and the line inks itself in. No score, no clock.</span>
+        <span class="tags">English · Any screen</span>
+        <span class="year">2026</span>
+        <span class="arrow" aria-hidden="true">→</span>
+      </a>
+      <a class="work" href="./korean-mbti/" data-kind="tool korea">
+        <span class="thumb"><img src="./thumbs/mbti.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
+        <span class="num">05</span>
+        <h3 class="title" lang="ko">성격의 <em>결</em></h3>
+        <span class="gloss">The Grain of Personality · MBTI</span>
+        <span class="desc">A short personality test, a reading for each of the 16 types, and a link to compare with a friend.</span>
+        <span class="tags">Korean, English · Any screen</span>
+        <span class="year">2026</span>
+        <span class="arrow" aria-hidden="true">→</span>
+      </a>
+      <a class="work" href="./intake-companion/" data-kind="tool korea">
+        <span class="thumb"><img src="./thumbs/intake.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
+        <span class="num">04</span>
+        <h3 class="title">Intake <em>Companion</em></h3>
+        <span class="desc">Describe symptoms in Korean and see how a traditional medicine doctor’s notes could look. Example cases only.</span>
+        <span class="tags">Korean, English · Any screen</span>
+        <span class="year">2026</span>
+        <span class="arrow" aria-hidden="true">→</span>
+      </a>
+      <a class="work" href="./live-globe/" data-kind="3d korea">
+        <span class="thumb"><img src="./thumbs/globe.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
+        <span class="num">03</span>
+        <h3 class="title">Live <em>Globe</em></h3>
+        <span class="desc">Seoul and Stockholm on a turning Earth, with the time, weather and daylight in both right now.</span>
+        <span class="tags">English, Korean · Any screen</span>
+        <span class="year">2026</span>
+        <span class="arrow" aria-hidden="true">→</span>
+      </a>
+      <a class="work" href="./molecule-journey/" data-kind="3d korea">
+        <span class="thumb"><img src="./thumbs/molecule.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
+        <span class="num">02</span>
+        <h3 class="title" lang="ko">가스의 <em>여정</em></h3>
+        <span class="gloss">A Molecule’s Journey</span>
+        <span class="desc">Follow one gas molecule from a ship at sea to a kitchen flame in Seoul.</span>
+        <span class="tags">Korean · Any screen</span>
+        <span class="year">2026</span>
+        <span class="arrow" aria-hidden="true">→</span>
+      </a>
+      <a class="work" href="./sweden-food-guide/" data-kind="tool korea">
+        <span class="thumb"><img src="./thumbs/sweden-food-guide.jpg" alt="" width="1280" height="720" loading="lazy" decoding="async"></span>
+        <span class="num">01</span>
+        <h3 class="title" lang="sv">Svensk <em>Mat</em></h3>
+        <span class="gloss">Swedish Food</span>
+        <span class="desc">A food and travel guide to Sweden for Korean visitors: where to eat, what to order and how to ask for it.</span>
+        <span class="tags">Korean · Any screen</span>
+        <span class="year">2026</span>
+        <span class="arrow" aria-hidden="true">→</span>
+      </a>
+      </div>
     </section>
 
     <img class="divider" src="./thumbs/divider.webp" alt="" width="1536" height="640" loading="lazy" decoding="async" aria-hidden="true">
 
-    <section class="about" id="about">
-      <div>
-        <span class="label">— The Studio</span>
-      </div>
+    <section class="about" id="about" aria-labelledby="about-title">
+      <h2 id="about-title">About the <em>studio</em></h2>
       <div>
         <p class="lede">
-          We make <em>small things, well</em>. Each piece is a complete
-          object — typeset with care, animated with restraint, shipped in
-          hours rather than weeks.
+          Each work starts as a sentence in a conversation with Claude
+          and ends as a page anyone can open.
         </p>
-        <div class="grid">
-          <div>
-            <h3>01 / Practice</h3>
-            <p>An open-ended exercise in editorial web craft. Each work begins as a sentence and ends as a published URL.</p>
-          </div>
-          <div>
-            <h3>02 / Method</h3>
-            <p>Live-coded conversations with a language model, drafted in plain text, refined under hand. No frameworks unless asked.</p>
-          </div>
-          <div>
-            <h3>03 / Output</h3>
-            <p>One-page websites, micro-tools, and interactive notebooks — all hosted as plain HTML, free to view, free to fork.</p>
-          </div>
-        </div>
+        <p>
+          The studio is in Stockholm, with one foot in Korea, which is why
+          many of the works are in Swedish or Korean. They are made for fun
+          and to find out what is possible. There are no adverts and no
+          tracking, and <a href="https://github.com/kalleeh/vibe-demos">all
+          the source</a> is open to read.
+        </p>
       </div>
     </section>
 
     <footer>
-      <div class="row">
-        <h2>Got an idea?<br><em>Let's build it.</em></h2>
-      </div>
+      <h2>Got an idea?<br><a href="https://github.com/kalleeh/vibe-demos/issues"><em>Let’s build it.</em></a></h2>
       <div class="colophon">
-        <span>© MMXXVI — Vibe Studio · Set in Fraunces &amp; Inter</span>
+        <span>© 2026–2027 Vibe Studio · Stockholm</span>
         <div class="links">
           <a href="https://github.com/kalleeh/vibe-demos">GitHub</a>
           <a href="https://github.com/kalleeh">@kalleeh</a>
@@ -821,29 +681,35 @@
   </div>
 
   <script>
-    // Clock — Stockholm time, monospace ticker in the status pill
+    // Clock — Stockholm time in the status pill
     function updateClock() {
-      const d = new Date();
       const fmt = new Intl.DateTimeFormat("en-GB", {
         timeZone: "Europe/Stockholm",
         hour: "2-digit", minute: "2-digit", hour12: false
       });
-      document.getElementById("clock").textContent = "STO · " + fmt.format(d);
+      document.getElementById("clock").textContent = "STO · " + fmt.format(new Date());
     }
     updateClock();
     setInterval(updateClock, 30000);
 
-    // Subtle parallax on hero on scroll — skipped when the viewer prefers
-    // reduced motion.
-    const hero = document.querySelector(".hero h1");
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    window.addEventListener("scroll", () => {
-      if (reduceMotion.matches) return;
-      const y = window.scrollY;
-      if (y < 800 && hero) {
-        hero.style.transform = `translateY(${y * -0.08}px)`;
+    // Filter buttons — stay hidden without JavaScript, when every work shows
+    const filters = document.querySelector(".filters");
+    const works = [...document.querySelectorAll(".work")];
+    const count = document.querySelector(".works .count");
+    const countAll = count.textContent;
+    filters.hidden = false;
+    filters.addEventListener("click", e => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      const show = btn.dataset.show;
+      for (const b of filters.children) b.setAttribute("aria-pressed", String(b === btn));
+      let n = 0;
+      for (const w of works) {
+        w.hidden = show !== "" && !w.dataset.kind.split(" ").includes(show);
+        if (!w.hidden) n++;
       }
-    }, { passive: true });
+      count.textContent = show ? `Index / ${n} of ${works.length}` : countAll;
+    });
   </script>
 
   <script>

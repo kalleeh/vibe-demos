@@ -1,17 +1,16 @@
 /* vibe-studio root landing — minimal offline shell SW.
    Tight scope: only caches the root landing, never demo subpaths
    (each demo registers its own SW under its own scope). */
-const CACHE = "vibe-root-v23";
+const CACHE = "vibe-root-v24";
 // Cache family prefix — activate() only evicts stale caches in this family,
 // never sibling demos' caches (CacheStorage is shared per origin).
 const CACHE_PREFIX = "vibe-root-";
 const SHELL = [
   "./", "./index.html", "./manifest.webmanifest", "./icon.svg",
-  // Landing-page imagery — hero band, works-index thumbs, paper texture, divider.
+  // Landing-page imagery — works-index thumbs, paper texture tile, divider.
   // Thumbs are served cache-first, so BUMP `CACHE` above whenever a thumb is
   // added, renamed, or regenerated — otherwise installed clients keep the old file.
-  "./thumbs/hero-band.jpg",
-  "./thumbs/paper-texture.jpg",
+  "./thumbs/paper-tile.jpg",
   "./thumbs/divider.webp",
   "./thumbs/sweden-food-guide.jpg",
   "./thumbs/molecule.jpg",
@@ -32,7 +31,7 @@ const SHELL = [
   "./thumbs/flygverkstan.jpg",
   "./thumbs/tandlakaren.jpg",
   "./thumbs/rope-access.jpg",
-  "./tinywings/assets/hero-mood.webp"
+  "./thumbs/tinywings.jpg"
 ];
 
 self.addEventListener("install", e => {
@@ -56,11 +55,8 @@ self.addEventListener("fetch", e => {
   const root = new URL(self.registration.scope);
   const path = url.pathname.slice(root.pathname.length);
   // Anything in a demo subfolder belongs to that demo's SW — except for
-  // `thumbs/` (the landing's own asset folder) and a small allow-list of
-  // cross-demo assets the landing legitimately renders inline (e.g. a demo's
-  // hero image used as its index thumbnail).
-  const LANDING_CROSSDEMO = new Set(["tinywings/assets/hero-mood.webp"]);
-  if (path.includes("/") && !path.startsWith("thumbs/") && !LANDING_CROSSDEMO.has(path)) return;
+  // `thumbs/`, the landing's own asset folder.
+  if (path.includes("/") && !path.startsWith("thumbs/")) return;
 
   if (req.mode === "navigate" || (req.headers.get("accept") || "").includes("text/html")) {
     e.respondWith(

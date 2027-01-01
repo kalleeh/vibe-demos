@@ -19,7 +19,7 @@ vibe-demos/
 
 ### Non-demo folders (not works-index entries)
 
-- `thumbs/` — the landing's own imagery: works-index thumbnails (`<slug>.jpg`, 1280×720), `hero-band.jpg`, `paper-texture.jpg`, `divider.webp`. Every file here is precached by root `sw.js`.
+- `thumbs/` — the landing's own imagery: one picture per work (`<slug>.jpg`, 1280×720, also used as the demos' share previews), `paper-tile.jpg` (seamless page background), `divider.webp`. Every file here is precached by root `sw.js`.
 - `backends/config.json` + `sync-backends.sh` — registry of PocketBase backends (host alias, domain, port per slug) and the idempotent deploy script that converges the server from it.
 - `docs/superpowers/` — dated plans (`plans/`) and design specs (`specs/`) written before larger features; history, not runtime.
 - `scripts/` — the kids-bookshelf catalog build tooling (`scripts/kids-bookshelf/`). Changwon's data pipeline lives in `changwon-homes/scripts/`, not here.
@@ -45,7 +45,7 @@ Verify with `ls` before recommending — this list can drift.
 - `korean-mbti/` — short Korean MBTI test (28/93 items); 16-type 도감 and a 궁합 (compatibility) view. Question order and A/B sides are shuffled per run (answers stay logical: `"a"` = the E/S/T/J side, `flip` only changes the screen); a 4–3 scale in the quick test gets two tie-break questions. `readings.js` holds the KO/EN reading for every type. Links: `?type=` · `?type=&with=` · `?vs=INFP` (friend invite). Bump `CACHE` in its `sw.js` on changes.
 - `resonans/` — calm sketchbook game on a hand-drawn cream-paper string. Real 1D wave physics; no score, no timer.
 - `clinic-admin/` — Korean 한방병원 administration workspace, PoC on demo data only. PIN-locked, encrypted-at-rest ES-module app (`js/core`, `js/security`, `js/tabs`) organised as five areas + two utilities: 홈 (todo/KPIs derived from every other area via `claims-shared` · `patients-shared` · `reporting-shared` and `core/calendar.js` deadline sources), 환자 (intake board + 입원·병상 bed board with leave log + 자보 지불보증 · 서류 발급 대장 · 비급여 설명·동의 trackers, pid-only), 청구 (claim batch 청구 묶음 → 상병 정비 → 자보/건보 대조 → 이의신청 → 입금 관리 insurer payments with the 14-day deadline and bank-file matching; `Appeals` in `claims-shared.js`), 보고·기록 (연말정산 · 비급여 + tariff history · 보존 + 파기 대장), 조직 (profile · roster/OCR/logins · accreditation · data-processing register · master upload), plus ⌘K search and the rule-based AI 어시스트 drawer (canned code suggestions, nothing leaves the browser). Security: every name/번호-bearing key is in `store.js SENSITIVE_KEYS` (or enrolled by `lifecycle.registerRows({encrypted:true})`) as an AES-GCM envelope; the processing register must show 0 미등록. Two code spaces share the `예시-NN` shape: `data/jabo.json` fee codes vs `data/bigeup.json` Tariff codes — pass Tariff codes as `bigeupItems`, never `items`. Shared single-clinic instance since 3.0.0-poc: users + PIN auth + intake board on `clinic-admin.pb.gurum.se` (migration 005 + `pb_hooks/identity.pb.js`; `staff_keys` holds each user's wrapped master key, readable only by that user; `workspace.directory` is public-read by design — disclosed in-app). Entity sync since 3.1.0-poc: every Store key except `ui.*`, `__*`, pbUrl, player-id and `ai.draft` syncs as E2E ciphertext via `sync_blob`/`sync_file` (migration 006; `js/core/sync.js`: LWW per key, encrypted outbox, conflict ring, activity union by id). Stays and payments (3.3.0-poc) are one key per record (`stays.<id>`, `payments.<id>`, via `recordStore()` in `patients-shared.js`), so two people editing different records do not overwrite each other; the older trackers are still one key per list. `body.real-clinic` (any clinic other than the sample one) hides the sample/demo steps. Dates are LOCAL (`todayISO()` in `core/dom.js`), never `toISOString().slice(0, 10)`. Deploy order: backend (`./sync-backends.sh`) BEFORE pushing the frontend. `tools/e2e.mjs` starts a fresh local PocketBase 0.40.2 via `tools/pb-local.mjs`. Maintenance contract after ANY change: `node clinic-admin/tools/check-sw-shell.mjs` (bump `sw.js` CACHE + `APP_VERSION`), `node clinic-admin/tools/i18n-extract.mjs` (0 missing / 0 dupes; KO is the source of truth, EN complete), `node clinic-admin/tools/e2e.mjs` and `--mobile` (zero page/console errors; separate ports and data, so run both at once; `E2E_KEEP=1` lists every failed check instead of stopping at the first).
-- `tinywings/` ("Sketchwings") — one-tap arcade glider over pencil hills with a day/night cycle. **Canonical PocketBase demo** (shared leaderboard with one row per player + weekly tab, local-first fallback). Physics runs in fixed 120 Hz steps, and the hills change daily (`courseSeedDay()` in `index.html`; return a constant for a fixed course). `buildTerrain()` chains valleys and peaks with half cosines in `STRETCHES`; the opening is the same every day, heights stay within `PEAK_MIN`…`VALLEY_MAX` so valleys fit a phone in landscape. A bird out of speed flaps itself out (`FLAP`), so the night (`NIGHT.PACE`, lead cap) ends runs, not valleys. Don't change `PHYS_DEFAULTS`: saved tunings are compared with it to decide leaderboard eligibility. Reuses `assets/hero-mood.webp` as its works-index thumbnail (path is in root `sw.js` allow-list).
+- `tinywings/` ("Sketchwings") — one-tap arcade glider over pencil hills with a day/night cycle. **Canonical PocketBase demo** (shared leaderboard with one row per player + weekly tab, local-first fallback). Physics runs in fixed 120 Hz steps, and the hills change daily (`courseSeedDay()` in `index.html`; return a constant for a fixed course). `buildTerrain()` chains valleys and peaks with half cosines in `STRETCHES`; the opening is the same every day, heights stay within `PEAK_MIN`…`VALLEY_MAX` so valleys fit a phone in landscape. A bird out of speed flaps itself out (`FLAP`), so the night (`NIGHT.PACE`, lead cap) ends runs, not valleys. Don't change `PHYS_DEFAULTS`: saved tunings are compared with it to decide leaderboard eligibility. Its works-index picture is `thumbs/tinywings.jpg` (a real frame of the game).
 - `starwars-homage/` ("A New Hope") — 42s cinematic homage rendered to MP4 via the HyperFrames CLI. Ships `film.mp4` + `poster.jpg`; research in `composition/refs/`. (Renders to MP4 — no Three.js at runtime.)
 - `changwon-homes/` ("Changwon Home Finder") — Korean-language Leaflet map of ~900 real Changwon apartment complexes from 국토교통부 실거래가, each marker scored (green=good deal → red=overpriced) and sized by 평형, with per-평형 price-vs-local-peers detail. Data is baked to a static `data.json` (build scripts in `changwon-homes/scripts/`); the page is client-only, no API key, works offline. (Has a `pb/` upload chute for the data-build pipeline only — not part of the live demo.)
 - `kids-bookshelf/` ("책친구 — Kids Book Friend") — Korean crayon-picture-book recommender for ages 0–9. Deterministic offline scoring over an append-only ~390-title catalog (`catalog.js`, see `CATALOG.md`). Client-only, no backend.
@@ -73,35 +73,34 @@ Whenever you **add**, **remove**, or **rename** a demo, update three things in t
 - Any CSS/JS/assets live next to that file. Demos are self-contained — do not share CSS/JS across demos unless asked.
 
 ### 2. The root `index.html` works index
-The works index is `<section class="works" id="works">` in `index.html` — the visible portfolio. Every shipped demo gets one `<a class="work" ...>` row.
+The works index is `<section class="works" id="works">` in `index.html`: a three-column grid (two on tablets, a picture-left list on phones), **newest first**. Every shipped demo gets one `<a class="work" ...>` entry. Above it sit two hand-picked spots: the large picture beside the headline (`.lead`) and the four "Start here" pictures (`.pick`).
 
 When **adding** a demo:
-- Pick the next two-digit number (`01`, `02`, …). Numbering is **chronological by ship order, never reused** — if `02` is later removed, `02` stays retired; do not renumber.
-- If a `data-status="soon"` placeholder sits at the right number, replace it rather than appending after it.
-- Update the `<div class="count">` text (`Index / NN entries`) to the number of **shipped** entries (exclude `soon` rows).
-- Add a thumbnail: a 1280×720 JPG at `thumbs/<slug>.jpg` (PNG/WebP if the source needs it — match what's there), referenced inline via `<span class="thumb"><img src="./thumbs/<slug>.jpg" ...>`. A demo may instead reuse one of its own hero assets (e.g. tinywings); if so, add that path to the root `sw.js` cross-demo allow-list so the landing's SW can cache it.
-- Add the thumb path to root `sw.js` `SHELL` and **bump root `sw.js` `CACHE`** (`vibe-root-vN` → `vN+1`) whenever you add, rename, or regenerate a thumb — thumbs are cache-first, so installed clients otherwise keep the old file.
-- If fewer than 3 visible rows total, top up with `data-status="soon"` placeholders. If 3+ shipped, drop the placeholders.
-- Match the existing visual grammar: `<span class="num">`, `<span class="title">` with one word italicised in `<em>`, `<span class="tags">` (3 short uppercase phrases separated by `<br>`), `<span class="thumb">`, `<span class="year">`, `<span class="arrow">→</span>`.
+- Put the new entry **first** in `.index`, with the next two-digit number. Numbering is **chronological by ship order, never reused** — if `02` is later removed, `02` stays retired; do not renumber.
+- Update the count text (`Index / NN entries`) and the "See all NN works" button in the hero to the number of shipped entries.
+- Set `data-kind` to one or more of `game 3d korea tool film` (space-separated); the filter buttons read it. Every entry needs at least one.
+- Add a picture: a 1280×720 JPG at `thumbs/<slug>.jpg`, under ~190 KB, **a real frame of the demo**, not a mood image, and still readable when shown 128 px wide.
+- Add the picture's path to root `sw.js` `SHELL` and **bump root `sw.js` `CACHE`** (`vibe-root-vN` → `vN+1`) whenever you add, rename, or regenerate one — they are cache-first, so installed clients otherwise keep the old file.
+- Match the existing markup, in this order: `.thumb`, `.num`, `h3.title` with one word italicised in `<em>` (and `lang` if not English), `.gloss` (English name, only when the title is Korean or Swedish), `.desc` (one plain sentence, no technology names), `.tags` (language · device, e.g. `Swedish · Made for phones`), `.year`, `.arrow`.
+- Consider whether it should replace one of the "Start here" pictures or the hero picture (keep four picks; the 1st and 4th are narrow slots, the 2nd and 3rd wide).
 
-When **removing** a demo: delete the folder; remove its works-index row; decrement the count; delete `thumbs/<slug>.jpg` (and remove the path from root `sw.js`); if the slot was mid-sequence, insert a `data-status="soon"` placeholder at that number (do NOT renumber later entries).
+When **removing** a demo: delete the folder; remove its works-index entry (and its hero or "Start here" picture if it has one); decrement both counts; delete `thumbs/<slug>.jpg` (and remove the path from root `sw.js`). Do NOT renumber the others.
 
-When **renaming** a demo: move the folder to the new slug; update the row `href`; rename the thumbnail + update its `<img src>` and the path in root `sw.js`; update the `README.md` link.
-
-> Legacy note: an earlier landing used a cursor-follow `data-preview` + `labels` map. That's gone — rows now use only the inline `<span class="thumb">`. Do not reintroduce `data-preview` or a `labels` map.
+When **renaming** a demo: move the folder to the new slug; update every `href` to it (index, hero, "Start here"); rename the thumbnail + update its `<img src>` and the path in root `sw.js`; update the `README.md` link.
 
 ### 3. `README.md`
 The `## Live demos` section mirrors the works index in plain markdown — one bullet per shipped demo (path, title, one-line description). Keep it in sync with any works-index change.
 
 ## Editorial / styling rules for the landing
 
-The landing is intentionally editorial — cream paper, grain overlay, Fraunces serif display, Inter body, JetBrains Mono for metadata. Don't drift without being asked.
+The landing is intentionally editorial — cream paper texture, Fraunces serif display, Inter body, JetBrains Mono for metadata. Don't drift without being asked.
 
-- New works-index rows reuse the existing classes — do not invent new ones.
+- New works-index entries reuse the existing classes — do not invent new ones.
 - The italicised word in each `<span class="title">` is the focal word; pick one that reads well as a serif italic (usually a noun).
-- Tags are 3 short uppercase phrases — keep them concise (overlong tags break the right-hand column).
+- Copy is plain words for visitors: say what you do in it. Keep library and API names out of the landing (they belong in the README).
+- Pictures are shown in their own colours, with no sepia or blend filters.
 - The accent (rust orange `#b04a2f`) is reserved for hover, italic emphasis, and the live indicator — not incidental UI.
-- Top marquee phrases can be edited freely; keep them short and italic-friendly.
+- Motion is small (pictures settle on scroll, zoom on hover) and off under `prefers-reduced-motion`. The page must work without JavaScript; only the clock and the filter buttons need it.
 
 ## Deployment & verification
 

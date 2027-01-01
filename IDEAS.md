@@ -208,7 +208,7 @@ Items the review/fix pass surfaced but deliberately left for a later session (ea
 - **contraption-lab** — `official-11`, `demo-saw-01`, `demo-circuit-01` win with zero parts placed (ball reaches the goal unaided); `demo-mouse-01` wins at 27.3 s of the 30 s limit. Redesign those four; see `contraption-lab/DESIGN.md`.
 - **starwars-homage** — the cue is now audible but is the repo's own synthesized pad. Real music needs a HyperFrames re-render (`npm i` in `composition/`, `npm run render`) with a licensed/original score.
 - **sweden-food-guide** — print-city mode's `display: revert !important` collapses `.grid` to one column, so the A4 spread prints single-column. Pre-existing.
-- **changwon-homes** — basemap tiles are cross-origin and not SW-cached ("offline" = shell + data + markers). `thumbs/changwon-homes.jpg` still shows the old CARTO basemap and old colour scheme; refresh it (and bump root `sw.js` CACHE).
+- **changwon-homes** — basemap tiles are cross-origin and not SW-cached ("offline" = shell + data + markers).
 - **intake-companion** — canned cases 삼령백출산 and 천마구등음 show no herb section because the atlas lacks images for their herbs (산약·의이인·천마·구등…). Add herb images, not map entries.
 - **korean-words** — Räkneord icon is 🧮 (Siffror already uses 🔢); confirm with the kids.
 - **kids-bookshelf** — the share hash includes the free-text note (`n=`) so links reproduce exactly; drop it if that feels like a privacy leak.
