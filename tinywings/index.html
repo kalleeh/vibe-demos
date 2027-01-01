@@ -10,9 +10,11 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://kalleeh.github.io/vibe-demos/tinywings/">
   <link rel="canonical" href="https://kalleeh.github.io/vibe-demos/tinywings/">
+  <meta property="og:image" content="https://kalleeh.github.io/vibe-demos/tinywings/assets/hero-mood.webp">
+  <meta name="twitter:card" content="summary_large_image">
 
   <link rel="icon" type="image/svg+xml" href="icon.svg">
-  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#f4ecd6">
   <meta name="mobile-web-app-capable" content="yes">
@@ -91,22 +93,19 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      /* Letterbox bars when the viewport doesn't match the world aspect.
-         Same cream paper as body so the bars are invisible. */
       background: var(--paper);
     }
     canvas#sky {
       /* Fixed-aspect playfield. JS picks 16:9 in landscape, 9:16 in
          portrait, then sizes to fit-inscribed in the viewport so the
-         bird's airspace never reshapes mid-flight. Hill horizon is a
-         fixed fraction of the canvas height, not the viewport height. */
+         bird's airspace never reshapes mid-flight. The canvas itself fills
+         the viewport: scenery is painted past the playfield to the edges. */
       display: block;
       cursor: pointer;
       z-index: 1;
       touch-action: none;
       outline: none;
       -webkit-user-drag: none;
-      box-shadow: 0 0 0 1px rgba(42,38,29,0.06);
     }
     /* Floating UI surfaces still need taps but should never zoom. */
     .topbar, .footer, .intro-panel, .end-panel, .tuner, .rotate-hint {
@@ -263,6 +262,12 @@
       border-bottom: 1px dashed var(--line);
     }
     .toggle:hover { color: var(--ink); }
+    /* Dark hill behind the footer: light pencil instead of ink. */
+    .stage[data-sky="night"] .footer, .stage[data-sky="dusk"] .footer,
+    .stage.engulfed .footer, .stage.engulfed .topbar {
+      --muted: rgba(244, 236, 214, 0.86); --ink: #f4ecd6; --ink-soft: #f4ecd6; --line: rgba(244, 236, 214, 0.4);
+    }
+    .stage[data-sky="night"]:not(.engulfed) .topbar { --muted: rgba(42, 38, 29, 0.85); }
 
     /* Boost meter */
     .boost-wrap {
@@ -1772,6 +1777,7 @@
 
     // ── Resize ───────────────────────────────────────────────────
     let dpr = 1, viewW = 0, viewH = 0, baseY = 0;
+    let padX = 0, padY = 0; // scenery painted beyond the playfield, each side
     function resize() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       // Pick the world aspect from orientation, not the viewport itself —
@@ -1790,11 +1796,14 @@
         cw = vw;
         ch = Math.round(cw / aspect);
       }
-      canvas.style.width  = cw + "px";
-      canvas.style.height = ch + "px";
-      canvas.width  = Math.floor(cw * dpr);
-      canvas.height = Math.floor(ch * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      padX = Math.max(0, Math.floor((vw - cw) / 2));
+      padY = Math.max(0, Math.floor((vh - ch) / 2));
+      canvas.style.width  = vw + "px";
+      canvas.style.height = vh + "px";
+      canvas.width  = Math.floor(vw * dpr);
+      canvas.height = Math.floor(vh * dpr);
+      // Origin stays at the playfield's top-left corner.
+      ctx.setTransform(dpr, 0, 0, dpr, padX * dpr, padY * dpr);
       viewW = cw;
       viewH = ch;
       baseY = ch * 0.72; // hill horizon line — fixed fraction of canvas height
@@ -2624,7 +2633,7 @@
         // Push the front PAST the bird so the ink floods the whole screen.
         const k = Math.min(1, t / ENGULF);
         const e = k * k; // accelerate
-        G.nightX = G.bx + e * (viewW / cam.z * 1.2); // well past the right edge
+        G.nightX = G.bx + e * ((viewW * 1.2 + padX) / cam.z); // well past the right edge
         if (t >= ENGULF) { nf.phase = "settle"; nf.startedAt = now; }
         return;
       }
@@ -2716,25 +2725,49 @@
     // The sky wash and the parallax bands are painted once at device
     // resolution, then copied 1:1 each frame. Recomputing the gradient and
     // rescaling the sprites was most of the frame cost without a fast GPU.
+    const stageEl = document.querySelector(".stage");
     let _sky = { p: null, w: 0, h: 0, img: null };
     function skyImage(p) {
       if (_sky.p !== p || _sky.w !== canvas.width || _sky.h !== canvas.height) {
         const c = document.createElement("canvas");
         c.width = canvas.width;
-        c.height = Math.ceil((baseY + 4) * dpr);
+        c.height = Math.ceil((padY + baseY + 4) * dpr);
         const g = c.getContext("2d");
         g.scale(dpr, dpr);
-        const grd = g.createLinearGradient(0, 0, 0, baseY);
+        const grd = g.createLinearGradient(0, 0, 0, padY + baseY);
         grd.addColorStop(0, p.sky[0]);
         grd.addColorStop(0.75, p.sky[1]);
         grd.addColorStop(1, "rgba(244, 236, 214, 0)");
         g.fillStyle = grd;
-        g.fillRect(0, 0, viewW, baseY + 4);
+        g.fillRect(0, 0, c.width / dpr, c.height / dpr);
+        stageEl.dataset.sky = p.name;
         _sky = { p, w: canvas.width, h: canvas.height, img: c };
       }
       return _sky.img;
     }
     const _bands = new Map(); // "asset height" → sprite scaled to device px
+    // The sprites are pencil on opaque cream paper. Keep only the pencil, as
+    // alpha, and feather top and bottom: otherwise the paper shows up as pale
+    // hard-edged strips against a dusk or night sky.
+    function inkOnly(g, w, h) {
+      let im;
+      try { im = g.getImageData(0, 0, w, h); } catch (e) { return; } // file://
+      const d = im.data, lum = (i) => 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
+      const hist = new Uint32Array(256);
+      for (let i = 0; i < d.length; i += 4) hist[lum(i) | 0]++;
+      let paper = 255, n = 0;
+      while (paper > 1 && (n += hist[paper]) < w * h * 0.1) paper--;
+      const ease = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+      for (let y = 0; y < h; y++) {
+        const fade = ease(y / (h * 0.1)) * ease((h - 1 - y) / (h * 0.22));
+        for (let x = 0; x < w; x++) {
+          const i = (y * w + x) * 4;
+          const a = Math.max(0, 1 - lum(i) / paper - 0.02) * fade * d[i + 3];
+          d[i] = 30; d[i + 1] = 26; d[i + 2] = 18; d[i + 3] = a;
+        }
+      }
+      g.putImageData(im, 0, 0);
+    }
     function bandImage(asset, drawW, drawH) {
       const w = Math.max(1, Math.round(drawW * dpr)), h = Math.max(1, Math.round(drawH * dpr));
       const key = asset.img.src + " " + w + "x" + h;
@@ -2746,6 +2779,7 @@
         const g = c.getContext("2d");
         g.imageSmoothingQuality = "high";
         g.drawImage(asset.img, 0, 0, w, h);
+        inkOnly(g, w, h);
         _bands.set(key, c);
       }
       return c;
@@ -2758,7 +2792,7 @@
       // bare paper at the very top of tall portraits. Anchor the band
       // stops in absolute pixels so the sky color reaches the top edge.
       const wash = skyImage(p);
-      ctx.drawImage(wash, 0, 0, wash.width / dpr, wash.height / dpr);
+      ctx.drawImage(wash, -padX, -padY, wash.width / dpr, wash.height / dpr);
 
       // Sun / moon — drifts across the sky as the day progresses.
       // Each palette gets a shifted arc segment so dawn = low east,
@@ -2783,8 +2817,8 @@
       if (p.name === "night") {
         ctx.fillStyle = "rgba(232, 226, 200, 0.85)";
         for (const s of G.stars) {
-          const x = s.x * viewW;
-          const y = s.y * baseY * 0.6 + 20;
+          const x = s.x * (viewW + padX * 2) - padX;
+          const y = s.y * (baseY * 0.6 + padY) + 20 - padY;
           ctx.beginPath(); ctx.arc(x, y, s.r, 0, Math.PI * 2); ctx.fill();
         }
       }
@@ -2811,7 +2845,7 @@
       // Multiply blend lets the cream paper show through the sprite's
       // own cream paper and only the graphite remains.
       ctx.globalCompositeOperation = "multiply";
-      for (let x = -off; x < viewW; x += drawW) {
+      for (let x = -off - Math.ceil(Math.max(0, padX - off) / drawW) * drawW; x < viewW + padX; x += drawW) {
         ctx.drawImage(sprite, x, yTop, drawW, drawH);
       }
       ctx.restore();
@@ -2826,7 +2860,7 @@
       // and you see "two horizons stacked".
       ctx.save();
       ctx.beginPath();
-      ctx.rect(0, 0, viewW, baseY);
+      ctx.rect(-padX, -padY, viewW + padX * 2, baseY + padY);
       ctx.clip();
 
       // Three layered ridge passes give a deep sky and reach toward
@@ -2858,12 +2892,12 @@
           for (let cx = off - tileW; cx < viewW + tileW; cx += tileW) {
             // cx is the sprite's LEFT edge on screen.
             const right = cx + w;
-            if (right < -fadeMargin || cx > viewW + fadeMargin) continue;
+            if (right < -padX || cx > viewW + padX) continue;
             // Fade in across the leftmost fadeMargin and out across the
             // rightmost fadeMargin of the visible band.
             let fade = 1;
-            if (cx < 0) fade = Math.min(fade, 1 + cx / fadeMargin);
-            if (right > viewW) fade = Math.min(fade, 1 - (right - viewW) / fadeMargin);
+            if (cx < -padX) fade = Math.min(fade, 1 + (cx + padX) / fadeMargin);
+            if (right > viewW + padX) fade = Math.min(fade, 1 - (right - viewW - padX) / fadeMargin);
             fade = Math.max(0, Math.min(1, fade));
             if (fade <= 0) continue;
             ctx.globalAlpha = 0.45 * fade;
@@ -2897,11 +2931,12 @@
       const hill = p.hill;
       const z = cam.z;
       const stepPx = 6;
-      const samples = Math.ceil(viewW / stepPx) + 3;
+      const left = -padX, right = viewW + padX, bottom = viewH + padY;
+      const samples = Math.ceil((right - left) / stepPx) + 3;
       if (_tx.length < samples) { _tx = new Float32Array(samples); _ty = new Float32Array(samples); _tw = new Float64Array(samples); }
       const xs = _tx, ys = _ty, wxs = _tw;
       for (let i = 0; i < samples; i++) {
-        const sx = i * stepPx;
+        const sx = left + i * stepPx;
         const wx = camX + sx / z;
         xs[i] = sx;
         wxs[i] = wx;
@@ -2915,14 +2950,14 @@
       // shows in the receded patches.
       ctx.save();
       ctx.beginPath();
-      ctx.moveTo(0, viewH + 4);
+      ctx.moveTo(left, bottom + 4);
       for (let i = 0; i < samples; i++) {
         // 0..1 inset; pulled down 0–14 px from the ridge.
         const n = (paintNoise(wxs[i], 0.7) + 1) * 0.5;
         const inset = n * 14;
         ctx.lineTo(xs[i], ys[i] + inset);
       }
-      ctx.lineTo(viewW + 4, viewH + 4);
+      ctx.lineTo(xs[samples - 1], bottom + 4);
       ctx.closePath();
       ctx.clip();
 
@@ -2935,21 +2970,21 @@
       wash.addColorStop(0.45, hill.mid);
       wash.addColorStop(1.00, hill.bottom);
       ctx.fillStyle = wash;
-      ctx.fillRect(0, yTop - 4, viewW, viewH - yTop + 8);
+      ctx.fillRect(left, yTop - 4, right - left, bottom - yTop + 8);
 
       // Dapples — soft foliage blooms anchored to WORLD-x at fixed
       // intervals so they don't reposition every frame. Each dapple
       // uses a per-bucket seeded RNG so its position/size is stable.
       if (!reduceMotion) {
         const dappleStep = 110;             // every 110 world-px
-        const wxStart = Math.floor(camX / dappleStep) * dappleStep - dappleStep;
-        const wxEnd = camX + viewW / z + dappleStep;
+        const wxStart = Math.floor((camX + left / z) / dappleStep) * dappleStep - dappleStep;
+        const wxEnd = camX + right / z + dappleStep;
         for (let wx = wxStart; wx <= wxEnd; wx += dappleStep) {
           // Stable per-bucket RNG (seeded by world-x bucket).
           const r = mulberry32(((wx | 0) * 0x9E3779B1 ^ G.seed) >>> 0);
           const fwx = wx + (r() - 0.5) * dappleStep;
           const fx = (fwx - camX) * z;
-          if (fx < -60 || fx > viewW + 60) continue;
+          if (fx < left - 60 || fx > right + 60) continue;
           const surfaceY = baseY + G.terrain.h(fwx) * z;
           const dy = surfaceY + 12 + r() * (viewH - surfaceY) * 0.7;
           const dr = (22 + r() * 38) * z;
@@ -2966,13 +3001,13 @@
       ctx.globalCompositeOperation = "multiply";
       ctx.fillStyle = p.fringe;
       ctx.beginPath();
-      ctx.moveTo(0, viewH + 4);
+      ctx.moveTo(left, bottom + 4);
       for (let i = 0; i < samples; i++) {
         const n = paintNoise(wxs[i], 2.3); // [-1..1]
         const offset = -1 + n * 3.5;       // mostly inside the ridge
         ctx.lineTo(xs[i], ys[i] + offset);
       }
-      ctx.lineTo(viewW + 4, viewH + 4);
+      ctx.lineTo(xs[samples - 1], bottom + 4);
       ctx.closePath();
       ctx.fill();
       ctx.restore();
@@ -3430,7 +3465,7 @@
       const t = (performance.now() - (G.transitionEnd - 1200)) / 1200;
       const alpha = (t < 0.5 ? t * 2 : (1 - t) * 2) * 0.55;
       ctx.fillStyle = `rgba(244, 236, 214, ${alpha.toFixed(3)})`;
-      ctx.fillRect(0, 0, viewW, viewH);
+      ctx.fillRect(-padX, -padY, viewW + padX * 2, viewH + padY * 2);
     }
 
     // Animated "ink wash" front. The right edge sits at the screen-x of nightX
@@ -3438,7 +3473,7 @@
     // Blots drift with the edge; stars fade in by how engulfing the front is.
     function drawNight(camX, now) {
       const edgeScreen = (view.nightX - camX) * cam.z;
-      if (edgeScreen < -40) return; // front entirely off the left — nothing to draw
+      if (edgeScreen < -40 - padX) return; // front entirely off the left — nothing to draw
       const t = reduceMotion ? 0 : now / 1000; // reduced motion: static front, no wobble/bob
       const H = viewH;
       const samples = 22, amp1 = 14, amp2 = 7;
@@ -3449,27 +3484,27 @@
       }
       ctx.save();
       ctx.beginPath();
-      ctx.moveTo(-2, -2);
+      ctx.moveTo(-padX - 2, -padY - 2);
       for (let i = 0; i <= samples; i++) {
-        const y = (H * i) / samples;
+        const y = -padY - 2 + ((H + padY * 2 + 4) * i) / samples;
         ctx.lineTo(edgeAt(y), y);
       }
-      ctx.lineTo(-2, H + 2);
+      ctx.lineTo(-padX - 2, H + padY + 2);
       ctx.closePath();
       ctx.clip();
       const maxEdge = edgeScreen + amp1 + amp2 + 4;
-      const g = ctx.createLinearGradient(0, 0, Math.max(8, maxEdge), 0);
+      const g = ctx.createLinearGradient(-padX, 0, Math.max(8 - padX, maxEdge), 0);
       g.addColorStop(0, "rgba(20, 22, 38, 0.96)");
       g.addColorStop(0.75, "rgba(34, 40, 60, 0.80)");
       g.addColorStop(1, "rgba(40, 46, 66, 0.0)"); // feathered leading edge
       ctx.fillStyle = g;
-      ctx.fillRect(-2, -2, maxEdge + 4, H + 4);
+      ctx.fillRect(-padX - 2, -padY - 2, maxEdge + padX + 4, H + padY * 2 + 4);
       const cross = Math.max(0, Math.min(1, edgeScreen / Math.max(1, viewW)));
       if (cross > 0.02 && G.stars && G.stars.length) {
         ctx.fillStyle = `rgba(232, 226, 200, ${(0.85 * cross).toFixed(3)})`;
         for (const s of G.stars) {
-          const x = s.x * Math.max(8, edgeScreen);
-          const y = s.y * H * 0.7 + 16;
+          const x = s.x * Math.max(8, edgeScreen + padX) - padX;
+          const y = s.y * (H * 0.7 + padY) + 16 - padY;
           ctx.beginPath(); ctx.arc(x, y, s.r, 0, 6.283); ctx.fill();
         }
       }
@@ -3517,11 +3552,11 @@
       const gapM = (G.bx - G.nightX) / 14;
       if (!G.nightfall.active && gapM < NIGHT.NEAR_M && gapM > 0) {
         const k = 1 - gapM / NIGHT.NEAR_M;
-        const vg = ctx.createLinearGradient(0, 0, viewW * 0.5, 0);
+        const vg = ctx.createLinearGradient(-padX, 0, viewW * 0.5, 0);
         vg.addColorStop(0, `rgba(20, 22, 38, ${(0.28 * k).toFixed(3)})`);
         vg.addColorStop(1, "rgba(20, 22, 38, 0)");
         ctx.fillStyle = vg;
-        ctx.fillRect(0, 0, viewW * 0.5, H);
+        ctx.fillRect(-padX, -padY, viewW * 0.5 + padX, H + padY * 2);
       }
     }
 
@@ -3574,9 +3609,10 @@
       drawHud();
 
       // Render
-      ctx.clearRect(0, 0, viewW, viewH);
+      ctx.clearRect(-padX - 1, -padY - 1, viewW + padX * 2 + 2, viewH + padY * 2 + 2);
       drawSky();
       const camX = cameraX();
+      stageEl.classList.toggle("engulfed", (view.nightX - camX) * cam.z > viewW * 0.6);
       drawClouds(camX);
       drawTerrain(camX);
 

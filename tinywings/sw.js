@@ -1,5 +1,5 @@
 /* sketchwings — minimal offline shell SW */
-const CACHE = "vibe-tinywings-v48";
+const CACHE = "vibe-tinywings-v49";
 const SHELL = [
   "./",
   "./index.html",
