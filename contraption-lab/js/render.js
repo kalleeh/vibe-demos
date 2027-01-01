@@ -491,7 +491,8 @@ export function drawWorld(ctx, state, transform, theme, opts = {}) {
   drawRopes(ctx, state.bodies, t);
 
   // bodies
-  for (const body of state.bodies || []) {
+  const isBall = (b) => b.plugin && b.plugin.partType === "ball"; // drawn last, so nothing placed over it hides it
+  for (const body of [...(state.bodies || []).filter(b => !isBall(b)), ...(state.bodies || []).filter(isBall)]) {
     if (body.plugin && body.plugin.partType === "boundary") continue;
     // The goal body is a sensor-only marker; drawGoal() above already drew the
     // zone's bullseye sized to the real win rectangle — never draw the old

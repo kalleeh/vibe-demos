@@ -114,7 +114,7 @@ button, select, .topbar, .dock, .palette, dialog, label, .navbtn {
   touch-action: manipulation; -webkit-tap-highlight-color: rgba(128,128,128,.2);
 }
 
-html { height:100%; }
+html { height:100%; scrollbar-color:var(--surface-line) transparent; }
 body {
   margin:0; height:100%; height:100dvh; color:var(--on-surface);
   background: var(--app-bg) fixed;
@@ -185,8 +185,10 @@ body { display:grid; grid-template:"top top" auto "obj dock" auto "stage dock" m
 .topbar { grid-area:top; } .objective { grid-area:obj; } .stagewrap { grid-area:stage; } .dock { grid-area:dock; }
 body:not([data-screen="play"]) { grid-template:"top" auto "screen" minmax(0,1fr) / minmax(0,1fr); }
 #editorScreen, #browseScreen { grid-area:screen; min-height:0; }
+#editorScreen { display:grid; grid-template:"obj dock" auto "stage dock" minmax(0,1fr) / minmax(0,1fr) 244px; }
 @media (max-aspect-ratio:11/10) {
   body { grid-template:"top" auto "obj" auto "stage" auto "dock" minmax(0,1fr) / minmax(0,1fr); }
+  #editorScreen { grid-template:"obj" auto "stage" auto "dock" minmax(0,1fr) / minmax(0,1fr); }
   .stagewrap { aspect-ratio:16/9; max-height:62dvh; width:100%; }
 }
 
@@ -264,7 +266,7 @@ body:not([data-screen="play"]) { grid-template:"top" auto "screen" minmax(0,1fr)
 .trayttl { font-family:var(--font-display); font-weight:600; font-size:15px; color:var(--on-surface); }
 .trayhint { font-size:12px; color:var(--ink-2); }
 .palette { flex:1; min-height:0; border-radius:12px; background:var(--well); box-shadow:var(--sh-well);
-  display:grid; grid-template-columns:repeat(auto-fill,minmax(88px,1fr)); align-content:start; gap:12px; padding:12px; overflow-y:auto; overflow-x:hidden; }
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(80px,1fr)); align-content:start; gap:12px; padding:12px; overflow-y:auto; overflow-x:hidden; scrollbar-width:thin; }
 .palette .parttile { touch-action:none; }          /* a tile can be dragged out in any direction… */
 .palette.many .parttile { touch-action:pan-y; }     /* …unless the tray itself has to scroll */
 .tray.dropzone .palette { outline:2px dashed var(--accent); outline-offset:-5px; }
@@ -365,13 +367,13 @@ dialog {
 dialog::backdrop { background:color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter:blur(4px); }
 dialog h3 { font-family:var(--font-display); margin:0 0 4px; font-size:1.25rem; }
 dialog.account { min-width:min(92vw,360px); padding:20px; }
-dialog.account .hint { opacity:.85; font-size:.85rem; line-height:1.5; color:var(--muted); }
+dialog.account .hint { font-size:.85rem; line-height:1.5; color:var(--ink-2); }
 dialog.account input {
   display:block; width:100%; margin:10px 0; padding:12px; min-height:46px;
   border-radius:var(--radius-sm); border:1px solid var(--surface-line);
   background:var(--well); color:var(--on-surface); font-family:var(--font-body);
 }
-dialog.account .acerror { color:#e23; font-size:.85rem; }
+dialog.account .acerror { color:color-mix(in srgb,#ff4a3d 72%, var(--on-surface)); font-size:.85rem; }
 dialog.account menu, dialog menu { display:flex; flex-wrap:wrap; gap:8px; padding:0; margin:14px 0 0; }
 dialog menu button {
   font-family:var(--font-body); background:linear-gradient(180deg,var(--panel-hi),var(--panel-lo)); color:var(--on-surface);
@@ -381,7 +383,7 @@ dialog menu button {
 dialog menu button[value="default"], dialog menu button[type="submit"] { background:var(--accent); color:var(--accent-ink); border-color:transparent; }
 
 /* ---------- level menu (progression) ---------- */
-dialog#levelMenu { min-width:min(94vw,440px); padding:22px; max-height:86vh; }
+dialog#levelMenu { min-width:min(94vw,440px); padding:22px; max-height:86vh; scrollbar-width:thin; }
 dialog#levelMenu h3 { position:sticky; top:-22px; margin-top:-22px; padding:20px 0 8px; background:var(--panel); z-index:1; }
 .lvlsum { font-family:var(--font-body); font-weight:500; font-size:.8rem; color:var(--ink-2); }
 .lvlband { font-family:var(--font-mono); font-weight:700; font-size:.72rem; letter-spacing:.16em;
@@ -405,13 +407,21 @@ dialog#levelMenu button[data-id] .nm { overflow:hidden; text-overflow:ellipsis; 
 dialog#levelMenu menu { position:sticky; bottom:-22px; margin-bottom:-22px; background:var(--panel); padding:10px 0 16px; }
 
 /* ---------- editor / browse ---------- */
-#editorBar, .browsebar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:10px 16px;
+.browsebar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:10px 16px;
   background:var(--header-grad); border-bottom:1px solid var(--surface-line); box-shadow:var(--shadow); }
-#editorBar label { display:inline-flex; align-items:center; gap:6px; color:var(--muted); font-size:.85rem; }
-#editorScreen { flex:1; display:flex; flex-direction:column; min-height:0; }
-#editorScreen .stagewrap { padding:14px; }
-#editorPalette { position:relative; display:flex; gap:10px; align-items:stretch; height:120px; padding:12px 16px; overflow-x:auto;
-  background:var(--dock-grad); border-top:1px solid var(--surface-line); }
+.edtabs { display:flex; gap:6px; }
+.edtabs button { flex:1; min-height:40px; padding:0 8px; border-radius:10px; cursor:pointer; font-size:13px; font-weight:600;
+  color:var(--ink-2); background:transparent; border:1px solid color-mix(in srgb,var(--ink-2) 35%, transparent); }
+.edtabs button.active { background:var(--accent-soft); color:var(--on-surface); border-color:var(--accent); }
+#editorPalette .trayrow, #editorPalette .trayhint { grid-column:1/-1; margin:0; }
+.trayrow { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; }
+.trayrow .nm { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.trayrow .ptthumb { display:none; }
+.trayrow b { min-width:1.2em; text-align:center; }
+.trayrow button { width:36px; height:36px; border-radius:9px; cursor:pointer; font-size:18px; line-height:1; color:var(--on-surface);
+  background:linear-gradient(180deg,var(--panel-hi),var(--panel-lo)); border:1px solid var(--surface-line); }
+#publishBtn.ready { border-color:var(--goal); color:var(--goal); }
+#edUndo:disabled { opacity:.4; pointer-events:none; }
 .browsegrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:14px; padding:16px; overflow-y:auto; }
 .browsecard { background:var(--panel); border:1px solid var(--surface-line); border-radius:var(--radius); padding:10px; box-shadow:var(--sh-raise); }
 .browsethumb { width:100%; height:auto; border-radius:var(--radius-sm); background:var(--well); display:block; }
@@ -436,9 +446,12 @@ dialog#levelMenu menu { position:sticky; bottom:-22px; margin-bottom:-22px; back
 }
 /* upright: tray beside the buttons below the field */
 @media (max-aspect-ratio:11/10) {
+  .trayrow .ptthumb { display:grid; }
   .dock { border-left:0; border-top:1px solid rgba(0,0,0,.35); }
   .stagewrap { padding:0; } .well { border-radius:0; }
   .controls .primary { height:64px; }
+  /* the result card sits over the tray, so the field (and the ball's path) stays in view */
+  .banner { position:fixed; z-index:7; inset:auto 0 0; padding:12px 12px max(20px,env(safe-area-inset-bottom)); } .bannercard { width:100%; background:var(--panel); }
   .palette.many { grid-auto-flow:column; grid-template-columns:none; grid-auto-columns:92px; grid-template-rows:repeat(auto-fill,92px); overflow-x:auto; overflow-y:hidden; }
   .palette.many .parttile { touch-action:pan-x; }
 }
@@ -458,6 +471,10 @@ dialog#levelMenu menu { position:sticky; bottom:-22px; margin-bottom:-22px; back
   body[data-screen="play"] .topbar { min-height:0; padding:0 6px; justify-content:center; box-shadow:none; }
   body[data-screen="play"] .brandmark, body[data-screen="play"] .navsep, body[data-screen="play"] .netdot,
   body[data-screen="play"] .themePick, body[data-screen="play"] #accountBtn { display:none; }
+  #editorScreen { grid-template:"obj dock" 44px "stage dock" minmax(0,1fr) / minmax(0,1fr) 190px; }
+  body[data-screen="editor"] .topbar { min-height:40px; } body[data-screen="editor"] .brandmark .logo { width:30px; height:30px; }
+  .trayrow .nm { display:none; } .trayrow .ptthumb { display:grid; margin-right:auto; }
+  .edtabs button { min-height:34px; padding:0 4px; font-size:12px; }
   .toptools { gap:4px; } .toptools .navbtn { height:36px; }
   .objective { min-height:0; padding:3px 10px; } .objtext { font-size:14px; }
   .stagewrap { padding:0 6px 6px; }

@@ -9,15 +9,15 @@ demo; **read it before touching levels, parts, or the engine.**
 
 | Path | Role |
 | --- | --- |
-| `index.html`, `style.css` | Shell: top bar, objective strip, playfield, tray, Run/Reset, coach card, editor + browse screens |
-| `js/main.js` | Play screen: routing (`#/play/<id>`, `#/editor`, `#/browse`), level menu bands, rAF loop (fixed-step via `Sim.advance`), Run/Reset, rotate controls + keys |
-| `js/engine.js` | `Sim`: build/run/reset state machine, `addPlayerPart`, per-tick part effects, dwell win, `STEP_MS`, `TAP_RADIUS` |
+| `index.html`, `style.css` | Shell: top bar, goal line, playfield, tray, Run/Clear, editor + browse screens |
+| `js/main.js` | Play screen: routing (`#/play/<id>`, `#/play/community/<id>`, `#/test`, `#/editor`, `#/browse`), tray, goal line + hints, result cards, trail, magnifier, keys, level menu, rAF loop (fixed-step via `Sim.advance`) |
+| `js/engine.js` | `Sim`: build/run/reset state machine, `addPlayerPart`, `placedAt` (real outlines), `movePlacedAt`, per-tick part effects, dwell win, `lostReason`, `STEP_MS` |
 | `js/parts.js` | `PARTS` registry (every part's `build()` + **defaults**), `PALETTE_TYPES` (the 42 tray-placeable types) |
 | `js/level.js` | Schema v1, `validateLevel` (+ `LEVEL_LIMITS` payload caps), `buildWorld` |
 | `js/levels/official.js` | The 20 official levels (`OFFICIAL_LEVELS`, asserted to be exactly 20) |
-| `js/levels/demo-track-d.js`, `demo-track-e.js` | 9 "Lab" proof-of-mechanic levels, one per experimental part |
-| `js/input.js` | `PlacementController`: tap-to-place, select, rotate (buttons/keys/twist), delete |
-| `js/render.js`, `js/sprites.js`, `js/part-icons.js`, `js/fx.js`, `js/sound.js` | Render-only. Nothing here may affect physics |
+| `js/levels/lab.js` | 9 "Lab" levels (`LAB_LEVELS`), one small puzzle per special mechanic |
+| `js/input.js` | `PlacementController`: drag from the tray, place, move, rotate, take back; keyboard ghost |
+| `js/render.js`, `js/part-art.js`, `js/backdrop.js`, `js/sprites.js`, `js/part-icons.js`, `js/fx.js`, `js/sound.js` | Render-only. Nothing here may affect physics. `part-art.js` paints every part whose look must match its collision shape |
 | `js/editor.js`, `js/browse.js`, `js/cloud.js`, `js/auth-ui.js`, `js/progress.js` | Community editor, browse, optional PocketBase layer, local progress |
 | `tools/solve-verify.mjs`, `tools/solutions.mjs` | **The solvability verifier** and the documented solution per level |
 | `pb/pb_migrations/` | PocketBase schema (progress, level, rating, play). Deploy via root `sync-backends.sh` |
@@ -33,7 +33,7 @@ demo; **read it before touching levels, parts, or the engine.**
 | ramp | Static tilted plank (default −15°); bridges gaps |
 | wall | Static plank, friction 0.4; scenery/floors |
 | fan | Pushes bodies within `range` along its facing (angle − 90°) |
-| conveyor | Static belt; sets horizontal velocity of bodies resting on it (`surfaceSpeed` 3) |
+| conveyor | Static belt; sets horizontal velocity of bodies on it (`surfaceSpeed` 3), to the right. Turned past 90° it pushes left if the player placed it or the level says `follow` (the editor does); older scenery belts always push right |
 | seesaw | Plank pinned at its center; tips under load |
 | balloon | Light body with constant upward lift |
 | domino | Tall thin dynamic block; topples |
@@ -76,18 +76,26 @@ demo; **read it before touching levels, parts, or the engine.**
 ## Levels
 
 * **Official arc — exactly 20** (`OFFICIAL_LEVELS`), shown in the level menu as bands
-  *Basics* 1–5, *Mechanics* 6–12, *Chains* 13–18, *Finale* 19–20. `level.test.js` asserts
-  the count; the "Next" button chains only within this arc.
-* **Lab — 9** (`DEMO_TRACK_D_LEVELS` + `DEMO_TRACK_E_LEVELS`), menu band *Lab · experimental
-  parts*, numbered L1–L9. One proof-of-mechanic level per Track D/E part. Not part of the arc.
+  *Basics* 1–5, *Mechanics* 6–10, *Chains* 11–17, *Finale* 18–20. `level.test.js` asserts
+  the count; the "Next" button chains only within this arc. The ids are keys in saved
+  progress and on the leaderboards: never rename or reuse them.
+* **Lab — 9** (`LAB_LEVELS`), numbered L1–L9, one puzzle per special mechanic. Not part of the arc.
 * World is fixed 1280×720 for all shipped levels (`level.world.w/h` is still what the
   renderer/editor/browse use — never hardcode it).
+* Each shipped level carries `goalText` (one line, always on screen) and `hint: { text, part }`:
+  the Hint button first shows the sentence, then outlines `part`, which must be one placement
+  of the documented solution. Community levels have neither and show a generic line.
+* An `inventory` entry may carry `angle`: the angle the part arrives at from the tray.
+* Building blocks that keep a level honest: a crate in a doorway with a post above it (the ball
+  fits under, the crate does not, and cannot be pushed through); a button in a slot only a rope
+  falls through; a mouse that turns round at its crate unless it smells cheese; portals as
+  scenery rather than in the tray (a free pair can carry the ball past everything).
 
 ## The solvability contract
 
 `node tools/solve-verify.mjs` must exit 0 **after ANY change to a level, a part default,
 or the engine.** It loads the real engine in Node and, for every official and lab level,
-runs the documented solution from `tools/solutions.mjs` through three passes:
+runs the documented solution from `tools/solutions.mjs` through five passes:
 
 1. **Player path** — each solution part is placed with `Sim.addPlayerPart(type, x, y,
    angle)`, the *only* call the UI makes. Solutions may contain nothing else (no
@@ -99,28 +107,49 @@ runs the documented solution from `tools/solutions.mjs` through three passes:
    ⟲/⟳ steps with the UI's own `snapAngle`, and the level is re-verified.
 3. **Fixed timestep** — the level is driven through `Sim.advance(frameDt)` at 120, 60 and
    30 fps frame times; all three must win (and, being fixed-step, in the same sim time).
-
-Solutions were chosen from grid sweeps that also win when nudged ±2 px, so they are
-robust rather than knife-edge. Two design notes worth knowing: `official-11` (Domino
-Cascade) also wins with zero parts placed, and `official-16`'s documented solution uses the
-weight alone — the gears are optional style inventory.
+4. **It is a puzzle** — it must not win with no parts, nor with any one solution part left
+   out; the inventory and `par` hold exactly what the solution uses.
+5. **It is playable** — no solution part would be grabbed instead of placed because it lands on
+   an earlier one; with any single part one grid cell off it still wins in at least 4 of the 8
+   directions; goal line and hint exist and the hint part is in the solution.
 
 ## The fixed-timestep rule
 
 Physics always steps at `STEP_MS` (1000/60). Never call `sim.step()` with a frame dt:
-rAF loops (`main.js tick`, the editor's Test loop) call `sim.advance(dt)`, which
+the rAF loop (`main.js tick`) calls `sim.advance(dt)`, which
 accumulates wall-clock time and runs whole `STEP_MS` steps (max 4 per frame; a longer
 stall drops the remainder instead of fast-forwarding). All per-tick timers (elapsed,
 dwell, TNT/cannon fuses, portal cooldown) are in milliseconds of *sim* time. This is what
 makes the verifier's result the player's result on any display.
 
+A run ends as `won` or `lost` with `lostReason` `"fell"`, `"stuck"` (the ball has stood still for
+2.5 s, 8 s with a mouse about, and no fuse, zipline or moving part could still change that) or
+`"time"` (30 s).
+
 ## Player input model (`js/input.js`)
 
-Tap empty space → place the selected tray type (snapped to the grid, at the part's
-default angle) and select it. Tap a placed part → select it (dashed ring + ⟲ ✕ ⟳
-controls); tap it again → delete. Rotate with ⟲/⟳, `R`/`]` (+15°), `Shift+R`/`[` (−15°),
-or a two-finger twist — all snap to the absolute 15° grid. `Delete`/`Backspace` remove,
-`Escape` deselects. Default angles in `parts.js` must stay on the 15° grid.
+Drag a tile onto the field, or click a tile and then the field. Press a placed part to select
+it; keep holding and slide to move it; slide it off the field, press ✕ or `Delete` to take it
+back. **A plain tap never removes anything.** Rotate with ⟲/⟳, `R`/`]` (+15°), `Shift+R`/`[`
+(−15°) or a two-finger twist. Without a pointer: Enter on a tile, arrows, Enter; `,` and `.` step
+through placed parts; Space runs. Positions snap to 20 px, angles to 15°; default angles in
+`parts.js` must stay on that grid. A part dragged by touch floats above the finger, and a
+magnifier appears when the field is small.
+
+## Layout
+
+One grid in `style.css`, shared by the play and editor screens: tray beside the field on wide
+windows, below it on upright ones, and a single slim top row when the window is under 500 px
+high (a phone held sideways). The field always keeps 16:9 and gets the space first.
+
+## Editor (`js/editor.js`)
+
+`Parts` puts things on the field (whether a part lands in `fixed` or `start` follows from its
+type; the engine treats both alike), `Tray` chooses what the player gets. Gates and buttons, and
+portal pairs, are linked as they are added (`linkUp`). `nextStep` says what is still missing; the
+same check guards Test and Publish. **Test is real play**: main.js runs `draft()` at `#/test`, and
+`markSolved` refuses a level that also works with no parts. Any edit clears the solved mark.
+Unfinished drafts are kept in `localStorage` (`cl.draft`).
 
 ## Adding a part — checklist
 
@@ -129,9 +158,9 @@ or a two-finger twist — all snap to the absolute 15° grid. `Delete`/`Backspac
 2. `js/engine.js` — per-tick behaviour in `_applyForces` (or a `_tickX` like TNT); if it
    returns more than one body, add it to `MULTI_BODY_TYPES` (not rotatable).
 3. `js/render.js` / `js/sprites.js` / `js/part-icons.js` — how it draws (bar style, sprite, or
-   a `drawX` routine) and its tray icon.
+   a routine in `js/part-art.js`, edge to edge with its body) and its tray icon.
 4. `js/level.test.js` — a "builds" case (and an engine case if it has per-tick logic).
-5. A Lab level in `js/levels/demo-track-*.js` + its solution in `tools/solutions.mjs`.
+5. A Lab level in `js/levels/lab.js` (with goal line and hint) + its solution in `tools/solutions.mjs`.
 6. `sw.js` — new asset paths in `SHELL`, bump `CACHE`.
 7. This file's parts table, and root `CLAUDE.md`'s part count if it changed.
 8. Run `node tools/solve-verify.mjs` and the Node/browser tests (below).

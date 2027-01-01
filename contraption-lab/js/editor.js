@@ -1,40 +1,36 @@
 // contraption-lab/js/editor.js
-// Level editor: build, test, publish community levels.
+// Level editor: put parts on the field, fill the player's tray, test by really playing
+// (main.js runs the draft at #/test), publish.
 
 import { validateLevel, serializeLevel, cloneLevel } from "./level.js";
-import { fitTransform, screenToWorld } from "./geom.js";
-import { Sim } from "./engine.js";
-const TAP_RADIUS = 80;
+import { screenToWorld, worldToScreen, snap, snapAngle, pickPart, pointInRect, ROTATE_STEP, PLACE_GRID } from "./geom.js";
+import { Sim, STEP_MS } from "./engine.js";
 import { drawWorld, resizeCanvas } from "./render.js";
 import { tokens } from "./theme.js";
-import { PARTS, PALETTE_TYPES } from "./parts.js";
-import { publishLevel } from "./cloud.js";
-import { user } from "./cloud.js";
+import { PARTS, PALETTE_TYPES, makePart } from "./parts.js";
+import { iconSVG, hasIcon } from "./part-icons.js";
+import { publishLevel, user } from "./cloud.js";
 
 const DRAFT_KEY = "cl.draft";
+const UNDO_MAX = 40;
+// Parts whose length can change: [spec field, default, smallest, largest].
+const SIZES = {
+  wall: ["w", 120], ramp: ["w", 160], conveyor: ["w", 160], seesaw: ["w", 180], trampoline: ["w", 120], pipe: ["w", 160],
+  platform: ["w", 200], ice: ["w", 160], sticky: ["w", 120], accelerator: ["w", 90], mirror: ["w", 140], pinwheel: ["w", 110],
+  oneway: ["w", 110], gate: ["h", 140], spring: ["h", 60],
+};
+const MIN_SIZE = 40, MAX_SIZE = 1280;
+const HAS_END = { rope: [0, 160], zipline: [320, 160] }; // second end, relative to the first, for a new one
+const labelOf = (type) => PARTS[type].label;
 
-// Editor palette = the tray-placeable parts PLUS the ball. The ball is deliberately
-// not in PALETTE_TYPES (players never place the goal object), but a level author
-// must be able to — the goal is "get the ball to the zone", so a level without a
-// tagged ball can never be test-solved or published.
-const EDITOR_TYPES = ["ball", ...PALETTE_TYPES];
-
-// prefers-reduced-motion computed once (not per frame); kept live via a change listener.
-let REDUCED_MOTION = typeof window !== "undefined" && !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-if (typeof window !== "undefined" && window.matchMedia) {
-  try { window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", e => { REDUCED_MOTION = e.matches; }); } catch {}
-}
-
-// Pure helper: can this level be published?
+// Can this level be published?
 export function canPublish(level, solvedInTest) {
   const val = validateLevel(level);
   return val.ok && solvedInTest === true && Array.isArray(level.inventory) && level.inventory.length > 0;
 }
 
-// Pure helper: fresh working level for a new editor session. Seeded with the
-// tagged ball the goal refers to (top-left) so a new level is solvable in
-// principle from the first click; the author can drag/delete/re-add it via the
-// Objects tool.
+// A new level starts with the ball the goal refers to, so it can be solved in principle
+// from the first part on.
 export function emptyLevel() {
   return {
     schema: 1,
@@ -46,386 +42,347 @@ export function emptyLevel() {
   };
 }
 
-// Pure helper: clone level and strip editor-only fields.
+// Level without the editor's own notes.
 export function stripLevel(level) {
   const c = cloneLevel(level);
   delete c._solvedInTest;
   return c;
 }
 
-// Editor controller: manages the level-building UI + test sim + publish flow.
+// A saved draft as an editable level, or null if it cannot be drawn at all. Half-finished
+// drafts (one portal, a button without a gate) are kept: that is work in progress.
+export function openDraft(json) {
+  try {
+    const d = JSON.parse(json), e = emptyLevel();
+    const ok = (s) => s && PARTS[s.type] && Number.isFinite(s.x) && Number.isFinite(s.y);
+    const level = { ...e, ...d, fixed: (d.fixed || []).filter(ok), start: (d.start || []).filter(ok), inventory: (d.inventory || []).filter(i => i && PARTS[i.type] && i.count > 0) };
+    if (!level.start.some(s => s.tag === "ball")) level.start.push(e.start[0]);
+    new Sim(level);
+    return level;
+  } catch { return null; }
+}
+
+// What still stands between this level and being played by others, in plain words, or null.
+export function nextStep(level) {
+  const all = [...level.fixed, ...level.start], gates = all.filter(s => s.type === "gate").map(s => s.id);
+  const portals = all.filter(s => s.type === "portal");
+  if (portals.some(p => portals.filter(o => o.link === p.link).length !== 2)) return "Portals work in pairs. Add a second one.";
+  const lonely = all.find(s => (s.type === "button" || s.type === "laser") && !gates.includes(s.gate));
+  if (lonely) return `The ${labelOf(lonely.type).toLowerCase()} needs a gate to open.`;
+  if (!all.length || all.length === 1) return "Drag parts onto the field. The ball and the target can be moved too.";
+  if (!level.inventory.length) return "Now open the Tray and choose the parts the player gets.";
+  const v = validateLevel(level);
+  return v.ok ? null : `This level cannot be used: ${v.reason}.`;
+}
+
+// Does the level win with no parts placed?
+export function solvesItself(level) {
+  const sim = new Sim(stripLevel(level)); sim.run();
+  while (sim.state === "running") sim.step(STEP_MS);
+  return sim.state === "won";
+}
+
+// Give a new spec the ids that tie gates to buttons and lasers, and portals to each other.
+export function linkUp(level, spec) {
+  const all = [...level.fixed, ...level.start], free = (p, used) => { let n = 1; while (used.includes(p + n)) n++; return p + n; };
+  if (spec.type === "portal") {
+    const half = all.find(s => s.type === "portal" && all.filter(o => o.type === "portal" && o.link === s.link).length === 1);
+    spec.link = half ? half.link : free("p", all.filter(s => s.type === "portal").map(s => s.link));
+  }
+  const gates = all.filter(s => s.type === "gate"), switches = all.filter(s => s.type === "button" || s.type === "laser");
+  if (spec.type === "gate") {
+    const waiting = switches.find(s => !gates.some(g => g.id === s.gate));
+    spec.id = free("g", gates.map(g => g.id).concat(waiting ? [] : switches.map(s => s.gate)));
+    if (waiting) waiting.gate = spec.id;
+  }
+  if (spec.type === "button" || spec.type === "laser") {
+    const gate = gates.find(g => !switches.some(s => s.gate === g.id)) || gates[gates.length - 1];
+    spec.gate = gate ? gate.id : free("g", gates.map(g => g.id));
+  }
+  return spec;
+}
+
+const canTurn = (type) => { try { return Math.abs(makePart(type, { x: 0, y: 0, angle: 0.5 }).bodies[0].angle - 0.5) < 1e-6; } catch { return false; } };
+const $ = (id) => document.getElementById(id);
+
 export class Editor {
-  constructor(canvas, { onPublished }) {
-    this.canvas = canvas;
-    this.onPublished = onPublished;
-    this.level = null;
-    this.tool = "fixed";  // fixed|start|goal|inventory
-    this.selectedType = "wall";
-    this.sim = null;
-    this.testSim = null;  // separate sim for Test mode
-    this.testState = null; // "idle"|"running"|"won"|"lost"
+  constructor(canvas, { onPublished, onTest }) {
+    this.canvas = canvas; this.onPublished = onPublished; this.onTest = onTest;
+    this.level = null; this.sim = null;
+    this.tab = "build";        // "build" | "tray"
+    this.sel = null;           // the selected spec, or "goal"
+    this.drag = null;          // {what, dx, dy, moved, end}
+    this.undoStack = [];
+    this.note = null;          // one-off message in the status line, until the next change
     this.mounted = false;
-    this.rafId = null;
-    this.saveTimer = null;
-    this.selectedFixed = null;
-    this._dragMode = null;
-    this._dragIdx = -1;
-    this._movedFar = false;
   }
 
   mount() {
-    // Load draft or start fresh
-    const saved = localStorage.getItem(DRAFT_KEY);
-    if (saved) {
-      try {
-        this.level = JSON.parse(saved);
-        const v = validateLevel(this.level);
-        if (!v.ok) this.level = emptyLevel();
-      } catch {
-        this.level = emptyLevel();
-      }
-    } else {
-      this.level = emptyLevel();
-    }
+    this.level = this.level || openDraft(localStorage.getItem(DRAFT_KEY)) || emptyLevel();
+    this.mounted = true; this.sel = null; this.drag = null; this.note = null;
+    if (!this._wired) { this._wired = true; this._wire(); }
+    this._changed(false);
+    const loop = () => { if (!this.mounted) return; this._draw(); this._raf = requestAnimationFrame(loop); };
+    this._raf = requestAnimationFrame(loop);
+  }
+  unmount() { this.mounted = false; cancelAnimationFrame(this._raf); this._save(); }
 
-    this.mounted = true;
-    this.sim = new Sim(this.level);
-    this.testState = "idle";
-    this._updateTestUI();
-    this._wireUI();
-    this._startRenderLoop();
+  // ---- used by main.js ----
+  draft() { return stripLevel(this.level); }
+  // Called when the draft has been won in the test. Returns what is wrong with it, or null.
+  markSolved(used) {
+    if (!used || solvesItself(this.level)) return "It also works with no parts, so there is nothing to solve. Change it and test again.";
+    this.level._solvedInTest = true;
+    return null;
   }
 
-  // Static UI (tool buttons, palette, Test/Publish/Clear, slider) is wired ONCE —
-  // the editor is mounted/unmounted on every #/editor visit, and re-binding these
-  // would stack a duplicate handler per visit. Only the canvas listeners are
-  // (re)attached per mount, because unmount() removes them.
-  _wireUI() {
-    if (!this._uiWired) { this._uiWired = true; this._wireStaticUI(); }
-    this._down = this._onPointerDown.bind(this);
-    this._move = this._onPointerMove.bind(this);
-    this._up = this._onPointerUp.bind(this);
-    this.canvas.addEventListener("pointerdown", this._down);
-    this.canvas.addEventListener("pointermove", this._move);
-    this.canvas.addEventListener("pointerup", this._up);
+  // ---- state ----
+  _specs() { return [...this.level.fixed, ...this.level.start]; }
+  _save() { clearTimeout(this._saveTimer); try { localStorage.setItem(DRAFT_KEY, serializeLevel(this.level)); } catch { /* storage full or blocked */ } }
+  // Remember the level as it is now, before changing it. A level that has been edited has
+  // to be solved again before it can be published.
+  _before() {
+    this.undoStack.push(JSON.stringify(stripLevel(this.level))); if (this.undoStack.length > UNDO_MAX) this.undoStack.shift();
+    delete this.level._solvedInTest; this.note = null;
+  }
+  _changed(save = true) {
+    this.sim = new Sim(this.level); this.sim.aimLasers();
+    this.parts = this._specs().map(s => makePart(s.type, s).bodies);
+    if (save) { clearTimeout(this._saveTimer); this._saveTimer = setTimeout(() => this._save(), 400); }
+    this._syncUI();
+  }
+  undo() {
+    const prev = this.undoStack.pop(); if (!prev) return;
+    this.level = JSON.parse(prev); this.sel = null; this.note = null; this._changed();
+  }
+  clear() { this._before(); this.level = emptyLevel(); this.sel = null; this.note = "Cleared. Undo brings it back."; this._changed(); }
+  select(what) { this.sel = what; this._syncUI(); }
+
+  add(type, x, y) {
+    this._before();
+    const spec = linkUp(this.level, { type, ...this._inWorld(x, y) });
+    if (type === "conveyor") spec.follow = true; // turned right round, it pushes the other way
+    if (HAS_END[type]) { const [dx, dy] = HAS_END[type]; spec.x2 = spec.x + dx; spec.y2 = spec.y + dy; }
+    const own = makePart(type, { x: 0, y: 0 }).bodies[0].angle; if (own) spec.angle = own;
+    (PARTS[type].fixedByDefault ? this.level.fixed : this.level.start).push(spec);
+    this.sel = spec; this._changed();
+  }
+  // A clicked tile lands in the middle of the field, or next to what is already there.
+  addInMiddle(type) {
+    let x = 640, y = 320;
+    while (y < 640 && this._specs().some(s => Math.hypot(s.x - x, s.y - y) < 40)) { x += 40; y += 40; }
+    this.add(type, x, y);
+  }
+  move(what, x, y) {
+    const t = what === "goal" ? this.level.goal.zone : what, p = this._inWorld(x, y);
+    if (p.x === t.x && p.y === t.y) return false;
+    if (t.x2 != null) { t.x2 += p.x - t.x; t.y2 += p.y - t.y; }
+    t.x = p.x; t.y = p.y;
+    return true;
+  }
+  turn(steps) {
+    const s = this.sel; if (!s || s === "goal" || !canTurn(s.type)) return;
+    this._before(); s.angle = snapAngle((s.angle || 0) + steps * ROTATE_STEP); this._changed();
+  }
+  resize(steps) {
+    const s = this.sel; if (!s) return;
+    if (s === "goal") { this._before(); const z = this.level.goal.zone; for (const k of ["w", "h"]) z[k] = Math.max(80, Math.min(400, z[k] + steps * 20)); this._changed(); return; }
+    const size = SIZES[s.type]; if (!size) return;
+    this._before(); s[size[0]] = Math.max(MIN_SIZE, Math.min(MAX_SIZE, (s[size[0]] || size[1]) + steps * 20)); this._changed();
+  }
+  remove() {
+    const s = this.sel; if (!s || s === "goal" || s.tag === "ball") return;
+    this._before();
+    for (const list of [this.level.fixed, this.level.start]) { const i = list.indexOf(s); if (i >= 0) list.splice(i, 1); }
+    this.sel = null; this._changed();
+  }
+  // A switch with several gates around: step through which one it opens.
+  relink() {
+    const s = this.sel, gates = this._specs().filter(g => g.type === "gate"); if (!s || !s.gate || gates.length < 2) return;
+    this._before(); s.gate = gates[(gates.findIndex(g => g.id === s.gate) + 1) % gates.length].id; this._changed();
+  }
+  give(type, n) {
+    this._before();
+    const inv = this.level.inventory, e = inv.find(i => i.type === type);
+    if (!e) inv.push({ type, count: 1 });
+    else if (e.count + n <= 0) inv.splice(inv.indexOf(e), 1);
+    else e.count = Math.min(9, e.count + n);
+    this._changed();
   }
 
-  _wireStaticUI() {
-    // Tool buttons
-    document.querySelectorAll("[data-tool]").forEach(btn => {
-      btn.addEventListener("click", () => this.setTool(btn.dataset.tool));
-    });
-
-    // Palette for inventory tool
-    const palette = document.getElementById("editorPalette") || document.getElementById("palette");
-    if (palette) {
-      palette.innerHTML = "";
-      EDITOR_TYPES.forEach(type => {
-        const def = PARTS[type];
-        const btn = document.createElement("button");
-        btn.className = "partbtn";
-        btn.textContent = def.label;
-        btn.dataset.type = type;
-        btn.addEventListener("click", () => {
-          if (this.tool === "inventory") {
-            this._addInventoryPart(type);
-          } else {
-            this.setSelectedType(type);
-          }
-        });
-        palette.appendChild(btn);
-      });
-    }
-
-    // Test button
-    const testBtn = document.getElementById("testBtn");
-    if (testBtn) testBtn.addEventListener("click", () => this.test());
-
-    // Publish button
-    const publishBtn = document.getElementById("publishBtn");
-    if (publishBtn) publishBtn.addEventListener("click", () => {
-      const dlg = document.getElementById("publishDlg");
-      if (dlg) dlg.showModal();
-    });
-
-    // Publish dialog
-    const publishDlg = document.getElementById("publishDlg");
-    if (publishDlg) {
-      const publishForm = publishDlg.querySelector("form");
-      if (publishForm) {
-        publishForm.addEventListener("submit", async (e) => {
-          e.preventDefault();
-          const titleInput = document.getElementById("publishTitle");
-          const title = titleInput ? titleInput.value.trim() : "Untitled";
-          await this.publish(title);
-          publishDlg.close();
-        });
-      }
-    }
-
-    // Clear button
-    const clearBtn = document.getElementById("clearBtn");
-    if (clearBtn) clearBtn.addEventListener("click", () => this.clear());
-
-    // Angle slider rotates the currently-selected fixed part (radians). Rotating
-    // scenery changes the puzzle, so it invalidates a prior Test solve too.
-    const angleSlider = document.getElementById("angleSlider");
-    if (angleSlider) {
-      angleSlider.addEventListener("input", (e) => {
-        if (this.selectedFixed) {
-          this.selectedFixed.angle = parseFloat(e.target.value) || 0;
-          this._markDirty();
-          this._scheduleSave();
-          this._rebuild();
-        }
-      });
-    }
-  }
-
-  // proximity hit-test against a placed-spec array; returns index or -1 (same
-  // TAP_RADIUS as play mode's Sim.placedAt so selecting feels identical)
-  _nearestIn(arr, x, y) {
-    let idx = -1, best = TAP_RADIUS * TAP_RADIUS;
-    arr.forEach((s, i) => { const d = (s.x - x) ** 2 + (s.y - y) ** 2; if (d < best) { best = d; idx = i; } });
-    return idx;
-  }
-
-  setTool(mode) {
-    this.tool = mode;
-    // Update UI active state
-    document.querySelectorAll("[data-tool]").forEach(btn => {
-      btn.classList.toggle("active", btn.dataset.tool === mode);
-    });
-  }
-
-  setSelectedType(type) {
-    this.selectedType = type;
-  }
-
-  // Any change to the level's structure invalidates a prior Test solve — you must
-  // re-solve the edited level before it can be published.
-  _markDirty() {
-    if (this.level._solvedInTest) { delete this.level._solvedInTest; this._updateTestUI && this._updateTestUI(); }
-  }
-
-  _addInventoryPart(type) {
-    const existing = this.level.inventory.find(i => i.type === type);
-    if (existing) {
-      existing.count++;
-    } else {
-      this.level.inventory.push({ type, count: 1 });
-    }
-    this._markDirty();
-    this._scheduleSave();
-    this._rebuild();
-  }
-
-  // Map a pointer event to world coords using the SAME letterbox transform the renderer
-  // uses (canvas.width/height are dpr-scaled backing pixels), matching input.js in play mode.
-  _evXY(e) {
+  // ---- pointer and keys ----
+  _inWorld(x, y) { const { w, h } = this.level.world; return { x: snap(Math.max(0, Math.min(w, x)), PLACE_GRID), y: snap(Math.max(0, Math.min(h, y)), PLACE_GRID) }; }
+  _toWorld(e) {
     const r = this.canvas.getBoundingClientRect();
-    const t = fitTransform(this.level.world.w, this.level.world.h, this.canvas.width, this.canvas.height);
-    return screenToWorld((e.clientX - r.left) * this.canvas.width / r.width,
-                         (e.clientY - r.top) * this.canvas.height / r.height, t);
+    return screenToWorld((e.clientX - r.left) * this.canvas.width / r.width, (e.clientY - r.top) * this.canvas.height / r.height, this.transform);
+  }
+  _overCanvas(e) { const r = this.canvas.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; }
+  _down(e) {
+    if (e.pointerType === "mouse" && e.button !== 0 || this.drag) return;
+    try { this.canvas.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
+    const w = this._toWorld(e), slop = (e.pointerType === "touch" ? 16 : 8) * (this.canvas.width / this.canvas.clientWidth) / this.transform.scale;
+    const s = this.sel;
+    if (s && s.x2 != null && Math.hypot(w.x - s.x2, w.y - s.y2) < 14 + slop) { this.drag = { what: s, end: true }; return; }
+    const i = pickPart(w.x, w.y, this.parts, slop), z = this.level.goal.zone;
+    const what = i >= 0 ? this._specs()[i] : pointInRect(w.x, w.y, { x: z.x - z.w / 2, y: z.y - z.h / 2, w: z.w, h: z.h }) ? "goal" : null;
+    this.select(what);
+    if (what) { const t = what === "goal" ? z : what; this.drag = { what, dx: t.x - w.x, dy: t.y - w.y, cx: e.clientX, cy: e.clientY }; }
+  }
+  _moveTo(e) {
+    const d = this.drag; if (!d) return;
+    if (!d.moved && !d.end && Math.hypot(e.clientX - d.cx, e.clientY - d.cy) < 6) return;
+    if (!d.moved) { d.moved = true; this._before(); }
+    const w = this._toWorld(e);
+    if (d.end) { const p = this._inWorld(w.x, w.y); d.what.x2 = p.x; d.what.y2 = p.y; }
+    else this.move(d.what, w.x + d.dx, w.y + d.dy);
+    this._changed();
+  }
+  _key(e) {
+    if (!this.mounted || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]") || ["INPUT", "SELECT"].includes(e.target.tagName)) return;
+    const arrow = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key], s = this.sel;
+    if (e.key === "." || e.key === ",") {
+      const all = [...this._specs(), "goal"]; this.select(all[(all.indexOf(s) + (e.key === "." ? 1 : all.length - 1) + all.length) % all.length]);
+    }
+    else if (!s) return;
+    else if (arrow) { const t = s === "goal" ? this.level.goal.zone : s, k = PLACE_GRID * (e.shiftKey ? 5 : 1); this._before(); this.move(s, t.x + arrow[0] * k, t.y + arrow[1] * k); this._changed(); }
+    else if (e.key === "r" || e.key === "]") this.turn(1);
+    else if (e.key === "R" || e.key === "[") this.turn(-1);
+    else if (e.key === "+" || e.key === "=") this.resize(1);
+    else if (e.key === "-") this.resize(-1);
+    else if (e.key === "Delete" || e.key === "Backspace") this.remove();
+    else if (e.key === "Escape") this.select(null);
+    else return;
+    e.preventDefault();
   }
 
-  _onPointerDown(e) {
-    if (this.testState !== "idle") return;
-    const { x, y } = this._evXY(e);
-    this._dragMode = null;
-
-    if (this.tool === "goal") {
-      // Begin dragging the goal-zone center.
-      this._dragMode = "goal";
-      this.level.goal.zone.x = x; this.level.goal.zone.y = y;
-      this._markDirty(); this._scheduleSave();
-      return;
-    }
-
-    if (this.tool === "fixed") {
-      // tap an existing fixed part → select it (for the angle slider) and start dragging;
-      // a quick tap with no move deletes it on pointerup. tap empty → place.
-      const hit = this._nearestIn(this.level.fixed, x, y);
-      if (hit >= 0) { this.selectedFixed = this.level.fixed[hit]; this._dragMode = "movefixed"; this._dragIdx = hit; this._movedFar = false; this._reflectAngle(); return; }
-      const spec = { type: this.selectedType, x, y, angle: 0 };
-      this.level.fixed.push(spec); this.selectedFixed = spec; this._reflectAngle();
-      this._markDirty(); this._scheduleSave(); this._rebuild();
-      return;
-    }
-
-    if (this.tool === "start") {
-      const hit = this._nearestIn(this.level.start, x, y);
-      if (hit >= 0) { this._dragMode = "movestart"; this._dragIdx = hit; this._movedFar = false; return; }
-      const tag = this.selectedType === "ball" ? "ball" : null;
-      this.level.start.push({ type: this.selectedType, x, y, tag });
-      this._markDirty(); this._scheduleSave(); this._rebuild();
-    }
+  // ---- interface ----
+  _wire() {
+    const c = this.canvas;
+    c.addEventListener("pointerdown", e => this._down(e));
+    c.addEventListener("pointermove", e => this._moveTo(e));
+    for (const ev of ["pointerup", "pointercancel"]) c.addEventListener(ev, () => { this.drag = null; });
+    window.addEventListener("keydown", e => this._key(e));
+    const on = (id, fn) => { $(id).onclick = fn; };
+    on("edTabBuild", () => { this.tab = "build"; this._syncUI(); });
+    on("edTabTray", () => { this.tab = "tray"; this._syncUI(); });
+    on("edRotL", () => this.turn(-1)); on("edRotR", () => this.turn(1));
+    on("edShort", () => this.resize(-1)); on("edLong", () => this.resize(1));
+    on("edDel", () => this.remove()); on("edLink", () => this.relink());
+    on("edUndo", () => this.undo()); on("edClear", () => this.clear());
+    on("testBtn", () => {
+      const step = nextStep(this.level);
+      if (step) { this.note = step; if (!this.level.inventory.length) this.tab = "tray"; this._syncUI(); return; }
+      this.onTest();
+    });
+    on("publishBtn", () => {
+      const why = nextStep(this.level) || (this.level._solvedInTest ? null : "Solve the level yourself first: press Test.");
+      if (why) { this.note = why; this._syncUI(); return; }
+      $("publishError").hidden = true; $("publishDlg").showModal();
+    });
+    $("publishDlg").querySelector("form").addEventListener("submit", (e) => { e.preventDefault(); this._publish($("publishTitle").value.trim()); });
   }
 
-  _onPointerMove(e) {
-    if (!this._dragMode || this.testState !== "idle") return;
-    const { x, y } = this._evXY(e);
-    if (this._dragMode === "goal") { this.level.goal.zone.x = x; this.level.goal.zone.y = y; }
-    else if (this._dragMode === "movefixed") { const s = this.level.fixed[this._dragIdx]; if (s) { s.x = x; s.y = y; this._movedFar = true; this._markDirty(); this._rebuild(); } }
-    else if (this._dragMode === "movestart") { const s = this.level.start[this._dragIdx]; if (s) { s.x = x; s.y = y; this._movedFar = true; this._markDirty(); this._rebuild(); } }
+  async _publish(title) {
+    const err = (text) => { $("publishError").textContent = text; $("publishError").hidden = false; };
+    if (!title) return err("Give the level a name.");
+    if (!user()) return err("Sign in first, with the button at the top. Your level stays here.");
+    if (!canPublish(this.level, this.level._solvedInTest)) return err("Test the level again before you publish it.");
+    $("publishGo").disabled = true;
+    let result;
+    try { result = await publishLevel({ title, data: stripLevel(this.level) }); } catch (e) { result = { ok: false, error: e && e.message }; }
+    $("publishGo").disabled = false;
+    if (!result.ok) return err(`It was not published: ${result.error || "no connection"}. Your level is still here.`);
+    $("publishDlg").close(); this.onPublished(result.id);
   }
 
-  _onPointerUp(e) {
-    if (!this._dragMode) return;
-    // A fixed/start part tapped without dragging = delete it.
-    if (!this._movedFar && (this._dragMode === "movefixed" || this._dragMode === "movestart")) {
-      const arr = this._dragMode === "movefixed" ? this.level.fixed : this.level.start;
-      if (this._dragIdx >= 0 && this._dragIdx < arr.length) {   // bounds-guard the splice
-        arr.splice(this._dragIdx, 1);
-        if (this._dragMode === "movefixed") this.selectedFixed = null;
-        this._markDirty(); this._rebuild();
+  _tile(type, badge, label) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "parttile"; b.dataset.type = type; b.setAttribute("aria-label", label);
+    const thumb = document.createElement("span"); thumb.className = "ptthumb";
+    if (hasIcon(type)) thumb.innerHTML = iconSVG(type);
+    const name = document.createElement("span"); name.className = "ptname"; name.textContent = labelOf(type);
+    b.append(thumb, name);
+    if (badge) { const s = document.createElement("span"); s.className = "ptbadge"; s.textContent = badge; b.append(s); }
+    return b;
+  }
+  _buildPalette() {
+    const pal = $("editorPalette"); pal.innerHTML = ""; pal.classList.toggle("many", this.tab === "build");
+    if (this.tab === "build") {
+      for (const type of PALETTE_TYPES) {
+        const b = this._tile(type, "", `Add to the field: ${labelOf(type)}`);
+        let start = null, out = false;
+        // Sideways out of the scrolling list, or any way with a mouse: drag onto the field.
+        b.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse" && e.button !== 0) return; start = { x: e.clientX, y: e.clientY }; out = false; try { b.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ } });
+        b.addEventListener("pointermove", (e) => {
+          if (!start || (!out && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 8)) return;
+          out = true;
+          this.ghost = this._overCanvas(e) ? { type, ...this._inWorld(...Object.values(this._toWorld(e))) } : null;
+        });
+        b.addEventListener("pointerup", () => { if (start && out && this.ghost) this.add(type, this.ghost.x, this.ghost.y); start = null; this.ghost = null; });
+        b.addEventListener("pointercancel", () => { start = null; this.ghost = null; });
+        b.addEventListener("click", () => { if (out) { out = false; return; } this.addInMiddle(type); });
+        pal.append(b);
       }
-    }
-    this._scheduleSave();
-    this._dragMode = null;
-  }
-
-  // sync the angle slider position to the selected fixed part
-  _reflectAngle() {
-    const slider = document.getElementById("angleSlider");
-    if (slider && this.selectedFixed) slider.value = this.selectedFixed.angle || 0;
-  }
-
-  _rebuild() {
-    if (this.testState === "idle") {
-      this.sim = new Sim(this.level);
-    }
-  }
-
-  _scheduleSave() {
-    if (this.saveTimer) clearTimeout(this.saveTimer);
-    this.saveTimer = setTimeout(() => {
-      localStorage.setItem(DRAFT_KEY, serializeLevel(this.level));
-    }, 500);
-  }
-
-  test() {
-    const v = validateLevel(this.level);
-    if (!v.ok) {
-      alert("Level invalid: " + v.reason);
       return;
     }
-
-    if (this.testState === "idle") {
-      // Start test
-      this.testSim = new Sim(this.level);
-      this.testSim.run();
-      this.testState = "running";
-      this._updateTestUI();
-    } else if (this.testState === "running") {
-      // Reset test
-      this.testSim = null;
-      this.testState = "idle";
-      this._updateTestUI();
-    } else {
-      // Reset from won/lost
-      this.testSim = null;
-      this.testState = "idle";
-      this._updateTestUI();
+    for (const { type, count } of this.level.inventory) {
+      const row = document.createElement("div"); row.className = "trayrow";
+      const icon = document.createElement("span"); icon.className = "ptthumb"; if (hasIcon(type)) icon.innerHTML = iconSVG(type);
+      const name = document.createElement("span"); name.className = "nm"; name.textContent = labelOf(type);
+      const btn = (text, label, n) => { const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.setAttribute("aria-label", label); b.onclick = () => this.give(type, n); return b; };
+      const num = document.createElement("b"); num.textContent = count;
+      row.append(icon, name, btn("−", `One ${labelOf(type)} less`, -1), num, btn("+", `One ${labelOf(type)} more`, 1));
+      pal.append(row);
+    }
+    const head = document.createElement("p"); head.className = "trayhint"; head.textContent = this.level.inventory.length ? "Add more" : "Choose the parts the player gets";
+    pal.append(head);
+    for (const type of PALETTE_TYPES.filter(t => PARTS[t].movable && !this.level.inventory.some(i => i.type === t))) {
+      const b = this._tile(type, "", `Add to the tray: ${labelOf(type)}`); b.onclick = () => this.give(type, 1); pal.append(b);
     }
   }
-
-  _updateTestUI() {
-    const testBtn = document.getElementById("testBtn");
-    if (!testBtn) return;
-    if (this.testState === "idle") {
-      testBtn.textContent = "▶ Test";
-    } else if (this.testState === "running") {
-      testBtn.textContent = "↺ Reset";
-    } else if (this.testState === "won") {
-      testBtn.textContent = "✓ Solved!";
-      this.level._solvedInTest = true;
-      this._scheduleSave();
-    } else if (this.testState === "lost") {
-      testBtn.textContent = "✗ Failed";
-    }
+  _syncUI() {
+    const key = this.tab + (this.tab === "tray" ? JSON.stringify(this.level.inventory) : "");
+    if (this._palKey !== key) { const top = this._palKey && this._palKey.slice(0, 4) === key.slice(0, 4) ? $("editorPalette").scrollTop : 0; this._palKey = key; this._buildPalette(); $("editorPalette").scrollTop = top; }
+    const n = this.level.inventory.reduce((a, i) => a + i.count, 0);
+    for (const [id, tab] of [["edTabBuild", "build"], ["edTabTray", "tray"]]) { $(id).classList.toggle("active", this.tab === tab); $(id).setAttribute("aria-pressed", this.tab === tab); }
+    $("edTabTray").textContent = `Tray${n ? ` (${n})` : ""}`;
+    const step = nextStep(this.level);
+    const text = this.note || step || (this.level._solvedInTest ? "Solved. You can publish it." : "Press Test and solve it yourself.");
+    if ($("edStatus").textContent !== text) $("edStatus").textContent = text;
+    $("edStatus").classList.toggle("tip", !!this.note);
+    $("edUndo").disabled = !this.undoStack.length;
+    $("publishBtn").classList.toggle("ready", !step && !!this.level._solvedInTest);
+    const s = this.sel, goal = s === "goal", ctl = $("edCtl");
+    ctl.hidden = !s;
+    if (!s) return;
+    $("edRotL").hidden = $("edRotR").hidden = goal || !canTurn(s.type);
+    $("edShort").hidden = $("edLong").hidden = !goal && !SIZES[s.type];
+    $("edDel").hidden = goal || s.tag === "ball";
+    $("edLink").hidden = goal || !s.gate || this._specs().filter(g => g.type === "gate").length < 2;
+    ctl.hidden = [...ctl.children].every(b => b.hidden);
+    this._placeCtl();
+  }
+  _placeCtl() {
+    const ctl = $("edCtl"); if (ctl.hidden || !this.transform || !this.sel) return;
+    const css = this.canvas.clientWidth / this.canvas.width || 1, z = this.level.goal.zone;
+    const bodies = this.sel === "goal" ? null : this.parts[this._specs().indexOf(this.sel)];
+    const lo = bodies ? Math.min(...bodies.map(b => b.bounds.min.y)) : z.y - z.h / 2, hi = bodies ? Math.max(...bodies.map(b => b.bounds.max.y)) : z.y + z.h / 2;
+    const y = (wy) => worldToScreen(0, wy, this.transform).y * css, H = 44, gap = 14, half = ctl.offsetWidth / 2;
+    let top = y(hi) + gap; if (top + H > this.canvas.clientHeight - 4) top = y(lo) - gap - H;
+    ctl.style.top = `${Math.max(4, Math.min(this.canvas.clientHeight - H - 4, top))}px`;
+    ctl.style.left = `${Math.max(half + 4, Math.min(this.canvas.clientWidth - half - 4, worldToScreen(this.sel === "goal" ? z.x : this.sel.x, 0, this.transform).x * css))}px`;
   }
 
-  async publish(title) {
-    const u = user();
-    if (!u) {
-      alert("Sign in to publish");
-      return;
-    }
-
-    if (!canPublish(this.level, this.level._solvedInTest)) {
-      alert("Cannot publish: level must be valid, solved in test, and have inventory");
-      return;
-    }
-
-    try {
-      const result = await publishLevel({ title, data: stripLevel(this.level) });
-      if (result.ok) {
-        if (this.onPublished) this.onPublished(result.id);
-        alert("Published!");
-      } else {
-        alert("Publish failed: " + result.error);
-      }
-    } catch (err) {
-      // local-first: a publish failure must never break the editor
-      alert("Publish failed: " + (err && err.message ? err.message : "connection error"));
-    }
-  }
-
-  clear() {
-    if (confirm("Clear the current level and start fresh?")) {
-      this.level = emptyLevel();
-      this.testState = "idle";
-      this.testSim = null;
-      this._scheduleSave();
-      this._rebuild();
-    }
-  }
-
-  _startRenderLoop() {
-    let last = 0;
-    const loop = (ts) => {
-      if (!this.mounted) return;
-      const dt = last ? ts - last : 16; last = ts;
-
-      const { transform } = resizeCanvas(this.canvas, this.level.world);
-      const ctx = this.canvas.getContext("2d");
-      const theme = tokens(document.documentElement.dataset.theme);
-
-      const themeId = document.documentElement.dataset.theme;
-      const reduced = REDUCED_MOTION;
-      const running = this.testState === "running";
-      const opts = { themeId, now: performance.now(), running, reducedMotion: reduced };
-      if (running && this.testSim) {
-        this.testSim.advance(dt);  // fixed-step physics: Test behaves exactly like play
-        const state = this.testSim.state;
-        if (state === "won") {
-          this.testState = "won";
-          this._updateTestUI();
-        } else if (state === "lost") {
-          this.testState = "lost";
-          this._updateTestUI();
-        }
-        drawWorld(ctx, this.testSim, transform, theme, opts);
-      } else {
-        drawWorld(ctx, this.sim, transform, theme, { ...opts, running: false });
-      }
-
-      this.rafId = requestAnimationFrame(loop);
-    };
-    this.rafId = requestAnimationFrame(loop);
-  }
-
-  unmount() {
-    this.mounted = false;
-    if (this.rafId) cancelAnimationFrame(this.rafId);
-    if (this.saveTimer) clearTimeout(this.saveTimer);
-    // Canvas listeners are per-mount (re-added by _wireUI); static UI stays wired once.
-    if (this._down) {
-      this.canvas.removeEventListener("pointerdown", this._down);
-      this.canvas.removeEventListener("pointermove", this._move);
-      this.canvas.removeEventListener("pointerup", this._up);
-      this._down = this._move = this._up = null;
-    }
+  _draw() {
+    const c = this.canvas, size = c.clientWidth + "x" + c.clientHeight; if (!c.clientWidth) return;
+    if (this._size !== size || !this.transform) { this._size = size; this.transform = resizeCanvas(c, this.level.world).transform; this._placeCtl(); }
+    const ctx = c.getContext("2d"), theme = tokens(), t = this.transform, s = this.sel;
+    const ghost = this.ghost && { bodies: makePart(this.ghost.type, { ...this.ghost }).bodies, valid: true };
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    drawWorld(ctx, this.sim, t, theme, { themeId: document.documentElement.dataset.theme, now: performance.now(), running: false, reducedMotion: reduced, ghost,
+      selectedBodies: s && s !== "goal" ? this.parts[this._specs().indexOf(s)] : null });
+    ctx.strokeStyle = ctx.fillStyle = theme.accent; ctx.lineWidth = Math.max(2, 3 * t.scale);
+    if (s === "goal") { const z = this.level.goal.zone, p = worldToScreen(z.x - z.w / 2, z.y - z.h / 2, t); ctx.strokeRect(p.x, p.y, z.w * t.scale, z.h * t.scale); }
+    if (s && s.x2 != null) { const p = worldToScreen(s.x2, s.y2, t); ctx.beginPath(); ctx.arc(p.x, p.y, 12 * t.scale, 0, Math.PI * 2); ctx.globalAlpha = 0.35; ctx.fill(); ctx.globalAlpha = 1; ctx.stroke(); }
   }
 }
