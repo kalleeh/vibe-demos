@@ -242,6 +242,12 @@ Unfinished drafts are kept in `localStorage` (`cl.draft`).
 8. This file's parts table, and root `CLAUDE.md`'s part count if it changed.
 9. Run `node tools/solve-verify.mjs` and the Node/browser tests (below).
 
+## Placing parts and running staged levels
+
+- Nothing may be put on top of something else (`Sim.blockedBy` / `Sim.fits`): parts may touch, planks may join planks and walls, and belts, boosters, fans and one-way plates may lie in a floor. A drop on a taken spot goes back to where it came from; a part that was *turned* into something gets a red outline and Run points at it. Not enforced in community levels, which may have been solved with overlapping parts. The verifier rejects a solution that does not fit.
+- In a level with stages the big button leads to the next stage that still misses a part (`nextStop()` in `main.js`; right or wrong does not matter) and becomes Run when every stage has its number of parts. "Test" runs the machine as it is.
+- With rules 2 a saw also cuts what touches it with a corner.
+
 ## Community level payload limits (`js/level.js LEVEL_LIMITS`)
 
 `fixed` ≤ 200 · `start` ≤ 100 · `inventory` ≤ 60 entries, `count` 0–99 · `rope.segments`

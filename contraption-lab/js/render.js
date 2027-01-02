@@ -583,6 +583,7 @@ export function drawWorld(ctx, state, transform, theme, opts = {}) {
 
   // selection ring (build mode: the tapped placed part, target of ⟲ ✕ ⟳ / R keys)
   if (opts.selectedBodies) { opts.selectedBodies.forEach(b => drawRange(ctx, b, t, theme)); drawSelection(ctx, opts.selectedBodies, t, theme, opts); }
+  for (const b of opts.blocked || []) drawSelection(ctx, [b], t, { accent: "#ff4d4d" }, opts); // in the way of something
   if (opts.ring) drawTurnRing(ctx, opts.ring, t, theme.accent || "#ffd166");
 
   // particles (impacts, explosions, confetti) ride above the bodies
@@ -600,7 +601,16 @@ export function drawWorld(ctx, state, transform, theme, opts = {}) {
     ctx.globalAlpha = 1;
     drawSelection(ctx, g.bodies, t, { accent: g.valid === false ? "#ff4d4d" : isHint ? theme.goal : theme.accent }, opts);
   }
+  if (opts.ghost && opts.ghost.valid === false) drawCross(ctx, opts.ghost.bodies[0].position, t, opts.dpr || 1);
   ctx.restore();
+}
+
+// "Not here": a red disc with a cross on the part that has no room.
+function drawCross(ctx, p, t, dpr) {
+  const c = worldToScreen(p.x, p.y, t), r = Math.max(13 * dpr, 15 * t.scale), k = r * 0.42;
+  ctx.save(); ctx.translate(c.x, c.y); ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fillStyle = "#d92d20"; ctx.fill();
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = r * 0.22; ctx.lineCap = "round"; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-k, -k); ctx.lineTo(k, k); ctx.moveTo(k, -k); ctx.lineTo(-k, k); ctx.stroke(); ctx.restore();
 }
 
 // The part routines set their own alpha, so ghosts are painted on a scratch canvas and

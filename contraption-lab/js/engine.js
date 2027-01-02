@@ -31,6 +31,10 @@ const rectOf = (b) => ({ x: b.bounds.min.x, y: b.bounds.min.y, w: b.bounds.max.x
 // a way where rotation is meaningful (rope is a fixed-only fixture; gears'
 // two discs already auto-spin, angle doesn't change the mechanic).
 const MULTI_BODY_TYPES = new Set(["rope", "gears", "pulley"]);
+// Where parts may share a spot (blockedBy): things hang in front of these, planks join, and these lie in a floor.
+const SEE_THROUGH = new Set(["rope", "goal", "portal", "vortex"]);
+const PLANKS = new Set(["wall", "ramp", "platform", "ice", "sticky", "pipe", "conveyor"]);
+const INLAID = new Set(["conveyor", "accelerator", "fan", "oneway"]);
 // Round parts, animals and the like look and work the same whichever way they are turned.
 const NO_TURN = new Set(["cat", "mouse", "dog", "bone", "candle", "switch", "lamp", "lens", "mousewheel", "umbrella", "clock", "tap", "outlet", "cheese", "balloon", "bumper", "vortex", "saw", "gear"]);
 export function isRotatable(type) { return !MULTI_BODY_TYPES.has(type) && !NO_TURN.has(type) && !FLIPS.has(type); }
@@ -180,6 +184,28 @@ export class Sim {
 
   // Bodies currently spawned for a placed spec (selection highlight), or [].
   bodiesOf(spec) { return this._specBodies.get(spec) || []; }
+
+  // What these bodies would be stuck in (a body), or null. Two parts may touch, and a plank may
+  // sink into a plank or a wall; nothing may sit inside something else. `spec` is the placed
+  // part they belong to, if any.
+  blockedBy(bodies, spec = null) {
+    const own = spec ? this.bodiesOf(spec) : [], col = M().Collision, convex = (b) => b.parts.length > 1 ? b.parts.slice(1) : [b];
+    for (const a of bodies) for (const b of this.bodies) {
+      const s = a.plugin?.partType, t = b.plugin?.partType;
+      if (own.includes(b) || t === "boundary" || a.isSensor || b.isSensor || SEE_THROUGH.has(s) || SEE_THROUGH.has(t)) continue;
+      if (a.bounds.max.x < b.bounds.min.x || b.bounds.max.x < a.bounds.min.x || a.bounds.max.y < b.bounds.min.y || b.bounds.max.y < a.bounds.min.y) continue;
+      if ((s === "cannon" && t === "ball") || (s === "ball" && t === "cannon")) continue; // it lies in the barrel
+      if ((INLAID.has(s) && PLANKS.has(t)) || (INLAID.has(t) && PLANKS.has(s))) continue;
+      const most = PLANKS.has(s) && PLANKS.has(t) ? 18.5 : 10;
+      for (const x of convex(a)) for (const y of convex(b)) { const c = col.collides(x, y); if (c?.collided && c.depth > most) return b; }
+    }
+    return null;
+  }
+  // Could a part go here, if it may still be turned?
+  fits(type, x, y, angle = 0, spec = null) {
+    const turns = FLIPS.has(type) ? [0, Math.PI] : isRotatable(type) ? [angle, ...Array.from({ length: 24 }, (_, i) => i * Math.PI / 12)] : [angle];
+    return turns.some(a => !this.blockedBy(makePart(type, { x, y, angle: a }, this.level.rules || 1).bodies, spec));
+  }
 
   // Index of the placed part at (wx,wy), or the nearest one within `slop` of its real
   // outline, or -1.
@@ -852,7 +878,8 @@ export class Sim {
             if (!pops && (!b.plugin || !SAW_CUTTABLE.has(b.plugin.partType))) continue;
             const dx = b.position.x - s.position.x, dy = b.position.y - s.position.y;
             const reach = r + (b.circleRadius || Math.max(b.bounds.max.x - b.bounds.min.x, b.bounds.max.y - b.bounds.min.y) / 2);
-            if (Math.hypot(dx, dy) > reach + (pops ? 3 : 0)) continue; // a balloon only ever touches the rim
+            const touches = this.strict && !pops && m.Collision.collides(b, s)?.collided; // a corner of a crate counts too
+            if (!touches && Math.hypot(dx, dy) > reach + (pops ? 3 : 0)) continue; // a balloon only ever touches the rim
             this._cut(b, pops ? "pop" : "cut"); this._tell(s);
           }
         } catch (_inner) { /* one bad blade must not stop the others */ }

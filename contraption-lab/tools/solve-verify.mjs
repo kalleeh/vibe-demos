@@ -101,7 +101,10 @@ function puzzleProblem(level, solution) {
   for (const [i, p] of solution.entries()) {
     if (wins(solution.filter((_, j) => j !== i))) return `pass4: wins without the ${p.type}`;
     if (sim.placedAt(p.x, p.y, MOUSE_SLOP) >= 0) return `pass5: the ${p.type} would land on an earlier part`;
+    if (!sim.fits(p.type, p.x, p.y, p.angle ?? defaultAngleFor(p.type))) return `pass5: there is no room for the ${p.type}`;
     sim.addPlayerPart(p.type, p.x, p.y, p.angle ?? defaultAngleFor(p.type));
+    const spec = sim.placed[i], hit = sim.blockedBy(sim.bodiesOf(spec), spec);
+    if (hit) return `pass5: the ${p.type} is stuck in a ${hit.plugin?.partType}`;
     let ok = 0;
     for (const dx of [-PLACE_GRID, 0, PLACE_GRID]) for (const dy of [-PLACE_GRID, 0, PLACE_GRID]) {
       if ((dx || dy) && wins(solution.map((q, j) => j === i ? { ...q, x: q.x + dx, y: q.y + dy } : q))) ok++;

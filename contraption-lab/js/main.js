@@ -46,6 +46,7 @@ const ALL_LEVELS = [...OFFICIAL_LEVELS, ...PRACTICE_LEVELS, ...LAB_LEVELS];
 const $ = (id) => document.getElementById(id);
 const canvas = $("stage");
 const ctx = canvas.getContext("2d");
+let blocked = [], notice = null;           // placed parts that are stuck in something; a line that is shown for a moment
 let transform, sim, controller, selected = null, remaining = {}, current = null;
 let mode = "official";        // "official" | "lab" | "community" | "test" (a draft from the editor)
 let trail = [], lastTrail = null; // ball path of the running try / of the last failed one
@@ -182,7 +183,8 @@ function syncGuide() {
   if (!current || !sim) return;
   const text = $("objText"), lesson = isFirstLesson() && sim.state === "build", h = hintOf(current);
   let msg = current.goalText || (mode === "test" ? "Solve your level with the parts in its tray." : "Get the ball to the target."), tip = false, pulse = null;
-  if (lesson && h) {
+  if (notice) { msg = notice; tip = true; }
+  else if (lesson && h) {
     tip = true;
     if (!sim.placed.length) { msg = "Drag the ramp onto the glowing outline."; pulse = "tile"; }
     else if (!hintPlaced()) msg = "Almost: slide the ramp onto the outline. The round handle turns it.";
@@ -246,8 +248,25 @@ function aim(jump = false) {
 }
 function showStage(i, keepHint = false) {
   if (viewStage !== i && !keepHint) hintStep = 0;
-  viewStage = i; aim(); syncStageBar(); syncGuide();
+  viewStage = i; aim(); syncStageBar(); syncButtons(); syncGuide();
 }
+// Which stage a placed part belongs to, and which stages still miss a part. Whether the parts
+// are right is for the player to find out.
+const stageAt = (p) => { let best = -1, d = Infinity; stagesOf().forEach((s, i) => { const k = Math.max(Math.abs(p.x - s.x) / s.w, Math.abs(p.y - s.y) / s.h); if (k < d) { d = k; best = i; } }); return best; };
+function emptyStages() {
+  const st = stagesOf(); if (!st.length || !Object.values(remaining).some(n => n > 0)) return [];
+  const n = st.map(() => 0); for (const p of sim.placed) n[stageAt(p)]++;
+  return st.map((_, i) => i).filter(i => n[i] < st[i].hint.parts.length);
+}
+// Where the big button leads while building: a stage, "here" (only this one is left) or null (run).
+function nextStop() {
+  const left = emptyStages(); if (!left.length || sim.state !== "build") return null;
+  const i = left.find(i => i > viewStage) ?? left[0];
+  return i === viewStage ? "here" : i;
+}
+let noticeTimer = 0;
+function notify(text) { notice = text; say(text); syncGuide(); clearTimeout(noticeTimer); noticeTimer = setTimeout(() => { notice = null; syncGuide(); }, 3500); }
+const pulseTray = () => { const t = $("trayHint"); t.classList.remove("pulse"); void t.offsetWidth; t.classList.add("pulse"); };
 function cancelTimers() { timers.forEach(clearTimeout); timers = []; }
 const later = (ms, fn) => { timers.push(setTimeout(fn, ms)); };
 
@@ -315,15 +334,20 @@ function syncPartCtl(spec = controller && controller.selectedSpec, leaving = fal
 const RUN_ICON = '<path d="M7 5v14l12-7z"/>', STOP_ICON = '<path d="M6 6h12v12H6z"/>';
 function syncButtons() {
   const running = sim.state === "running", ended = sim.state === "won" || sim.state === "lost";
-  $("runBtn").classList.toggle("running", running);
-  $("runBtnIcon").innerHTML = running ? STOP_ICON : RUN_ICON;
-  $("runBtnLabel").textContent = running ? "STOP" : ended ? "AGAIN" : "RUN";
+  blocked = sim.state === "build" && solid() ? sim.placed.filter(s => sim.blockedBy(sim.bodiesOf(s), s)) : [];
+  const stop = nextStop(), go = stop === null;
+  $("runBtn").classList.toggle("running", running); $("runBtn").classList.toggle("next", !go); $("runBtn").classList.toggle("wait", stop === "here");
+  $("runBtnIcon").innerHTML = running ? STOP_ICON : RUN_ICON; $("runBtnIcon").style.display = go ? "" : "none";
+  $("runBtnLabel").textContent = running ? "STOP" : ended ? "AGAIN" : go ? "RUN" : stop === "here" ? "ADD A PART" : `STAGE ${stop + 1} →`;
+  $("testBtn").hidden = go;
   const undo = !!undoClear && !sim.placed.length;
   $("resetBtn").textContent = undo ? "Undo" : "Clear";
   $("resetBtn").title = undo ? "Put the parts back" : "Take every part back to the tray";
   $("resetBtn").disabled = running || (!undo && !sim.placed.length);
 }
+const solid = () => mode !== "community";   // published levels may have been solved with parts on top of each other
 function startRun() {
+  if (blocked.length) { controller.select(sim.placed.indexOf(blocked[0])); const i = stageAt(blocked[0]); if (i >= 0 && bigMachine()) showStage(i); notify(`The ${labelOf(blocked[0].type).toLowerCase()} is stuck in something. Move it or turn it.`); return; }
   controller.select(-1); hideBanner(); cancelTimers(); chain = [];
   trail = []; stoppedAt = -1; follow = true; sim.run(); sfx("run");
   aim(); syncStageBar(); syncButtons(); syncPartCtl(); syncGuide();
@@ -339,7 +363,11 @@ function clearParts() {
   else { undoClear = sim.placed.map(s => ({ ...s })); sim.placed.length = 0; }
   controller.select(-1); backToBuild();
 }
-$("runBtn").onclick = () => { if (sim.state === "build") startRun(); else backToBuild(); };
+$("runBtn").onclick = () => { if (sim.state !== "build") { backToBuild(); return; }
+  const stop = nextStop();
+  if (stop === null) startRun(); else if (stop === "here") { pulseTray(); notify("This stage still needs a part. Drag one in, or press Test to try it as it is."); } else showStage(stop);
+};
+$("testBtn").onclick = startRun;
 $("resetBtn").onclick = clearParts;
 
 // Every physics event drives sound AND visuals. fx is render-only.
@@ -420,9 +448,11 @@ function makeController() {
     },
     onRemoved: () => { edited(); buildPalette(); sfx("remove"); say("Part back in the tray."); },
     onEdited: edited,
+    solid,
+    onBlocked: () => { sfx("remove"); notify("Something is already there. Find a free spot."); },
     onNothingToPlace: () => {
       if (!current.inventory.length || Object.values(remaining).every(n => n <= 0)) return; // all placed: a tap just deselects
-      $("trayHint").classList.remove("pulse"); void $("trayHint").offsetWidth; $("trayHint").classList.add("pulse");
+      pulseTray();
     },
     onSelect: (spec, leaving) => syncPartCtl(spec, leaving),
     onChange: () => { /* the frame loop redraws */ },
@@ -450,6 +480,7 @@ function viewOptions(nowTs) {
     hints: hintGhosts(),
     dpr: camera.size.dpr,
     stageView: { active: running ? sim.activeStages() : viewStage >= 0 ? [viewStage] : [], stopped: stoppedAt },
+    blocked: running ? [] : blocked.flatMap(s => sim.bodiesOf(s)),
     trail: running ? null : lastTrail,
     ring: running ? null : controller.ring,
     selectedBodies: selSpec ? sim.bodiesOf(selSpec) : null,
@@ -540,7 +571,8 @@ function showCard(lines, buttons = []) {
   const go = card.querySelector(".go"); if (go) go.focus({ preventScroll: true });
 }
 const showMessage = (text) => showCard([["small", text]], [["Levels", openMenu, true]]);
-const nextOfficialLevel = (level) => OFFICIAL_LEVELS[OFFICIAL_LEVELS.findIndex(l => l.id === level.id) + 1] || null;
+// The level after this one in its own list: the twenty, the practice levels or the Lab.
+const nextLevel = (level) => { for (const list of [OFFICIAL_LEVELS, PRACTICE_LEVELS, LAB_LEVELS]) { const i = list.findIndex(l => l.id === level.id); if (i >= 0) return list[i + 1] || null; } return null; };
 const firstUnsolved = () => OFFICIAL_LEVELS.find(l => !isSolved(l.id)) || null;
 const openLevel = (l) => { location.hash = "#/play/" + l.id; };
 
@@ -572,10 +604,10 @@ function onWin(){
   lines.push(["small", stats]);
   if (stars < 3 && current.par) lines.push(["small", `Use ${current.par.parts} part${current.par.parts === 1 ? "" : "s"} for three stars.`]);
   const steps = chainSteps(); if (steps.length) lines.push(chainList(steps));
-  const next = mode === "official" ? nextOfficialLevel(current) : null;
+  const next = nextLevel(current);
   if (next) lastWin = () => showCard(lines, [...extra, again, [`Next: ${next.title} →`, () => openLevel(next), true]]);
   else {
-    const open = mode === "official" ? firstUnsolved() : null;
+    const open = mode !== "community" ? firstUnsolved() : null;
     if (mode === "official" && !open) lines.push(["small", "You solved all twenty levels. Try the Lab, or build one of your own."]);
     lastWin = () => showCard(lines, [...extra, again, open ? [`Next: ${open.title} →`, () => openLevel(open), true] : ["More levels", openMenu, true]]);
   }

@@ -86,6 +86,7 @@ export class PlacementController {
   place(type, x, y) {
     if (!this.building || !type || this.opts.remaining(type) <= 0) return false;
     const p = this._inWorld(x, y);
+    if (!this._free(type, p)) { this.ghost = null; this.keyGhost = false; this.opts.onBlocked(); this.opts.onChange(); return null; }
     this.sim.addPlayerPart(type, p.x, p.y, this.opts.trayAngle(type));
     this.ghost = null; this.keyGhost = false;
     this.opts.onPlaced(type);
@@ -107,7 +108,7 @@ export class PlacementController {
     if (!type || this.opts.remaining(type) <= 0) return false;
     const g = this.ghost || { x: this.sim.level.world.w / 2, y: this.sim.level.world.h / 2 };
     const p = this._inWorld(g.x + dx * PLACE_GRID, g.y + dy * PLACE_GRID);
-    this.ghost = { ...p, type, valid: true }; this.keyGhost = true;
+    this.ghost = { ...p, type, valid: this._free(type, p) }; this.keyGhost = true;
     this.opts.onChange();
     return true;
   }
@@ -121,7 +122,7 @@ export class PlacementController {
     // In the first lesson the part clicks into the outline, whether the player aims with the part or the finger.
     const near = m && [w, finger].some((q) => Math.hypot(q.x - m.x, q.y - m.y) < LESSON_SNAP);
     const p = near ? { x: m.x, y: m.y } : this._inWorld(w.x, w.y);
-    this.ghost = { ...p, type, valid: true };
+    this.ghost = { ...p, type, valid: this._free(type, p) };
     this.focus = e.pointerType === "touch" ? { ...p, clientX: e.clientX } : null;
     this.opts.onChange();
     return p;
@@ -139,6 +140,8 @@ export class PlacementController {
   }
   _overCanvas(cx, cy) { const r = this.canvas.getBoundingClientRect(); return cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom; }
   _pxToWorld(px) { return px * (this.canvas.width / this.canvas.clientWidth) / this.opts.getTransform().scale; }
+  // Is there room for a part here? `spec`: the placed part that is being moved.
+  _free(type, p, spec = null) { return !this.opts.solid() || this.sim.fits(type, p.x, p.y, spec ? spec.angle || 0 : this.opts.trayAngle(type), spec); }
   _canPlace() { const t = this.opts.getSelectedType(); return !!t && this.opts.remaining(t) > 0; }
   _hit(w, pointerType) {
     const slop = this._canPlace() ? SLOP_PX.placing : pointerType === "touch" ? SLOP_PX.touch : SLOP_PX.mouse;
@@ -168,7 +171,8 @@ export class PlacementController {
   }
   _showGhost(w, e) {
     const type = this.opts.getSelectedType();
-    this.ghost = this._canPlace() ? { ...this._inWorld(w.x, w.y), type, valid: true } : null;
+    const p = this._inWorld(w.x, w.y);
+    this.ghost = this._canPlace() ? { ...p, type, valid: this._free(type, p) } : null;
     this.keyGhost = false;
     this.focus = this.ghost && e.pointerType === "touch" ? { x: this.ghost.x, y: this.ghost.y, clientX: e.clientX } : null;
     this.opts.onChange();
@@ -223,14 +227,16 @@ export class PlacementController {
     if (d && d.mode === "turn") { this.turner.end(); return; }
     if (!known || !d || !this.building) { this.ghost = null; return; }
     if (d.mode === "part") {
-      if (d.moved && d.out) this.deleteSelected();
-      else { this.turner.placeKnob(); this.opts.onSelect(this.selectedSpec); this.opts.onChange(); }
+      const s = this.sim.placed[d.idx];
+      if (d.moved && d.out) { this.deleteSelected(); return; }
+      if (d.moved && !this._free(s.type, s, s)) { this.sim.movePlacedAt(d.idx, d.from.x, d.from.y); this.opts.onEdited(); this.opts.onBlocked(); } // back where it came from
+      this.turner.placeKnob(); this.opts.onSelect(this.selectedSpec); this.opts.onChange();
       return;
     }
     this.ghost = null;
     if (!this._overCanvas(e.clientX, e.clientY)) { this.opts.onChange(); return; }
     const w = this._toWorld(e.clientX, e.clientY);
-    if (!this.place(this.opts.getSelectedType(), w.x, w.y)) { this.opts.onChange(); this.opts.onNothingToPlace(); }
+    if (this.place(this.opts.getSelectedType(), w.x, w.y) === false) { this.opts.onChange(); this.opts.onNothingToPlace(); }
   }
   _cancel(e) {
     this.pointers.delete(e.pointerId);
