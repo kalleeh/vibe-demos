@@ -33,7 +33,7 @@ const SHOWS = {
   vacuum: ["The vacuum sucks in air", "the crate comes closer", [p("vacuum", 90, 175, { angle: 6 * D }), wall(240, 210, 440)], [p("crate", 260, 186, { w: 30, h: 30 })], 4],
   conveyor: ["The belt moves", "it carries the ball along", [p("conveyor", 200, 170, { w: 260 }), wall(400, 230, 150)], [ball(100, 130)], 4],
   accelerator: ["The ball touches the booster", "it shoots off", [wall(90, 170, 180, 16, 0.25), p("accelerator", 230, 205, { angle: -D }), wall(400, 240, 150)], [ball(40, 120)], 4],
-  cannon: ["A ball lies in the barrel", "the cannon fires it", [p("cannon", 90, 205, { angle: -2 * D }), wall(44, 170, 60, 16, Math.PI / 2), wall(70, 240, 130), wall(370, 240, 200)], [ball(95, 160)], 4],
+  cannon: ["A ball falls into the barrel", "the cannon fires it", [p("cannon", 90, 205, { angle: -2 * D }), wall(70, 240, 130), wall(370, 240, 200)], [ball(122, 50)], 4],
   magnet: ["A magnet pulls steel", "a rubber ball just falls", [p("magnet", 240, 60), wall(240, 240, 440)], [ball(150, 120, { steel: true }), ball(330, 120)], 4],
   vortex: ["The vortex swirls", "everything near it is pulled in", [p("vortex", 240, 120), wall(240, 250, 440)], [ball(120, 60)], 4],
   portal: ["The ball goes in here", "it comes out there", [p("portal", 110, 180, { link: "p" }), p("portal", 350, 70, { link: "p" }), wall(240, 240, 440)], [ball(110, 50)], 4],

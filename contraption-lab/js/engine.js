@@ -194,7 +194,6 @@ export class Sim {
       const s = a.plugin?.partType, t = b.plugin?.partType;
       if (own.includes(b) || t === "boundary" || a.isSensor || b.isSensor || SEE_THROUGH.has(s) || SEE_THROUGH.has(t)) continue;
       if (a.bounds.max.x < b.bounds.min.x || b.bounds.max.x < a.bounds.min.x || a.bounds.max.y < b.bounds.min.y || b.bounds.max.y < a.bounds.min.y) continue;
-      if ((s === "cannon" && t === "ball") || (s === "ball" && t === "cannon")) continue; // it lies in the barrel
       if ((INLAID.has(s) && PLANKS.has(t)) || (INLAID.has(t) && PLANKS.has(s))) continue;
       const most = PLANKS.has(s) && PLANKS.has(t) ? 18.5 : 10;
       for (const x of convex(a)) for (const y of convex(b)) { const c = col.collides(x, y); if (c?.collided && c.depth > most) return b; }
@@ -902,14 +901,15 @@ export class Sim {
           const angle = c.angle || c.plugin.angle || 0;
           const ca = Math.cos(angle), sa = Math.sin(angle);
           const halfLen = 32 + 22;
+          if (this.strict && this._loadCannon(c, ca, sa, dtMs)) continue;
           if (this._waits(c)) {
-            if (!this.bodies.some(b => !b.isStatic && b !== c && inCaptureBand(c, ca, sa, b, halfLen, this.level.patient))) { c.plugin._lit = false; c.plugin.fuseMs = 500; continue; }
+            if (!this.bodies.some(b => !b.isStatic && b !== c && !(this.strict && b.plugin?.partType === "ball") && inCaptureBand(c, ca, sa, b, halfLen, this.level.patient))) { c.plugin._lit = false; c.plugin.fuseMs = 500; continue; }
             c.plugin._lit = true;
           }
           c.plugin.fuseMs -= dtMs;
           if (c.plugin.fuseMs > 0) continue;
           for (const b of this.bodies) {
-            if (b.isStatic || b === c) continue;
+            if (b.isStatic || b === c || (this.strict && b.plugin?.partType === "ball")) continue;
             if (inCaptureBand(c, ca, sa, b, halfLen, this.level.patient)) {
               const boost = c.plugin.boost || 18;
               m.Body.setVelocity(b, { x: ca * boost, y: sa * boost - 2 }); this._tell(c);
@@ -922,6 +922,36 @@ export class Sim {
         } catch (_inner) { /* one bad cannon must not stop the others */ }
       }
     } catch (_e) { /* never throw into the loop */ }
+  }
+
+  // Rules 2: a ball that falls into a cannon or rolls against it goes down the barrel, and is
+  // shot out of the muzzle a moment later. True while this cannon has (or has just had) a ball.
+  _loadCannon(c, ca, sa, dtMs) {
+    const m = M(), pl = c.plugin, at = (d) => ({ x: c.position.x + ca * d, y: c.position.y + sa * d });
+    let b = pl._ball;
+    if (!b) {
+      b = this.bodies.find(b => {
+        if (b.isStatic || b.plugin?.partType !== "ball" || b.plugin._held) return false;
+        const dx = b.position.x - c.position.x, dy = b.position.y - c.position.y, x = dx * ca + dy * sa, y = -dx * sa + dy * ca;
+        return Math.hypot(x - Math.max(-32, Math.min(32, x)), y - Math.max(-15, Math.min(15, y))) < b.circleRadius + 3;
+      });
+      if (!b) return false;
+      pl._ball = b; pl._lit = true; pl.fuseMs = 700; pl._from = { ...b.position };
+      b.plugin._held = true; pl._mask = b.collisionFilter.mask; b.collisionFilter.mask = 0;
+      this._emit("load", { x: b.position.x, y: b.position.y });
+    }
+    pl.fuseMs -= dtMs;
+    const t = 700 - pl.fuseMs, lip = at(40), deep = at(4), mix = (p, q, k) => ({ x: p.x + (q.x - p.x) * k, y: p.y + (q.y - p.y) * k });
+    m.Body.setVelocity(b, { x: 0, y: 0 });
+    m.Body.setPosition(b, t < 140 ? mix(pl._from, lip, t / 140) : mix(lip, deep, Math.min(1, (t - 140) / 120)));
+    b.plugin._inside = t > 220;
+    if (pl.fuseMs > 0) return true;
+    b.collisionFilter.mask = pl._mask; b.plugin._held = b.plugin._inside = false; pl._ball = null;
+    const v = pl.boost || 18;
+    m.Body.setPosition(b, at(34 + b.circleRadius)); m.Body.setVelocity(b, { x: ca * v, y: sa * v - 2 }); this._tell(c);
+    this._emit("cannon-fire", { x: c.position.x, y: c.position.y, angle: c.angle }); this._noise(c, 500, ["dog"]);
+    pl.armed = false; pl._spent = true; pl._lit = false;
+    return true;
   }
 
   // Take a body out of the world, with every joint that held it.

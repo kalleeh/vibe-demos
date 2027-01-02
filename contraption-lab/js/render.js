@@ -372,7 +372,7 @@ function drawSelection(ctx, bodies, t, theme, opts) {
       const { w, h } = bodyOwnSize(b);
       ctx.rotate(b.angle || 0); ctx.rect(-(w / 2 + pad) * t.scale, -(h / 2 + pad) * t.scale, (w + 2 * pad) * t.scale, (h + 2 * pad) * t.scale);
     } else ctx.rect((b.bounds.min.x - b.position.x - pad) * t.scale, (b.bounds.min.y - b.position.y - pad) * t.scale, (b.bounds.max.x - b.bounds.min.x + 2 * pad) * t.scale, (b.bounds.max.y - b.bounds.min.y + 2 * pad) * t.scale);
-    ctx.stroke(); ctx.restore();
+    if (theme.fill) { ctx.fillStyle = theme.fill; ctx.fill(); } ctx.stroke(); ctx.restore();
   }
   ctx.restore();
 }
@@ -534,7 +534,7 @@ export function drawWorld(ctx, state, transform, theme, opts = {}) {
   const far = 160, v0 = { x: -t.ox / t.scale - far, y: -t.oy / t.scale - far }, v1 = { x: (ctx.canvas.width - t.ox) / t.scale + far, y: (ctx.canvas.height - t.oy) / t.scale + far };
   const inView = (b) => ["laser", "zipline", "vacuum", "motor", "gate", "pulley", "lamp", "jack", "tap", "lens", "train", "firetruck"].includes(b.plugin && b.plugin.partType)
     || (b.bounds.max.x > v0.x && b.bounds.min.x < v1.x && b.bounds.max.y > v0.y && b.bounds.min.y < v1.y);
-  const shown = (state.bodies || []).filter(inView);
+  const shown = (state.bodies || []).filter(b => inView(b) && !b.plugin?._inside).sort((a, b) => !!b.plugin?._held - !!a.plugin?._held); // a ball goes into a cannon behind its rim
 
   // soft shadows first (so they sit under every body)
   for (const body of shown) {
@@ -583,7 +583,7 @@ export function drawWorld(ctx, state, transform, theme, opts = {}) {
 
   // selection ring (build mode: the tapped placed part, target of ⟲ ✕ ⟳ / R keys)
   if (opts.selectedBodies) { opts.selectedBodies.forEach(b => drawRange(ctx, b, t, theme)); drawSelection(ctx, opts.selectedBodies, t, theme, opts); }
-  for (const b of opts.blocked || []) drawSelection(ctx, [b], t, { accent: "#ff4d4d" }, opts); // in the way of something
+  for (const b of opts.blocked || []) drawSelection(ctx, [b], t, { accent: "#ff4d4d", fill: "rgba(217,45,32,.3)" }, opts); // in the way of something
   if (opts.ring) drawTurnRing(ctx, opts.ring, t, theme.accent || "#ffd166");
 
   // particles (impacts, explosions, confetti) ride above the bodies
@@ -599,17 +599,23 @@ export function drawWorld(ctx, state, transform, theme, opts = {}) {
     if (g.bodies[0].plugin.partType === "rope") (opts.themeId === "toy" ? drawWorkshopRopes : drawRopes)(ctx, g.bodies, t);
     for (const b of g.bodies) drawGhostPart(ctx, b, t, theme, opts, ctx.globalAlpha);
     ctx.globalAlpha = 1;
-    drawSelection(ctx, g.bodies, t, { accent: g.valid === false ? "#ff4d4d" : isHint ? theme.goal : theme.accent }, opts);
+    drawSelection(ctx, g.bodies, t, g.valid === false ? { accent: "#ff4d4d", fill: "rgba(217,45,32,.3)" } : { accent: isHint ? theme.goal : theme.accent }, opts);
   }
-  if (opts.ghost && opts.ghost.valid === false) drawCross(ctx, opts.ghost.bodies[0].position, t, opts.dpr || 1);
+  if (opts.ghost && opts.ghost.valid !== true) drawBadge(ctx, opts.ghost.bodies, t, opts, opts.ghost.valid === "turn");
+  for (const bodies of opts.blockedParts || []) drawBadge(ctx, bodies, t, opts, false);
   ctx.restore();
 }
 
 // "Not here": a red disc with a cross on the part that has no room.
-function drawCross(ctx, p, t, dpr) {
-  const c = worldToScreen(p.x, p.y, t), r = Math.max(13 * dpr, 15 * t.scale), k = r * 0.42;
-  ctx.save(); ctx.translate(c.x, c.y); ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fillStyle = "#d92d20"; ctx.fill();
+// Above the part, and well above the finger that holds it. `turn`: it would fit if it were turned.
+function drawBadge(ctx, bodies, t, opts, turn) {
+  const dpr = opts.dpr || 1, r = Math.max(15 * dpr, 16 * t.scale), k = r * 0.42, f = opts.focus;
+  const x0 = Math.min(...bodies.map(b => b.bounds.min.x)), x1 = Math.max(...bodies.map(b => b.bounds.max.x)), c = worldToScreen((x0 + x1) / 2, Math.min(...bodies.map(b => b.bounds.min.y)), t);
+  c.y -= r * 0.7; if (f) c.y = Math.min(c.y, worldToScreen(f.x, f.y, t).y - 62 * dpr);
+  c.y = Math.max(c.y, r * 1.2);
+  ctx.save(); ctx.translate(c.x, c.y); ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fillStyle = turn ? "#e08a00" : "#d92d20"; ctx.fill();
   ctx.strokeStyle = "#fff"; ctx.lineWidth = r * 0.22; ctx.lineCap = "round"; ctx.stroke();
+  if (turn) { ctx.beginPath(); ctx.arc(0, 0, k * 1.15, -0.4, Math.PI * 1.35); ctx.moveTo(k * 1.06 - k * 0.75, -k * 0.5); ctx.lineTo(k * 1.06, -k * 0.45); ctx.lineTo(k * 1.15, -k * 1.2); ctx.stroke(); ctx.restore(); return; }
   ctx.beginPath(); ctx.moveTo(-k, -k); ctx.lineTo(k, k); ctx.moveTo(k, -k); ctx.lineTo(-k, k); ctx.stroke(); ctx.restore();
 }
 

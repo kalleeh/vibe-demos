@@ -127,7 +127,7 @@ export class PlacementController {
     this.opts.onChange();
     return p;
   }
-  trayDrop(type, e) { const p = this.trayDrag(type, e); this.ghost = null; this.focus = null; this.opts.onChange(); return p ? this.place(type, p.x, p.y) : false; }
+  trayDrop(type, e) { const p = this.trayDrag(type, e); this.ghost = null; this.focus = null; this.opts.onChange(); const done = p ? this.place(type, p.x, p.y) : false; this.opts.onDropped(); return done; }
 
   // ---- helpers ----
   _toWorld(cx, cy) {
@@ -141,7 +141,12 @@ export class PlacementController {
   _overCanvas(cx, cy) { const r = this.canvas.getBoundingClientRect(); return cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom; }
   _pxToWorld(px) { return px * (this.canvas.width / this.canvas.clientWidth) / this.opts.getTransform().scale; }
   // Is there room for a part here? `spec`: the placed part that is being moved.
-  _free(type, p, spec = null) { return !this.opts.solid() || this.sim.fits(type, p.x, p.y, spec ? spec.angle || 0 : this.opts.trayAngle(type), spec); }
+  // "turn": only once it has been turned a little.
+  _free(type, p, spec = null) {
+    if (!this.opts.solid()) return true;
+    const a = spec ? spec.angle || 0 : this.opts.trayAngle(type);
+    return !this.sim.blockedBy(makePart(type, { ...p, angle: a }, this.sim.level.rules || 1).bodies, spec) || (this.sim.fits(type, p.x, p.y, a, spec) && "turn");
+  }
   _canPlace() { const t = this.opts.getSelectedType(); return !!t && this.opts.remaining(t) > 0; }
   _hit(w, pointerType) {
     const slop = this._canPlace() ? SLOP_PX.placing : pointerType === "touch" ? SLOP_PX.touch : SLOP_PX.mouse;
@@ -164,7 +169,7 @@ export class PlacementController {
       this.drag = { mode: "part", idx: hit, dx: s.x - w.x, dy: s.y - w.y, from: { x: s.x, y: s.y }, cx: e.clientX, cy: e.clientY, moved: false, out: false };
       this.select(hit);
     } else {
-      this.drag = { mode: "new" };
+      this.drag = { mode: "new", quiet: !!this.selectedSpec }; // quiet: this press only lets go of a part
       this.select(-1);
       this._showGhost(w, e);
     }
@@ -236,7 +241,7 @@ export class PlacementController {
     this.ghost = null;
     if (!this._overCanvas(e.clientX, e.clientY)) { this.opts.onChange(); return; }
     const w = this._toWorld(e.clientX, e.clientY);
-    if (this.place(this.opts.getSelectedType(), w.x, w.y) === false) { this.opts.onChange(); this.opts.onNothingToPlace(); }
+    if (this.place(this.opts.getSelectedType(), w.x, w.y) === false) { this.opts.onChange(); if (!d.quiet) this.opts.onNothingToPlace(); }
   }
   _cancel(e) {
     this.pointers.delete(e.pointerId);

@@ -25,24 +25,24 @@ export const SOLUTIONS = {
   "official-11":[{type:"domino",x:460,y:240},{type:"domino",x:500,y:240}],  // fills the hole in the row
   "official-12":[{type:"vortex",x:560,y:380}],  // beside the shaft: bends the fall into the alcove
   "official-13":[{type:"crate",x:200,y:300}],  // lands on the button ledge, opens the gate
-  "official-14":[{type:"saw",x:420,y:220},{type:"platform",x:640,y:460,angle:D}],  // cuts the jammed crate; bridges the gap
+  "official-14":[{type:"saw",x:420,y:200},{type:"platform",x:640,y:460,angle:D}],  // cuts the falling crate; bridges the gap
   "official-15":[{type:"trampoline",x:660,y:440}],
   "official-16":[{type:"outlet",x:540,y:160},{type:"trampoline",x:700,y:380}],  // powers the wheel; second bounce over the wall
   "official-17":[{type:"conveyor",x:200,y:580},{type:"accelerator",x:820,y:620,angle:-3*D}],
   "official-18":[{type:"cheese",x:380,y:180},{type:"mirror",x:560,y:220,angle:3*D}],  // mouse pushes the crate; beam trips on the shelf crate
   "official-19":[{type:"cannon",x:120,y:580,angle:-4*D},{type:"scissors",x:980,y:120,angle:-12*D},{type:"conveyor",x:700,y:640}],
-  "official-20":[{type:"domino",x:380,y:140},{type:"outlet",x:560,y:280},{type:"trampoline",x:700,y:440},{type:"saw",x:1020,y:380}],
+  "official-20":[{type:"domino",x:380,y:140},{type:"outlet",x:560,y:280},{type:"trampoline",x:700,y:440},{type:"saw",x:1020,y:200}],
 };
 
 // Lab levels: one small puzzle per mechanic (js/levels/lab.js).
 export const LAB_SOLUTIONS = {
-  "demo-saw-01":[{type:"saw",x:580,y:380}],
+  "demo-saw-01":[{type:"saw",x:600,y:300}],
   "demo-oneway-01":[{type:"oneway",x:740,y:500,angle:-6*D}],
   "demo-zipline-01":[{type:"fan",x:700,y:520,angle:2*D}],
   "demo-laser-01":[{type:"mirror",x:400,y:140,angle:3*D}],
   "demo-mouse-01":[{type:"cheese",x:380,y:180}],
   "demo-circuit-01":[{type:"outlet",x:540,y:260}],
-  "demo-cannon-01":[{type:"cannon",x:160,y:560,angle:-3*D}],
+  "demo-cannon-01":[{type:"cannon",x:380,y:580,angle:-3*D}],
   "demo-vacuum-01":[{type:"vacuum",x:340,y:220,angle:-6*D}],
   "demo-scissors-01":[{type:"scissors",x:380,y:140}],
   "demo-cat-01":[{type:"cat",x:80,y:200}],

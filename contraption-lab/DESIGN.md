@@ -98,7 +98,7 @@ demo; **read it before touching levels, parts, or the engine.**
 Vehicles (`FLIPS` in `parts.js`) are not turned but face left or right: any angle past 90° means left, and the turn buttons swap it.
 | outlet | Takes one plug: that of the nearest machine with a cord within `range` |
 | motor | Pinned disc with a cord; spins and drags like gears only when plugged in |
-| cannon | One-shot: fires 0.5 s after something lies in the barrel, along its facing |
+| cannon | One-shot: a ball that falls into it or rolls against it goes down the barrel and is shot out of the muzzle 0.7 s later (`_loadCannon`; a ball that is merely near does nothing). Older rules: fires what lies near the barrel |
 | vacuum | Fan's inverse: pulls bodies inside a cone toward it |
 | scissors | Fixed to the wall: something landing on the handle (left half, solid) snaps them shut and cuts the rope between the blades (right half, a sensor) |
 
@@ -246,7 +246,9 @@ Unfinished drafts are kept in `localStorage` (`cl.draft`).
 
 - Nothing may be put on top of something else (`Sim.blockedBy` / `Sim.fits`): parts may touch, planks may join planks and walls, and belts, boosters, fans and one-way plates may lie in a floor. A drop on a taken spot goes back to where it came from; a part that was *turned* into something gets a red outline and Run points at it. Not enforced in community levels, which may have been solved with overlapping parts. The verifier rejects a solution that does not fit.
 - In a level with stages the big button leads to the next stage that still misses a part (`nextStop()` in `main.js`; right or wrong does not matter) and becomes Run when every stage has its number of parts. "Test" runs the machine as it is.
-- With rules 2 a saw also cuts what touches it with a corner.
+- With rules 2 a saw also cuts what touches it with a corner. In the built-in levels the box always *falls* onto the saw: a part should never have to sit right next to the thing it works on.
+- A part is chosen only by tapping its tile, for one placement. A press on the empty field places nothing; it shows the dragging hand (`showHand()`), which also runs until the first part is placed for a player who has not solved anything yet.
+- A spot that is taken shows a red cross above the part (and above the finger); an orange turn sign means it fits once it is turned.
 
 ## Community level payload limits (`js/level.js LEVEL_LIMITS`)
 

@@ -82,18 +82,15 @@ function recomputeRemaining() {
   current.inventory.forEach(i => remaining[i.type] = (remaining[i.type] || 0) + i.count);
   sim.placed.forEach(s => { if (s.type in remaining) remaining[s.type]--; });
 }
-// Keep a usable part chosen: the current one while any are left, else the next type.
-function autoSelect() {
-  if (selected && remaining[selected] > 0) return;
-  const next = current.inventory.find(i => remaining[i.type] > 0);
-  selected = next ? next.type : null;
-}
+// A part is only chosen when the player taps it in the tray, and only for one placement:
+// a press on the field never brings up a part nobody asked for.
+function dropSelection() { if (!(remaining[selected] > 0)) selected = null; }
 function setSelected(type) {
   selected = type;
   for (const c of $("palette").children) { c.classList.toggle("sel", c.dataset.type === type); c.setAttribute("aria-pressed", c.dataset.type === type); }
 }
 function buildPalette() {
-  recomputeRemaining(); autoSelect();
+  recomputeRemaining(); dropSelection();
   const pal = $("palette");
   const focused = document.activeElement && pal.contains(document.activeElement) ? document.activeElement.dataset.type : null;
   pal.innerHTML = "";
@@ -130,7 +127,7 @@ function wireTile(b, type) {
   let start = null, dragging = false, scroll = null, asked = false; // asked: pressed on the "?"
   b.addEventListener("pointerdown", (e) => {
     if (b.disabled || sim.state !== "build" || (e.pointerType === "mouse" && e.button !== 0)) return;
-    start = { x: e.clientX, y: e.clientY }; dragging = false; scroll = null; asked = !!e.target.closest(".ptq");
+    hideHand(); start = { x: e.clientX, y: e.clientY }; dragging = false; scroll = null; asked = !!e.target.closest(".ptq");
     try { b.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
   });
   b.addEventListener("pointermove", (e) => {
@@ -149,10 +146,30 @@ function wireTile(b, type) {
   b.addEventListener("click", (e) => {
     if (dragging || scroll) { dragging = false; scroll = null; return; }
     if (asked || e.target.closest(".ptq")) { asked = false; openTry(type); return; }
-    setSelected(type);
+    setSelected(selected === type && e.detail ? null : type);
     if (controller) controller.select(-1);
+    if (e.detail && selected) notify(`Now drag the ${labelOf(type).toLowerCase()} to where you want it, or tap the spot.`);
     if (e.detail === 0) { canvas.focus(); controller.nudge(0, 0); say(`${labelOf(type)} chosen. Arrow keys move it, Enter places it.`); } // chosen with the keyboard
   });
+}
+
+// A hand that shows how a part gets onto the field: from its tile to the middle of the field
+// (or to the outline in the first lesson).
+let hand = null;
+function hideHand() { if (hand) { hand.remove(); hand = null; } }
+function showHand(times = 2) {
+  hideHand(); if (reducedMotion || !sim || sim.state !== "build" || !transform) return;
+  const pal = $("palette").getBoundingClientRect(), seen = (r) => r.left >= pal.left - 4 && r.right <= pal.right + 4 && r.top >= pal.top - 4 && r.bottom <= pal.bottom + 4;
+  const tile = [...$("palette").children].find(c => !c.disabled && seen(c.getBoundingClientRect())); if (!tile) return;
+  const thumb = tile.querySelector(".ptthumb"), a = thumb.getBoundingClientRect(), f = canvas.getBoundingClientRect(), goal = hintGhosts()[0]?.bodies[0].position, css = canvas.clientWidth / canvas.width;
+  const g = goal && worldToScreen(goal.x, goal.y, transform), to = g ? { x: f.left + g.x * css, y: f.top + g.y * css } : { x: f.left + f.width / 2, y: f.top + f.height / 2 };
+  hand = document.createElement("div"); hand.className = "draghand"; hand.setAttribute("aria-hidden", "true"); hand.style.left = `${a.left + a.width / 2}px`; hand.style.top = `${a.top + a.height / 2}px`;
+  const pic = thumb.cloneNode(true); hand.append(pic);
+  hand.insertAdjacentHTML("beforeend", '<svg viewBox="0 0 24 24" width="40" height="40"><path d="M9 11V4.5a1.6 1.6 0 0 1 3.2 0V10l5.6 1.1c1.2.3 1.9 1.2 1.7 2.5l-.8 4.6c-.3 1.9-1.6 2.8-3.4 2.8h-3c-1.2 0-2.2-.5-2.9-1.5L5.3 14.6c-.9-1.4.8-2.9 2.1-1.8z" fill="#fff" stroke="#3a2412" stroke-width="1.5" stroke-linejoin="round"/></svg>');
+  document.body.append(hand);
+  const move = `translate(${to.x - a.left - a.width / 2}px, ${to.y - a.top - a.height / 2}px)`, me = hand;
+  hand.animate([{ transform: "none", opacity: 0 }, { transform: "none", opacity: 1, offset: 0.15 }, { transform: "scale(.92)", opacity: 1, offset: 0.25 }, { transform: move, opacity: 1, offset: 0.75 }, { transform: move, opacity: 1, offset: 0.88 }, { transform: move, opacity: 0 }],
+    { duration: 2300, iterations: times, easing: "ease-in-out" }).finished.then(() => { if (hand === me) hideHand(); }, () => {});
 }
 
 // ---------------------------------------------------------------- goal line, hints, guide
@@ -306,6 +323,7 @@ function loadLevel(level, asMode) {
   buildPalette();
   syncPartCtl();
   resize();
+  hideHand(); if (asMode !== "test" && !Object.values(getProgress()).some(r => r.solved)) later(bigMachine() ? 2600 : 900, () => { if (!sim.placed.length) showHand(Infinity); }); // nobody has solved anything here yet
   // Too small to work on: show the whole machine for a moment, then go to the first stage.
   if (bigMachine()) { if (reducedMotion) showStage(0); else later(1500, () => { if (sim.state === "build" && viewStage < 0) showStage(0); }); }
 }
@@ -347,8 +365,9 @@ function syncButtons() {
 }
 const solid = () => mode !== "community";   // published levels may have been solved with parts on top of each other
 function startRun() {
+  hideHand();
   if (blocked.length) { controller.select(sim.placed.indexOf(blocked[0])); const i = stageAt(blocked[0]); if (i >= 0 && bigMachine()) showStage(i); notify(`The ${labelOf(blocked[0].type).toLowerCase()} is stuck in something. Move it or turn it.`); return; }
-  controller.select(-1); hideBanner(); cancelTimers(); chain = [];
+  notice = null; controller.select(-1); hideBanner(); cancelTimers(); chain = [];
   trail = []; stoppedAt = -1; follow = true; sim.run(); sfx("run");
   aim(); syncStageBar(); syncButtons(); syncPartCtl(); syncGuide();
 }
@@ -397,6 +416,8 @@ function handleSimEvent(name, data = {}) {
     spark(data.x, data.y, { count: 8, color: "#ffd24d", speed: 90, size: 2.4, life: 420, gravity: 500 });
   } else if (name === "cut") {
     fx.addTrauma(0.18); spark(data.x, data.y, { count: 10, color: "#eef3f7", speed: 220, size: 1.8, life: 260, gravity: 300 });
+  } else if (name === "load") {
+    sfx("plug");
   } else if (name === "cannon-fire") {
     fx.addTrauma(0.35);
     const a = data.angle || 0;
@@ -441,7 +462,8 @@ function makeController() {
     onTurn: () => sfx("turn"),
     magnet: (t) => { const h = isFirstLesson() && hintGhosts().length && hintOf(current); return h && h.part.type === t ? h.part : null; },
     onPlaced: (type) => {
-      edited(); buildPalette(); sfx("place");
+      selected = null; notice = null; edited(); buildPalette(); sfx("place");
+      if (blocked.length) notify("Turn it a little, so it is not stuck in anything.");
       const last = sim.placed[sim.placed.length - 1];
       fx.burst(last.x, last.y, { count: 7, color: tokens().accent || "#fff", speed: 130, size: 2, life: 300, gravity: 200 });
       say(`${labelOf(type)} placed at ${last.x}, ${last.y}.`);
@@ -452,8 +474,9 @@ function makeController() {
     onBlocked: () => { sfx("remove"); notify("Something is already there. Find a free spot."); },
     onNothingToPlace: () => {
       if (!current.inventory.length || Object.values(remaining).every(n => n <= 0)) return; // all placed: a tap just deselects
-      pulseTray();
+      pulseTray(); showHand(1); notify("Drag a part from the list onto the field.");
     },
+    onDropped: () => setSelected(null),
     onSelect: (spec, leaving) => syncPartCtl(spec, leaving),
     onChange: () => { /* the frame loop redraws */ },
   });
@@ -480,7 +503,8 @@ function viewOptions(nowTs) {
     hints: hintGhosts(),
     dpr: camera.size.dpr,
     stageView: { active: running ? sim.activeStages() : viewStage >= 0 ? [viewStage] : [], stopped: stoppedAt },
-    blocked: running ? [] : blocked.flatMap(s => sim.bodiesOf(s)),
+    blocked: running ? [] : blocked.flatMap(s => sim.bodiesOf(s)), blockedParts: running ? [] : blocked.map(s => sim.bodiesOf(s)).filter(b => b.length),
+    focus: controller.focus,
     trail: running ? null : lastTrail,
     ring: running ? null : controller.ring,
     selectedBodies: selSpec ? sim.bodiesOf(selSpec) : null,

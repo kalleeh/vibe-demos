@@ -178,18 +178,18 @@ const HAND_MADE = [
     [ {type:"crate",count:1} ], {parts:1},
     { goal:"Press the button to open the gate.", hint:{ text:"Something heavy has to lie on the button. Hold the crate above it and let it drop.", part:{type:"crate",x:200,y:300} } }),
 
-  // 14 — Clear the Way: a crate is jammed in the doorway (the post above holds it, the
-  // ball fits underneath). The saw cuts it up; the platform spans the gap after it.
+  // 14 — Clear the Way: a crate drops into the doorway before the ball gets there (the post
+  // holds it, the ball fits underneath). It has to fall on the saw; the platform spans the gap after it.
   lvl("official-14","Clear the Way", goalAt(1080,560),
     [ {type:"wall",x:300,y:330,w:520,h:28,angle:0.14},
-      {type:"wall",x:485,y:180,w:24,h:200},
+      {type:"wall",x:485,y:150,w:24,h:260},
       {type:"wall",x:980,y:590,w:480,h:28,angle:0.1},
       {type:"wall",x:1230,y:540,w:24,h:260},
       {type:"goal",x:1080,y:560} ],
     [ {type:"ball",x:90,y:240,tag:"ball"},
-      {type:"crate",x:420,y:290,w:84,h:84} ],
+      {type:"crate",x:420,y:64,w:84,h:84} ],
     [ {type:"saw",count:1}, {type:"platform",count:1,angle:D} ], {parts:2},
-    { goal:"Clear the doorway, then bridge the gap.", hint:{ text:"The saw cuts the crate when it is close enough to touch it. Keep it above the ball's way.", part:{type:"saw",x:420,y:220} } }),
+    { goal:"Keep the falling box out of the doorway, then bridge the gap.", hint:{ text:"The box drops in front of the door. Hang the saw under it, high enough for the ball to roll through.", part:{type:"saw",x:420,y:200} } }),
 
   // 15 — Trampoline Bounce: the ball rolls off a high platform; a trampoline below
   // throws it over the wall.
@@ -285,12 +285,12 @@ const HAND_MADE = [
       {type:"wall",x:1060,y:500,w:360,h:28,angle:0.05},
       {type:"wall",x:1240,y:430,w:24,h:220},
       {type:"goal",x:1090,y:420} ],
-    [ {type:"ball",x:100,y:580,tag:"ball"}, {type:"gear",x:1200,y:36,r:20} ],
+    [ {type:"ball",x:130,y:440,tag:"ball"}, {type:"gear",x:1200,y:36,r:20} ],
     [ {type:"cannon",count:1,angle:-2*D}, {type:"scissors",count:1,angle:-12*D}, {type:"conveyor",count:1} ], {parts:3},
     { goal:"Across the void, through the gate and up to the portal.", hint:{ text:"Put the cannon under the ball and aim steeply up. The rolling wheel has to land on the handle of the scissors, with the rope between the blades.", part:{type:"cannon",x:120,y:580,angle:-4*D} } }),
 
   // 20 — Grand Contraption: gear, dominoes, button and gate, motor wheel, trampoline and
-  // a jammed crate, each with one piece missing.
+  // a falling crate, each with one piece missing.
   lvl("official-20","The Missing Four", goalAt(1120,610,200,140),
     [ {type:"wall",x:130,y:120,w:190,h:20,angle:0.2},
       {type:"wall",x:400,y:182,w:380,h:20},
@@ -303,14 +303,14 @@ const HAND_MADE = [
       {type:"wall",x:440,y:222,w:90,h:16},
       {type:"wall",x:900,y:560,w:24,h:200},
       {type:"wall",x:1010,y:490,w:220,h:24,angle:0.12},
-      {type:"wall",x:1085,y:340,w:20,h:180},
+      {type:"wall",x:1085,y:240,w:20,h:380},
       {type:"wall",x:1130,y:680,w:280,h:24},
       {type:"wall",x:1250,y:560,w:24,h:240},
       {type:"goal",x:1120,y:610} ],
     [ {type:"gear",x:70,y:70},
       ...[240,285,330,420,465,510].map(x => ({type:"domino",x,y:136})),
       {type:"ball",x:90,y:280,tag:"ball"},
-      {type:"crate",x:1030,y:438,w:84,h:84} ],
+      {type:"crate",x:1030,y:64,w:84,h:84} ],
     [ {type:"domino",count:1}, {type:"outlet",count:1}, {type:"trampoline",count:1}, {type:"saw",count:1} ], {parts:4},
     { goal:"Four pieces are missing. Follow the machine from the top left.", hint:{ text:"Start with the hole in the domino row, then power the wheel.", part:{type:"domino",x:380,y:140} } }),
 ];

@@ -14,14 +14,14 @@ const shelf = (...more) => [ {type:"wall",x:230,y:240,w:420,h:20}, {type:"wall",
 export const LAB_LEVELS = [
   lvl("demo-saw-01","Cut It Loose", goalAt(1080,600,180,140),
     [ {type:"wall",x:560,y:500,w:920,h:28,angle:0.12},
-      {type:"wall",x:660,y:330,w:24,h:260},
+      {type:"wall",x:660,y:270,w:24,h:380},
       {type:"wall",x:1260,y:560,w:28,h:280},
       {type:"wall",x:1120,y:680,w:280,h:24},
       {type:"goal",x:1080,y:600} ],
     [ {type:"ball",x:150,y:400,tag:"ball"},
-      {type:"crate",x:596,y:446,w:84,h:84} ],
+      {type:"crate",x:596,y:110,w:84,h:84} ],
     [ {type:"saw",count:1} ], {parts:1},
-    { goal:"Clear the crate out of the doorway.", hint:{ text:"Hold the saw against the crate, high enough for the ball to pass under it.", part:{type:"saw",x:580,y:380} } }),
+    { goal:"Keep the falling box from blocking the door.", hint:{ text:"The box drops in front of the door. Hang the saw under it, high enough for the ball to roll through.", part:{type:"saw",x:600,y:300} } }),
 
   // The ball runs up the slope through the target and rolls back out; only a plate that
   // lets it in and not out keeps it there for the 1.5 s the target asks for.
@@ -90,14 +90,16 @@ export const LAB_LEVELS = [
     { goal:"Give the wheel power so it shoots the ball across.", hint:{ text:"The wheel has a cord with a plug. Hang the outlet where the plug reaches it.", part:{type:"outlet",x:540,y:260} } }),
 
   lvl("demo-cannon-01","Fire!", goalAt(1060,300,260,180),
-    [ {type:"wall",x:190,y:600,w:280,h:28},
-      {type:"wall",x:96,y:520,w:28,h:180},
+    [ {type:"wall",x:190,y:330,w:280,h:24,angle:0.14},
+      {type:"wall",x:330,y:620,w:420,h:28},
+      {type:"wall",x:134,y:540,w:28,h:180},
+      {type:"wall",x:540,y:590,w:24,h:88},
       {type:"wall",x:1060,y:400,w:360,h:28},
       {type:"wall",x:1240,y:300,w:24,h:220},
       {type:"goal",x:1060,y:300} ],
-    [ {type:"ball",x:140,y:560,tag:"ball"} ],
+    [ {type:"ball",x:90,y:270,tag:"ball"} ],
     [ {type:"cannon",count:1,angle:-2*D} ], {parts:1},
-    { goal:"Shoot the ball up to the ledge.", hint:{ text:"Put the cannon under the ball and turn it one more step up.", part:{type:"cannon",x:160,y:560,angle:-3*D} } }),
+    { goal:"Shoot the ball up to the ledge.", hint:{ text:"Put the cannon where the ball comes down, and turn it one more step up.", part:{type:"cannon",x:380,y:580,angle:-3*D} } }),
 
   lvl("demo-vacuum-01","Suck It In", goalAt(1080,600,180,120),
     [ {type:"wall",x:550,y:500,w:900,h:28,angle:0.13},
