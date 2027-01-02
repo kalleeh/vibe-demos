@@ -237,7 +237,7 @@ const HAND_MADE = [
   // === Finale (levels 18-20) ===
 
   // 18 — Mouse Trap: cheese makes the mouse push its crate onto the button (gate one);
-  // a mirror turns the light into the eye (gate two).
+  // a mirror turns the light onto the solar panel (gate two).
   lvl("official-18","Mouse Trap", goalAt(1100,590),
     [ {type:"wall",x:230,y:240,w:420,h:20},
       {type:"wall",x:30,y:200,w:20,h:100},
@@ -246,7 +246,7 @@ const HAND_MADE = [
       {type:"wall",x:420,y:480,w:800,h:28,angle:0.17},
       {type:"gate",x:420,y:395,w:24,h:150,id:"g1"},
       {type:"laser",x:560,y:60,angle:Math.PI/2},
-      {type:"eye",x:900,y:220,gate:"g2"},
+      {type:"solar",x:900,y:220,gate:"g2"},
       {type:"wall",x:930,y:220,w:12,h:100},
       {type:"gate",x:760,y:455,w:24,h:150,id:"g2"},
       {type:"wall",x:1040,y:630,w:440,h:28,angle:0.08},
@@ -256,7 +256,7 @@ const HAND_MADE = [
       {type:"mouse",x:100,y:220},
       {type:"crate",x:260,y:210,w:36,h:36} ],
     [ {type:"cheese",count:1}, {type:"mirror",count:1} ], {parts:2},
-    { goal:"Open both gates.", hint:{ text:"The mouse runs to cheese and pushes its crate along. The light must shine into the eye.", part:{type:"cheese",x:380,y:180} } }),
+    { goal:"Open both gates.", hint:{ text:"The mouse runs to cheese and pushes its crate along. The light must shine on the solar panel.", part:{type:"cheese",x:380,y:180} } }),
 
   // 19 — The Gauntlet: the cannon throws the ball over the void onto the slope, the cut
   // rope falls through its slot onto the button and opens the gate, and the conveyor

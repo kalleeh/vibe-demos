@@ -1,5 +1,5 @@
 /* Contraption Lab — minimal offline shell SW */
-const CACHE = "vibe-contraption-lab-v36";
+const CACHE = "vibe-contraption-lab-v37";
 const SHELL = [
   "./","./index.html","./style.css","./manifest.webmanifest","./icon.svg","./icon-192.png","./icon-512.png","./icon-maskable-512.png","./apple-touch-icon.png?v=2",
   "./vendor/matter.min.js",

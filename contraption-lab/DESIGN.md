@@ -74,7 +74,7 @@ demo; **read it before touching levels, parts, or the engine.**
 | oneway | Sensor plate; passes bodies one way, soft-stops them the other |
 | zipline | Basket that rides a line between two anchors, carrying what's in it |
 | laser | A light: its beam reflects off mirrors, passes `glass` walls and stops at anything else solid. With a `gate` of its own (older levels) a dynamic body in the beam opens that gate; built-in levels never use this, because nothing on screen explains it |
-| eye ("Light eye") | Asleep until a laser shines into it; after `EYE_MS` (600) it opens its `gate`. While building, `aimLasers()` shows the beam through closed gates (`_beamDim`) so a mirror can be aimed |
+| solar ("Solar panel") | Makes power from light: when a laser has shone on it for `SOLAR_MS` (600) it opens its `gate`. While building, `aimLasers()` shows the beam through closed gates (`_beamDim`) so a mirror can be aimed |
 | mirror | Static reflective plank (default 45°) |
 | cheese | The mouse smells it within 260, runs to it and eats it |
 | mouse | Walks up and down; runs to cheese, and away from a cat that is awake (that comes first). Pushes crates, presses buttons |

@@ -1,7 +1,7 @@
 // Core simulation: build/run/reset state machine, player part placement, dwell win.
 
 import { buildWorld } from "./level.js";
-import { makePart, conveyorDir, PULLEY, FLIPS, EYE_MS } from "./parts.js";
+import { makePart, conveyorDir, PULLEY, FLIPS, SOLAR_MS } from "./parts.js";
 import { tickGadgets } from "./gadgets.js";
 import { cordsOf, isLive } from "./power.js";
 import { aabbOverlap, reflect, raySegmentIntersect, rayCircleIntersect, pointInCone, pickPart } from "./geom.js";
@@ -36,7 +36,7 @@ const SEE_THROUGH = new Set(["rope", "goal", "portal", "vortex"]);
 const PLANKS = new Set(["wall", "ramp", "platform", "ice", "sticky", "pipe", "conveyor"]);
 const INLAID = new Set(["conveyor", "accelerator", "fan", "oneway"]);
 // Round parts, animals and the like look and work the same whichever way they are turned.
-const NO_TURN = new Set(["eye", "cat", "mouse", "dog", "bone", "candle", "switch", "lamp", "lens", "mousewheel", "umbrella", "clock", "tap", "outlet", "cheese", "balloon", "bumper", "vortex", "saw", "gear"]);
+const NO_TURN = new Set(["solar", "cat", "mouse", "dog", "bone", "candle", "switch", "lamp", "lens", "mousewheel", "umbrella", "clock", "tap", "outlet", "cheese", "balloon", "bumper", "vortex", "saw", "gear"]);
 export function isRotatable(type) { return !MULTI_BODY_TYPES.has(type) && !NO_TURN.has(type) && !FLIPS.has(type); }
 
 export function portalExit(toPortal) {
@@ -668,9 +668,9 @@ export class Sim {
           else if (!blocked && gp._retracted && !this.level.patient) { m.Body.setPosition(gate, { x: gp._solidX, y: gp._solidY }); gp._retracted = false; }
         }
       }
-      else if (pl.partType === "eye") {
+      else if (pl.partType === "solar") {
         pl._lit = this.elapsed - (pl._litAt ?? -1e9) < 50; pl._seen = pl._lit ? pl._seen + dtMs : 0;
-        const open = pl._seen >= EYE_MS && this._awake(pl.gate);
+        const open = pl._seen >= SOLAR_MS && this._awake(pl.gate);
         for (const gate of this._gatesOf(pl.gate)) {
           const gp = gate.plugin;
           if (open && !gp._retracted) { this._emit("button", { x: f.position.x, y: f.position.y }); this._tell(f); m.Body.setPosition(gate, { x: gp._solidX, y: gp._solidY - 10000 }); gp._retracted = true; }
@@ -763,13 +763,13 @@ export class Sim {
 
   // Refresh every laser's beam without running (the build view shows where it points).
   // While building: where the light goes, and (`_beamDim`) where it will go once the gates in its
-  // way are open, so a mirror can be aimed. An eye on that line opens to show it is hit.
+  // way are open, so a mirror can be aimed. A solar panel on that line lights up to show it is hit.
   aimLasers() {
-    const eyes = this.bodies.filter(b => b.plugin?.partType === "eye"); for (const e of eyes) e.plugin._litAt = null;
-    for (const b of this.bodies) if (b.plugin?.partType === "laser") { b.plugin._beamDim = null; if (eyes.length) { this._castLaser(b, true); b.plugin._beamDim = b.plugin._beamPoints; } }
-    for (const e of eyes) { e.plugin._lit = e.plugin._litAt != null; e.plugin._litAt = null; }
+    const panels = this.bodies.filter(b => b.plugin?.partType === "solar"); for (const e of panels) e.plugin._litAt = null;
+    for (const b of this.bodies) if (b.plugin?.partType === "laser") { b.plugin._beamDim = null; if (panels.length) { this._castLaser(b, true); b.plugin._beamDim = b.plugin._beamPoints; } }
+    for (const e of panels) { e.plugin._lit = e.plugin._litAt != null; e.plugin._litAt = null; }
     for (const b of this.bodies) if (b.plugin?.partType === "laser") this._castLaser(b);
-    for (const e of eyes) e.plugin._litAt = null;
+    for (const e of panels) e.plugin._litAt = null;
   }
 
   _castLaser(f, throughGates = false) {
@@ -784,7 +784,7 @@ export class Sim {
     let origin = { x: f.position.x, y: f.position.y };
     let dir = { x: Math.cos(angle), y: Math.sin(angle) };
     const points = [origin];
-    let blocked = false, eye = null;
+    let blocked = false, panel = null;
     const maxBounces = pl.maxBounces || 6;
     const W = this.level.world.w, H = this.level.world.h;
     const boundsEdges = [
@@ -817,11 +817,11 @@ export class Sim {
       if (!best) break; // shouldn't happen (bounds always eventually hit), but never hang
       points.push(best.point);
       if (bestKind === "mirror") { origin = best.point; dir = reflect(dir, best.normal); continue; }
-      if (bestBody?.plugin?.partType === "eye") { eye = bestBody; eye.plugin._litAt = this.elapsed; }
+      if (bestBody?.plugin?.partType === "solar") { panel = bestBody; panel.plugin._litAt = this.elapsed; }
       if (bestKind === "body") blocked = true;
       break; // body hit or bounds hit both terminate the beam
     }
-    pl._blocked = blocked || !!eye;
+    pl._blocked = blocked || !!panel;
     pl._beamPoints = points;
     return blocked;
   }

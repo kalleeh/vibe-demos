@@ -69,7 +69,7 @@ export function nextStep(level) {
   const all = [...level.fixed, ...level.start], gates = all.filter(s => s.type === "gate").map(s => s.id);
   const portals = all.filter(s => s.type === "portal");
   if (portals.some(p => portals.filter(o => o.link === p.link).length !== 2)) return "Portals work in pairs. Add a second one.";
-  const lonely = all.find(s => (s.type === "button" || s.type === "eye" || (s.type === "laser" && s.gate)) && !gates.includes(s.gate));
+  const lonely = all.find(s => (s.type === "button" || s.type === "solar" || (s.type === "laser" && s.gate)) && !gates.includes(s.gate));
   if (lonely) return `The ${labelOf(lonely.type).toLowerCase()} needs a gate to open.`;
   if (!all.length || all.length === 1) return "Drag parts onto the field. The ball and the target can be moved too.";
   if (!level.inventory.length) return "Now open the Tray and choose the parts the player gets.";
@@ -84,20 +84,20 @@ export function solvesItself(level) {
   return sim.state === "won";
 }
 
-// Give a new spec the ids that tie gates to buttons and light eyes, and portals to each other.
+// Give a new spec the ids that tie gates to buttons and solar panels, and portals to each other.
 export function linkUp(level, spec) {
   const all = [...level.fixed, ...level.start], free = (p, used) => { let n = 1; while (used.includes(p + n)) n++; return p + n; };
   if (spec.type === "portal") {
     const half = all.find(s => s.type === "portal" && all.filter(o => o.type === "portal" && o.link === s.link).length === 1);
     spec.link = half ? half.link : free("p", all.filter(s => s.type === "portal").map(s => s.link));
   }
-  const gates = all.filter(s => s.type === "gate"), switches = all.filter(s => s.type === "button" || s.type === "eye" || (s.type === "laser" && s.gate));
+  const gates = all.filter(s => s.type === "gate"), switches = all.filter(s => s.type === "button" || s.type === "solar" || (s.type === "laser" && s.gate));
   if (spec.type === "gate") {
     const waiting = switches.find(s => !gates.some(g => g.id === s.gate));
     spec.id = free("g", gates.map(g => g.id).concat(waiting ? [] : switches.map(s => s.gate)));
     if (waiting) waiting.gate = spec.id;
   }
-  if (spec.type === "button" || spec.type === "eye") {
+  if (spec.type === "button" || spec.type === "solar") {
     const gate = gates.find(g => !switches.some(s => s.gate === g.id)) || gates[gates.length - 1];
     spec.gate = gate ? gate.id : free("g", gates.map(g => g.id));
   }

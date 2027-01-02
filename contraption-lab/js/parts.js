@@ -180,12 +180,12 @@ export const PARTS = {
     } },
   laser: { label:"Laser", movable:true, fixedByDefault:true,
     // Casts a beam each tick that reflects off mirror parts and stops at the first solid
-    // thing. With rules 2 it is only a light: an `eye` it shines into opens the gate. With a
+    // thing. With rules 2 it is only a light: a `solar` panel it shines on opens the gate. With a
     // `gate` of its own (older levels) it is a trip-wire: whatever blocks it opens that gate.
     build:(s,M,rules)=>{ const b=M.Bodies.rectangle(s.x,s.y,26,26,{isStatic:true,angle:s.angle||0}); b.plugin={partType:"laser",tag:s.tag||null,angle:s.angle||0,gate:s.gate||(rules>1?null:"g"),maxBounces:s.maxBounces??6,_blocked:false,_beamPoints:null}; return {bodies:[b],constraints:[]}; } },
-  eye: { label:"Light eye", movable:true, fixedByDefault:true,
-    // Asleep in the dark. Opens its gate once a laser has shone into it for EYE_MS.
-    build:(s,M)=>{ const b=M.Bodies.circle(s.x,s.y,24,{isStatic:true}); b.plugin={partType:"eye",tag:s.tag||null,gate:s.gate||"g",_seen:0,_lit:false}; return {bodies:[b],constraints:[]}; } },
+  solar: { label:"Solar panel", movable:true, fixedByDefault:true,
+    // Makes power from light: opens its gate once a laser has shone on it for SOLAR_MS.
+    build:(s,M)=>{ const b=M.Bodies.rectangle(s.x,s.y,44,44,{isStatic:true}); b.plugin={partType:"solar",tag:s.tag||null,gate:s.gate||"g",_seen:0,_lit:false}; return {bodies:[b],constraints:[]}; } },
   mirror: { label:"Mirror", movable:true, fixedByDefault:true,
     // Default angle 45° (like ramp's default tilt) so a tray-placed mirror is
     // immediately useful for redirecting a beam without needing a rotate gesture.
@@ -333,8 +333,8 @@ export const conveyorDir = (body) => {
   return (pl.surfaceSpeed < 0 ? -1 : 1) * ((pl.follow || pl.placed) && Math.cos(body.angle) < -0.01 ? -1 : 1);
 };
 
-export const EYE_MS = 600; // how long light has to fall on a light eye
-export const PALETTE_TYPES = ["ramp","wall","fan","conveyor","seesaw","balloon","domino","bucket","trampoline","gear","crate","pipe","pinwheel","spring","wedge","platform","bowlingpin","weight","rope","gears","tnt","ice","sticky","bumper","magnet","accelerator","vortex","portal","button","gate","saw","oneway","zipline","laser","eye","mirror","cheese","mouse","cat","dog","bone","outlet","switch","lamp","motor","cannon","vacuum","scissors","candle","pulley","jack","tap","toaster","clock","lens","mousewheel","umbrella","car","truck","firetruck","train"];
+export const SOLAR_MS = 600; // how long light has to fall on a solar panel
+export const PALETTE_TYPES = ["ramp","wall","fan","conveyor","seesaw","balloon","domino","bucket","trampoline","gear","crate","pipe","pinwheel","spring","wedge","platform","bowlingpin","weight","rope","gears","tnt","ice","sticky","bumper","magnet","accelerator","vortex","portal","button","gate","saw","oneway","zipline","laser","solar","mirror","cheese","mouse","cat","dog","bone","outlet","switch","lamp","motor","cannon","vacuum","scissors","candle","pulley","jack","tap","toaster","clock","lens","mousewheel","umbrella","car","truck","firetruck","train"];
 
 // `rules`: the level's rules version (see Sim). Parts made for a tray or an icon are new ones.
 export function makePart(type, spec, rules = 2) {

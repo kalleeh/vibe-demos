@@ -328,7 +328,7 @@ function loadLevel(level, asMode) {
   syncPartCtl();
   resize();
   hideHand();
-  const fresh = asMode === "test" ? [] : [...new Set([...level.fixed.filter(p => p.type === "eye"), ...level.inventory].map(i => i.type))].filter(t => hasShow(t) && !seenParts(ALL_LEVELS).has(t));
+  const fresh = asMode === "test" ? [] : [...new Set([...level.fixed.filter(p => p.type === "solar"), ...level.inventory].map(i => i.type))].filter(t => hasShow(t) && !seenParts(ALL_LEVELS).has(t));
   if (fresh.length) introduce(fresh); else welcome();
   // Too small to work on: show the whole machine for a moment, then go to the first stage.
   if (bigMachine()) { if (reducedMotion) showStage(0); else later(1500, () => { if (sim.state === "build" && viewStage < 0) showStage(0); }); }
@@ -454,7 +454,7 @@ function handleSimEvent(name, data = {}) {
     spark(data.x, data.y, { count: 30, color: "#9aa7b8", speed: 260, size: 4, life: 800, gravity: 900 });
   } else if (name === "stage") {
     syncStageBar(); syncGuide();
-    later(reducedMotion ? 0 : 350, () => { if (sim.state === "running") { aim(); syncStageBar(); } }); // let the eye see it happen first
+    later(reducedMotion ? 0 : 350, () => { if (sim.state === "running") { aim(); syncStageBar(); } }); // let it be seen to happen first
   }
 }
 

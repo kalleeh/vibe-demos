@@ -332,7 +332,7 @@ function drawStages(ctx, state, t, theme, opts) {
   });
   const gates = (state.bodies || []).filter(b => b.plugin && b.plugin.partType === "gate");
   for (const b of state.bodies || []) {
-    const pl = b.plugin || {}; if (pl.partType !== "button" && pl.partType !== "laser" && pl.partType !== "eye") continue;
+    const pl = b.plugin || {}; if (pl.partType !== "button" && pl.partType !== "laser" && pl.partType !== "solar") continue;
     for (const g of gates) {
       if (g.plugin.id !== pl.gate) continue;
       const p = worldToScreen(b.position.x, b.position.y + 8, t), q = worldToScreen(g.plugin._solidX, g.plugin._solidY, t), on = g.plugin._retracted;

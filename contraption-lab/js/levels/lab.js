@@ -48,9 +48,9 @@ export const LAB_LEVELS = [
     [ {type:"fan",count:1,angle:2*D} ], {parts:1},
     { goal:"Get the ball out of the basket at the end of the line.", hint:{ text:"Blow from below and behind, where the basket stops.", part:{type:"fan",x:700,y:520,angle:2*D} } }),
 
-  lvl("demo-laser-01","Wake the Eye", goalAt(1080,600,180,120),
+  lvl("demo-laser-01","Catch the Light", goalAt(1080,600,180,120),
     [ {type:"laser",x:400,y:80,angle:1.5708},
-      {type:"eye",x:700,y:140,gate:"g1"},
+      {type:"solar",x:700,y:140,gate:"g1"},
       {type:"wall",x:730,y:140,w:12,h:100},
       {type:"wall",x:550,y:500,w:900,h:28,angle:0.13},
       {type:"gate",x:800,y:445,w:24,h:150,id:"g1"},
@@ -59,7 +59,7 @@ export const LAB_LEVELS = [
       {type:"goal",x:1080,y:600} ],
     [ {type:"ball",x:150,y:420,tag:"ball"} ],
     [ {type:"mirror",count:1} ], {parts:1},
-    { goal:"The eye opens the gate when light shines into it.", hint:{ text:"The beam comes straight down. A slanted mirror under it sends it sideways.", part:{type:"mirror",x:400,y:140,angle:3*D} } }),
+    { goal:"The solar panel opens the gate when light shines on it.", hint:{ text:"The beam comes straight down. A slanted mirror under it sends it sideways.", part:{type:"mirror",x:400,y:140,angle:3*D} } }),
 
   lvl("demo-mouse-01","Follow the Cheese", goalAt(1080,600,180,140),
     [ {type:"wall",x:230,y:240,w:420,h:20},
