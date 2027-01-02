@@ -32,6 +32,13 @@ export function sfxParams(name) {
       { type: "triangle", freq: 330, dur: 0.14 },
       { type: "triangle", freq: 247, dur: 0.26, layer: { type: "sine", freq: 123, dur: 0.26, gain: 0.6 } },
     ],
+    stage: [
+      { type: "sine", freq: 784, dur: 0.07 },
+      { type: "sine", freq: 1175, dur: 0.2, layer: { type: "triangle", freq: 587, dur: 0.2, gain: 0.5 } },
+    ],
+    fuse: { type: "noise", freq: 0, dur: 0.45, gain: 0.35 },
+    crumble: { type: "noise", freq: 0, dur: 0.22, gain: 0.8, layer: { type: "triangle", freq: 90, dur: 0.2 } },
+    grand: [523, 659, 784, 1047, 784, 1047, 1319].map((freq, i) => ({ type: "sine", freq, dur: i < 6 ? 0.13 : 0.6, layer: { type: "triangle", freq: freq / 2, dur: i < 6 ? 0.13 : 0.6, gain: 0.6 } })),
     cut: { type: "square", freq: 900, dur: 0.04, vary: 0.15 },
     "cannon-fire": { type: "noise", freq: 0, dur: 0.16, layer: { type: "triangle", freq: 140, dur: 0.14, gain: 0.6 } },
   };

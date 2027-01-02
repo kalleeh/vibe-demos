@@ -132,6 +132,14 @@ function drawBarPart(ctx, body, t, opts) {
   at(ctx, body, t, f.angle, s => {
     const bw = f.len * s, bh = Math.max(f.thick * s, 4);
     drawBar(ctx, bw, bh, styleFor(part, opts.themeId), s);
+    if (body.plugin.brittle) {                                              // cracked: dynamite breaks it
+      ctx.strokeStyle = "rgba(10,14,22,.75)"; ctx.lineWidth = Math.max(1, 2 * s); ctx.lineJoin = "round";
+      for (let x = -bw / 2 + 16 * s, i = 0; x < bw / 2 - 6 * s; x += 34 * s, i++) {
+        const d = i % 2 ? 1 : -1;
+        ctx.beginPath(); ctx.moveTo(x, -d * bh / 2); ctx.lineTo(x + 7 * s, -d * bh * 0.12); ctx.lineTo(x - 3 * s, d * bh * 0.1); ctx.lineTo(x + 6 * s, d * bh / 2);
+        ctx.moveTo(x + 7 * s, -d * bh * 0.12); ctx.lineTo(x + 17 * s, d * bh * 0.14); ctx.stroke();
+      }
+    }
     if (part === "conveyor") {
       // arrows show the way the belt really pushes
       const dir = conveyorDir(body) * (Math.cos(f.angle) < 0 ? -1 : 1);

@@ -1,6 +1,7 @@
-import { OFFICIAL_LEVELS } from "./levels/official.js";
+import { OFFICIAL_LEVELS, PRACTICE_LEVELS } from "./levels/official.js";
 import { LAB_LEVELS } from "./levels/lab.js";
-import { Sim, isRotatable } from "./engine.js";
+import { Sim, isRotatable, MAX_RUN_MS } from "./engine.js";
+import { Camera, stageRect } from "./camera.js";
 import { drawWorld, resizeCanvas } from "./render.js";
 import { worldToScreen, fitTransform } from "./geom.js";
 import { tokens, applyTheme, loadTheme, THEMES } from "./theme.js";
@@ -31,11 +32,12 @@ if (new URLSearchParams(location.search).has("test")) {
   });
 }
 
+// Practice levels: the one-part puzzles of the first edition.
 // Lab levels: one small puzzle per special mechanic (
 // saw, one-way, zipline, laser+mirror, cheese+mouse, outlet+motor, cannon, vacuum,
 // scissors). Playable from the "Lab" band of the level menu; deliberately NOT part
 // of the 20-level official arc (no "Next" chaining, no level number).
-const ALL_LEVELS = [...OFFICIAL_LEVELS, ...LAB_LEVELS];
+const ALL_LEVELS = [...OFFICIAL_LEVELS, ...PRACTICE_LEVELS, ...LAB_LEVELS];
 
 const $ = (id) => document.getElementById(id);
 const canvas = $("stage");
@@ -45,6 +47,10 @@ let mode = "official";        // "official" | "lab" | "community" | "test" (a dr
 let trail = [], lastTrail = null; // ball path of the running try / of the last failed one
 let fails = 0;                // failed tries since the level was opened
 let hintStep = 0;             // 0 = none, 1 = the sentence, 2 = sentence + outline
+// Levels made of stages (the big machines): which stage is looked at (-1 = all of them), where
+// the last try stopped, whether the view follows the chain, and a second look at a win.
+let viewStage = -1, stoppedAt = -1, follow = true, replaying = false, lastWin = null, timers = [];
+const camera = new Camera();
 let undoClear = null;         // parts taken away by Clear, until the next change
 const fx = new Fx({ reducedMotion: false }); // reducedMotion synced below
 
@@ -84,7 +90,7 @@ function buildPalette() {
   const pal = $("palette");
   const focused = document.activeElement && pal.contains(document.activeElement) ? document.activeElement.dataset.type : null;
   pal.innerHTML = "";
-  pal.classList.toggle("many", current.inventory.length > 9);
+  pal.classList.toggle("many", current.inventory.length > (stagesOf().length ? 6 : 9));
   for (const inv of current.inventory) {
     const left = remaining[inv.type];
     const b = document.createElement("button");
@@ -104,24 +110,36 @@ function buildPalette() {
   if (focused) { const t = [...pal.children].find(c => c.dataset.type === focused && !c.disabled); (t || canvas).focus(); }
   syncButtons(); syncGuide();
 }
+// A swipe along the tray scrolls it, with a little run-out; anything steeper takes the part out.
+function trayScroll(e) {
+  const pal = $("palette"), across = pal.scrollWidth > pal.clientWidth + 1, prop = across ? "scrollLeft" : "scrollTop";
+  return { pal, across, prop, last: across ? e.clientX : e.clientY, v: 0, t: e.timeStamp,
+    move(ev) { const p = across ? ev.clientX : ev.clientY, d = this.last - p; pal[prop] += d; this.v = 0.6 * this.v + 0.4 * d / Math.max(1, ev.timeStamp - this.t); this.last = p; this.t = ev.timeStamp; },
+    end() { let v = reducedMotion ? 0 : this.v, t = performance.now(); const go = (n) => { pal[prop] += v * (n - t); v *= Math.exp((t - n) / 180); t = n; if (Math.abs(v) > 0.03) requestAnimationFrame(go); }; requestAnimationFrame(go); } };
+}
 // A tile works both ways: click it and then the field, or drag it straight out.
 function wireTile(b, type) {
-  let start = null, dragging = false;
+  let start = null, dragging = false, scroll = null;
   b.addEventListener("pointerdown", (e) => {
     if (b.disabled || sim.state !== "build" || (e.pointerType === "mouse" && e.button !== 0)) return;
-    start = { x: e.clientX, y: e.clientY }; dragging = false;
+    start = { x: e.clientX, y: e.clientY }; dragging = false; scroll = null;
     try { b.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
   });
   b.addEventListener("pointermove", (e) => {
     if (!start) return;
+    if (scroll) { scroll.move(e); return; }
     if (!dragging && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 8) return;
+    if (!dragging && e.pointerType === "touch") {
+      const s = trayScroll(e), dx = Math.abs(e.clientX - start.x), dy = Math.abs(e.clientY - start.y);
+      if ((s.across ? dx > 2 * dy : dy > 2 * dx) && (s.across || s.pal.scrollHeight > s.pal.clientHeight + 1)) { scroll = s; return; }
+    }
     if (!dragging) { dragging = true; setSelected(type); controller.select(-1); }
     controller.trayDrag(type, e);
   });
-  b.addEventListener("pointerup", (e) => { if (start && dragging) controller.trayDrop(type, e); start = null; });
+  b.addEventListener("pointerup", (e) => { if (scroll) scroll.end(); else if (start && dragging) controller.trayDrop(type, e); start = null; });
   b.addEventListener("pointercancel", () => { start = null; if (dragging) { controller.ghost = null; controller.focus = null; } dragging = false; });
   b.addEventListener("click", (e) => {
-    if (dragging) { dragging = false; return; }
+    if (dragging || scroll) { dragging = false; scroll = null; return; }
     setSelected(type);
     if (controller) controller.select(-1);
     if (e.detail === 0) { canvas.focus(); controller.nudge(0, 0); say(`${labelOf(type)} chosen. Arrow keys move it, Enter places it.`); } // chosen with the keyboard
@@ -129,12 +147,28 @@ function wireTile(b, type) {
 }
 
 // ---------------------------------------------------------------- goal line, hints, guide
-const hintOf = (level) => (level && level.hint) || null;
+const stagesOf = (level = current) => (level && level.stages) || [];
+const sameTurn = (a, b, type) => { const c = Math.cos((a || 0) - (b || 0)); return (["platform", "mirror", "trampoline"].includes(type) ? Math.abs(c) : c) > 0.999; };
+const isPlaced = (h) => sim.placed.some(p => p.type === h.type && Math.hypot(p.x - h.x, p.y - h.y) <= 45 && sameTurn(p.angle, h.angle ?? trayAngle(current, h.type), h.type));
+// The stage a hint is about: the one looked at, else where the chain stopped, else the first
+// one that still misses a part.
+function hintStage() {
+  const st = stagesOf(); if (!st.length) return -1;
+  if (viewStage >= 0) return viewStage;
+  if (stoppedAt >= 0) return stoppedAt;
+  return Math.max(0, st.findIndex(s => !s.hint.parts.every(isPlaced)));
+}
+// {text, part, parts}: `part` is the single placement of an ordinary level.
+function hintOf(level) {
+  const st = stagesOf(level);
+  if (st.length) return st[hintStage()].hint;
+  return (level && level.hint) ? { ...level.hint, parts: level.hint.part ? [level.hint.part] : [] } : null;
+}
 const isFirstLesson = () => mode === "official" && current.id === OFFICIAL_LEVELS[0].id && !isSolved(current.id);
 // Is the hinted part where the hint wants it (near enough to be obviously right)?
 function hintPlaced() {
-  const h = hintOf(current); if (!h || !h.part) return false;
-  return sim.placed.some(p => p.type === h.part.type && Math.hypot(p.x - h.part.x, p.y - h.part.y) <= 45 && Math.abs((p.angle || 0) - (h.part.angle || 0)) < 0.01);
+  const h = hintOf(current);
+  return !!h && h.parts.length > 0 && h.parts.every(isPlaced);
 }
 function syncGuide() {
   if (!current || !sim) return;
@@ -145,20 +179,65 @@ function syncGuide() {
     if (!sim.placed.length) { msg = "Drag the ramp onto the glowing outline."; pulse = "tile"; }
     else if (!hintPlaced()) msg = "Almost: slide the ramp onto the outline. The round arrows turn it.";
     else { msg = "Now press Run and watch the ball."; pulse = "run"; }
-  } else if (hintStep && h) { msg = h.text; tip = true; }
+  } else if (sim.state === "running" && stagesOf().length) { const i = sim.stageIndex(); msg = `Stage ${i + 1} of ${stagesOf().length}: ${stagesOf()[i].name}`; }
+  else if (hintStep && h) { msg = stagesOf().length ? `Stage ${hintStage() + 1}: ${h.text}` : h.text; tip = true; }
+  else if (viewStage >= 0) msg = `Stage ${viewStage + 1} of ${stagesOf().length}: ${stagesOf()[viewStage].name}. ${stagesOf()[viewStage].hint.parts.every(isPlaced) ? "Ready." : "Something is missing here."}`;
   if (text.textContent !== msg) text.textContent = msg;
   text.classList.toggle("tip", tip);
   for (const c of $("palette").children) c.classList.toggle("pulse", pulse === "tile");
   $("runBtn").classList.toggle("pulse", pulse === "run");
-  $("hintBtn").hidden = !h || lesson || (isFirstLesson() && !fails);
-  $("hintBtnLabel").textContent = hintStep === 0 ? "Hint" : hintStep === 1 && h && h.part ? "Show me" : "Hide";
+  $("hintBtn").hidden = !h || lesson || (isFirstLesson() && !fails) || (sim.state !== "build" && stagesOf().length > 0);
+  $("hintBtnLabel").textContent = hintStep === 0 ? "Hint" : hintStep === 1 && h && h.parts.length ? "Show me" : "Hide";
 }
-function hintGhost() {
+function hintGhosts() {
   const h = hintOf(current);
-  if (!h || !h.part || sim.state !== "build" || hintPlaced()) return null;
-  return hintStep === 2 || isFirstLesson() ? ghostOf(h.part) : null;
+  if (!h || sim.state !== "build" || !(hintStep === 2 || isFirstLesson())) return [];
+  return h.parts.filter(p => !isPlaced(p)).map(ghostOf).filter(Boolean);
 }
-$("hintBtn").onclick = () => { const h = hintOf(current); hintStep = (hintStep + 1) % (h && h.part ? 3 : 2); syncGuide(); };
+function nextHint(steps) {
+  hintStep = steps;
+  if (hintStep && stagesOf().length) showStage(hintStage(), true); // look at the stage the hint is about
+  syncGuide();
+}
+$("hintBtn").onclick = () => { const h = hintOf(current); nextHint((hintStep + 1) % (h && h.parts.length ? 3 : 2)); };
+
+// ---------------------------------------------------------------- stages and the view
+// On a small field a big machine is too small to work on, so each stage can be looked at on
+// its own, and the view follows the chain while it runs.
+const bigMachine = () => stagesOf().length > 0 && camera.overviewScale < 0.62;
+function buildStageBar() {
+  const bar = $("stageBar"), st = stagesOf();
+  bar.hidden = !st.length; document.querySelector(".stagewrap").classList.toggle("staged", !!st.length);
+  const chip = (i, text, label) => {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.dataset.stage = i; b.setAttribute("aria-label", label); b.title = label;
+    b.onclick = () => { cancelTimers(); if (sim.state === "running") { follow = i >= 0; aim(); syncStageBar(); } else showStage(i); };
+    return b;
+  };
+  bar.replaceChildren(...(st.length ? [chip(-1, "All", "The whole machine"), ...st.map((s, i) => chip(i, String(i + 1), `Stage ${i + 1}: ${s.name}`))] : []));
+  syncStageBar();
+}
+function syncStageBar() {
+  const running = sim.state === "running", ids = running ? sim.activeStages() : [viewStage];
+  for (const b of $("stageBar").children) {
+    const i = +b.dataset.stage, on = running && !follow ? i < 0 : ids.includes(i);
+    b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
+    b.classList.toggle("done", i >= 0 && !!sim.stageDone[i]); b.classList.toggle("stopped", i >= 0 && i === stoppedAt);
+    if (on) { const bar = $("stageBar"); bar.scrollTo({ left: b.offsetLeft - bar.clientWidth / 2 + b.offsetWidth / 2, behavior: reducedMotion ? "auto" : "smooth" }); }
+  }
+}
+function aim(jump = false) {
+  const st = stagesOf();
+  let ids = [];
+  if (sim.state === "running") { if (follow && (bigMachine() || replaying)) ids = sim.activeStages(); }
+  else if (viewStage >= 0) ids = [viewStage];
+  camera.lookAt(ids.length ? stageRect(ids.map(i => st[i])) : null, jump || reducedMotion);
+}
+function showStage(i, keepHint = false) {
+  if (viewStage !== i && !keepHint) hintStep = 0;
+  viewStage = i; aim(); syncStageBar(); syncGuide();
+}
+function cancelTimers() { timers.forEach(clearTimeout); timers = []; }
+const later = (ms, fn) => { timers.push(setTimeout(fn, ms)); };
 
 // Stars are awarded against `par.parts`: ≤par = ★★★, ≤par+2 = ★★☆, solved = ★☆☆.
 // Community levels (no par) always read as 1 star.
@@ -170,9 +249,9 @@ function starsForParts(level, parts) {
 const starGlyphs = (stars) => "★★★☆☆".slice(3 - stars, 6 - stars);
 
 function updateHeader() {
-  const i = OFFICIAL_LEVELS.findIndex(l => l.id === current.id), li = LAB_LEVELS.findIndex(l => l.id === current.id);
+  const i = OFFICIAL_LEVELS.findIndex(l => l.id === current.id), li = LAB_LEVELS.findIndex(l => l.id === current.id), pi = PRACTICE_LEVELS.findIndex(l => l.id === current.id);
   $("levelTitle").textContent = (current.title || "Your level") + (isSolved(current.id) ? " ✓" : "");
-  $("objNum").textContent = i >= 0 ? String(i + 1).padStart(2, "0") : li >= 0 ? `L${li + 1}` : "★";
+  $("objNum").textContent = i >= 0 ? String(i + 1).padStart(2, "0") : li >= 0 ? `L${li + 1}` : pi >= 0 ? `P${pi + 1}` : "★";
   const rec = getProgress()[current.id], solved = rec && rec.solved && mode !== "test";
   $("bestStat").textContent = solved ? `Best: ${rec.bestParts} part${rec.bestParts === 1 ? "" : "s"}, ${(rec.bestMs / 1000).toFixed(1)} s` : mode === "test" ? "Test" : "Not solved yet";
   $("starRating").textContent = solved ? starGlyphs(starsForParts(current, rec.bestParts)) : "";
@@ -182,6 +261,7 @@ function updateHeader() {
 function loadLevel(level, asMode) {
   current = level; mode = asMode;
   selected = null; trail = []; lastTrail = null; fails = 0; hintStep = 0; undoClear = null;
+  viewStage = -1; stoppedAt = -1; follow = true; replaying = false; lastWin = null; cancelTimers();
   sim = new Sim(level);
   sim.onEvent = handleSimEvent; // drives both sound and visual fx
   fx.clear();
@@ -190,9 +270,13 @@ function loadLevel(level, asMode) {
   $("lbBtn").hidden = mode === "community" || mode === "test"; // leaderboards are per built-in level
   hideBanner();
   updateHeader();
+  camera.setWorld(level.world);
+  buildStageBar();
   buildPalette();
   syncPartCtl();
   resize();
+  // Too small to work on: show the whole machine for a moment, then go to the first stage.
+  if (bigMachine()) { if (reducedMotion) showStage(0); else later(1500, () => { if (sim.state === "build" && viewStage < 0) showStage(0); }); }
 }
 // ⟲ ✕ ⟳: pinned under the selected part, or above it when there is no room below, and
 // always fully inside the field.
@@ -225,13 +309,15 @@ function syncButtons() {
   $("resetBtn").disabled = running || (!undo && !sim.placed.length);
 }
 function startRun() {
-  controller.select(-1); hideBanner();
-  trail = []; sim.run(); sfx("run");
-  syncButtons(); syncPartCtl(); syncGuide();
+  controller.select(-1); hideBanner(); cancelTimers();
+  trail = []; stoppedAt = -1; follow = true; sim.run(); sfx("run");
+  aim(); syncStageBar(); syncButtons(); syncPartCtl(); syncGuide();
 }
+// A second look at a run that worked. The physics is exact, so the same run plays again.
+function watchAgain() { sim.reset(); fx.clear(); replaying = true; startRun(); }
 // Back to building, with every part where the player left it.
 function backToBuild() {
-  sim.reset(); hideBanner(); buildPalette(); syncPartCtl();
+  sim.reset(); hideBanner(); cancelTimers(); replaying = false; buildPalette(); syncPartCtl(); aim(); syncStageBar();
 }
 function clearParts() {
   if (undoClear && !sim.placed.length) { for (const s of undoClear) sim.addPlayerPart(s.type, s.x, s.y, s.angle); undoClear = null; }
@@ -269,6 +355,13 @@ function handleSimEvent(name, data = {}) {
     spark(data.x, data.y, { count: 8, color: "#ffd45a", speed: 220, size: 2.2, life: 260, gravity: 100 });
   } else if (name === "button") {
     spark(data.x, data.y, { count: 8, color: tk.goal, speed: 140, size: 2.2, life: 320, gravity: 200 });
+  } else if (name === "fuse") {
+    spark(data.x, data.y, { count: 14, color: "#ffd45a", speed: 160, size: 2, life: 600, gravity: -60 });
+  } else if (name === "crumble") {
+    spark(data.x, data.y, { count: 30, color: "#9aa7b8", speed: 260, size: 4, life: 800, gravity: 900 });
+  } else if (name === "stage") {
+    syncStageBar(); syncGuide();
+    later(reducedMotion ? 0 : 350, () => { if (sim.state === "running") { aim(); syncStageBar(); } }); // let the eye see it happen first
   }
 }
 
@@ -279,7 +372,7 @@ function makeController() {
     getSelectedType: () => selected,
     remaining: (t) => remaining[t] ?? 0,
     trayAngle: (t) => trayAngle(current, t),
-    magnet: (t) => { const h = isFirstLesson() && hintGhost() && hintOf(current); return h && h.part.type === t ? h.part : null; },
+    magnet: (t) => { const h = isFirstLesson() && hintGhosts().length && hintOf(current); return h && h.part.type === t ? h.part : null; },
     onPlaced: (type) => {
       edited(); buildPalette(); sfx("place");
       const last = sim.placed[sim.placed.length - 1];
@@ -298,7 +391,12 @@ function makeController() {
 }
 
 // ---------------------------------------------------------------- drawing
-function resize(){ if (!current || !onPlayScreen() || !canvas.clientWidth) return; transform = resizeCanvas(canvas, current.world).transform; draw(); syncPartCtl(); }
+function resize(){
+  if (!current || !onPlayScreen() || !canvas.clientWidth) return;
+  const { dpr } = resizeCanvas(canvas, current.world);
+  camera.setSize(canvas.width, canvas.height, dpr); camera.update(0); transform = camera.transform;
+  draw(); syncPartCtl();
+}
 let reducedMotion = (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) ?? false;
 fx.setReducedMotion(reducedMotion);
 if (window.matchMedia) {
@@ -310,7 +408,9 @@ function viewOptions(nowTs) {
   const selSpec = sim.state === "build" ? controller.selectedSpec : null;
   return {
     ghost: controller.ghost ? ghostOf(controller.ghost) : null,
-    hint: hintGhost(),
+    hints: hintGhosts(),
+    dpr: camera.size.dpr,
+    stageView: { active: running ? sim.activeStages() : viewStage >= 0 ? [viewStage] : [], stopped: stoppedAt },
     trail: running ? null : lastTrail,
     selectedBodies: selSpec ? sim.bodiesOf(selSpec) : null,
     themeId: document.documentElement.dataset.theme,
@@ -345,6 +445,7 @@ function tick(ts){
   requestAnimationFrame(tick);
   if (!sim || !onPlayScreen()) return; // editor/browse draw for themselves
   fx.update(dt);
+  if (camera.update(dt, reducedMotion)) { transform = camera.transform; if (sim.state === "build") syncPartCtl(); }
   // Physics steps at a FIXED rate whatever the display does (see Sim.advance).
   if (sim.state === "running") {
     const s = sim.advance(dt);
@@ -380,14 +481,19 @@ const firstUnsolved = () => OFFICIAL_LEVELS.find(l => !isSolved(l.id)) || null;
 const openLevel = (l) => { location.hash = "#/play/" + l.id; };
 
 function onWin(){
+  const staged = stagesOf().length > 0, grand = stagesOf().length >= 10;
+  sim.stageDone.fill(true); // the last stage is done when the target is reached
+  viewStage = -1; aim(); syncStageBar(); syncGuide();
   const used = sim.partsUsed(), ms = Math.round(sim.elapsed), stars = starsForParts(current, used);
   lastTrail = null;
   const tk = tokens();
   if (current.goal && current.goal.zone) fx.confetti(current.goal.zone.x, current.goal.zone.y, [tk.goal || "#52e0a3", tk.accent || "#ffd166", tk.partFill || "#3a6bb8", "#ffffff"]);
   fx.addTrauma(0.4);
   flashScreen();
-  sfx("win");
+  sfx(grand ? "grand" : "win");
   syncButtons();
+  if (grand) stagesOf().forEach((s, i) => later(350 + i * 170, () => { fx.confetti(s.x, s.y, [tk.goal, tk.accent, "#ff6b5e", "#4db8ff", "#b47cff", "#ffffff"]); }));
+  if (replaying) { replaying = false; later(grand ? 2600 : 0, lastWin); return; } // already recorded
   const stats = `${used} part${used === 1 ? "" : "s"} · ${(ms / 1000).toFixed(1)} s`;
   if (mode === "test") {
     const problem = editorInstance ? editorInstance.markSolved(used) : null;
@@ -396,25 +502,36 @@ function onWin(){
   }
   recordSolve(current.id, used, ms);
   updateHeader();
-  const lines = [["big", "Solved!"]], again = ["Play again", backToBuild];
+  const lines = [["big", grand ? "The machine works!" : "Solved!"]], again = ["Play again", backToBuild];
+  const extra = staged ? [["Watch it again", watchAgain]] : [];
   if (mode !== "community") lines.push(["banner-stars", starGlyphs(stars)]);
   lines.push(["small", stats]);
   if (stars < 3 && current.par) lines.push(["small", `Use ${current.par.parts} part${current.par.parts === 1 ? "" : "s"} for three stars.`]);
   const next = mode === "official" ? nextOfficialLevel(current) : null;
-  if (next) showCard(lines, [again, [`Next: ${next.title} →`, () => openLevel(next), true]]);
+  if (next) lastWin = () => showCard(lines, [...extra, again, [`Next: ${next.title} →`, () => openLevel(next), true]]);
   else {
     const open = mode === "official" ? firstUnsolved() : null;
     if (mode === "official" && !open) lines.push(["small", "You solved all twenty levels. Try the Lab, or build one of your own."]);
-    showCard(lines, [again, open ? [`Next: ${open.title} →`, () => openLevel(open), true] : ["More levels", openMenu, true]]);
+    lastWin = () => showCard(lines, [...extra, again, open ? [`Next: ${open.title} →`, () => openLevel(open), true] : ["More levels", openMenu, true]]);
   }
+  if (grand) later(2600, lastWin); else lastWin();
   pushProgress(getProgress());
 }
-const LOST_TEXT = { fell: ["The ball fell out", "The dotted line shows where it went."], stuck: ["The ball got stuck", "The dotted line shows where it stopped."], time: ["Time's up", "The ball has 30 seconds to reach the target."] };
+const LOST_TEXT = { fell: ["The ball fell out", "The dotted line shows where it went."], stuck: ["The ball got stuck", "The dotted line shows where it stopped."], time: ["Time's up", "The ball has SECONDS seconds to reach the target."] };
 function onLost(){
   fails++; lastTrail = trail; fx.addTrauma(0.3); sfx("lost"); syncButtons();
-  const [big, small] = LOST_TEXT[sim.lostReason] || LOST_TEXT.time;
+  let [big, small] = LOST_TEXT[sim.lostReason] || LOST_TEXT.time;
+  small = small.replace("SECONDS", Math.round((current.limit || MAX_RUN_MS) / 1000));
+  const st = stagesOf();
+  if (st.length) {                                             // point at the stage where the chain broke
+    stoppedAt = sim.stageIndex(); if (viewStage !== stoppedAt) hintStep = 0;
+    const worked = sim.stageDone.filter(Boolean).length;
+    big = `Stopped at stage ${stoppedAt + 1}`;
+    small = `${st[stoppedAt].name}. ${worked ? `${worked} of ${st.length} stages worked.` : "The first stage did not finish."}`;
+    viewStage = bigMachine() ? stoppedAt : -1; aim(); syncStageBar();
+  }
   const buttons = [["Try again", backToBuild, true]], h = hintOf(current);
-  if (fails >= 2 && h && hintStep < 2 && !isFirstLesson()) buttons.unshift(["Give me a hint", () => { hintStep = Math.min(h.part ? 2 : 1, hintStep + 1); backToBuild(); }]);
+  if (fails >= 2 && h && hintStep < 2 && !isFirstLesson()) buttons.unshift(["Give me a hint", () => { const n = Math.min(h.parts.length ? 2 : 1, hintStep + 1); backToBuild(); nextHint(n); }]);
   showCard([["big lose", big], ["small", small]], buttons);
   syncGuide();
 }
@@ -463,10 +580,12 @@ window.addEventListener("keydown", (e) => {
 
 // ---------------------------------------------------------------- level menu
 const LEVEL_BANDS = [
-  { name: "Basics", from: 1, to: 5 },
-  { name: "Mechanics", from: 6, to: 10 },
-  { name: "Chains", from: 11, to: 17 },
-  { name: "Finale", from: 18, to: 20 },
+  { name: "One or two parts", from: 1, to: 5 },
+  { name: "Three parts", from: 6, to: 9 },
+  { name: "Chain reactions", from: 10, to: 13 },
+  { name: "Two things at once", from: 14, to: 16 },
+  { name: "Big machines", from: 17, to: 19 },
+  { name: "The finale", from: 20, to: 20 },
 ];
 function buildMenu(){
   const dlg = $("levelMenu"), progress = getProgress();
@@ -486,9 +605,11 @@ function buildMenu(){
     return [el("div", "lvlband", name), grid];
   };
   const head = el("h3", "", "Levels "); const sub = el("span", "lvlsum", `${solved}/${OFFICIAL_LEVELS.length} solved · ${stars}/${OFFICIAL_LEVELS.length * 3} ★`); head.append(sub);
+  const note = PRACTICE_LEVELS.some(l => progress[l.id]?.solved) ? [el("p", "hint", "Thirteen levels are new and bigger. The ones they replaced are under Practice, with your stars.")] : [];
   const menu = el("menu"), close = el("button", "", "Close"); close.onclick = () => dlg.close(); menu.append(close);
-  dlg.replaceChildren(head,
+  dlg.replaceChildren(head, ...note,
     ...LEVEL_BANDS.flatMap(b => band(b.name, OFFICIAL_LEVELS.slice(b.from - 1, b.to).map((l, i) => [String(b.from + i).padStart(2, "0"), l]))),
+    ...band("Practice · short puzzles", PRACTICE_LEVELS.map((l, i) => [`P${i + 1}`, l])),
     ...band("Lab · one new part each", LAB_LEVELS.map((l, i) => [`L${i + 1}`, l])), menu);
 }
 function openMenu() { buildMenu(); const d = $("levelMenu"); d.showModal(); const c = d.querySelector(".current"); if (c) c.focus(); }
@@ -570,7 +691,7 @@ async function route() {
 
       // Load the community level
       loadLevel({
-        ...rec.data,
+        ...rec.data, stages: undefined, limit: undefined, patient: undefined, // only the built-in levels have these
         id: `community-${levelId}`,
         title: rec.title || "Community Level"
       }, "community");
@@ -598,7 +719,7 @@ async function route() {
   showScreen("play");
   const playMatch = hash.match(/#\/play\/(.+)/);
   const lvl = (playMatch && ALL_LEVELS.find(l => l.id === playMatch[1])) || firstUnsolved() || OFFICIAL_LEVELS[0];
-  loadLevel(lvl, LAB_LEVELS.includes(lvl) ? "lab" : "official");
+  loadLevel(lvl, OFFICIAL_LEVELS.includes(lvl) ? "official" : "lab");
 }
 window.addEventListener("hashchange", route);
 if (typeof ResizeObserver === "function") new ResizeObserver(() => resize()).observe(canvas); else window.addEventListener("resize", resize);

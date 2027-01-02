@@ -2,14 +2,16 @@
 // offscreen canvas and reused until the size, theme or world changes. Render-only.
 import { worldToScreen } from "./geom.js";
 
-let cache = null, cacheKey = "";
+let cache = null, cacheKey = "", lastKey = "";
 
 export function drawBackdrop(ctx, theme, themeId, t, world) {
   const w = ctx.canvas.width, h = ctx.canvas.height;
   const W = (world && world.w) || 1280, H = (world && world.h) || 720;
   const key = [w, h, themeId, W, H, t.scale, t.ox, t.oy].join();
+  if (key !== lastKey && cache) { lastKey = key; paint(ctx, theme, themeId, t, w, h, W, H); return; } // the view is moving: keep no copy
+  lastKey = key;
   if (key !== cacheKey || !cache) {
-    cache = Object.assign(document.createElement("canvas"), { width: w, height: h });
+    if (!cache || cache.width !== w || cache.height !== h) cache = Object.assign(document.createElement("canvas"), { width: w, height: h });
     paint(cache.getContext("2d"), theme, themeId, t, w, h, W, H);
     cacheKey = key;
   }

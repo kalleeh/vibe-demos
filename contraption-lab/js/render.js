@@ -1,7 +1,7 @@
 import { fitTransform, worldToScreen } from "./geom.js";
 import { resolveSprite, getImage } from "./sprites.js";
 import { squashStretch } from "./fx.js";
-import { drawPartArt, drawRopes, bodyOwnSize, effectRange } from "./part-art.js";
+import { drawPartArt, drawRopes, bodyOwnSize, effectRange, linkColor } from "./part-art.js";
 import { drawBackdrop } from "./backdrop.js";
 
 // Pure helper: compute render-only sprite rotation (NEVER affects physics).
@@ -304,6 +304,45 @@ function drawSprite(ctx, body, spr, transform, opts = {}) {
   return true;
 }
 
+// The big machines: a quiet numbered frame per stage, and a wire from each button or lamp to
+// the gate it opens. Both light up as the chain gets that far.
+function roundRectPath(ctx, x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function drawStages(ctx, state, t, theme, opts) {
+  const stages = state.level && state.level.stages; if (!stages) return;
+  const px = opts.dpr || 1, done = state.stageDone || [], view = opts.stageView || {};
+  ctx.save();
+  ctx.font = `600 ${13 * px}px ui-rounded, system-ui, sans-serif`; ctx.textBaseline = "middle";
+  stages.forEach((s, i) => {
+    const a = worldToScreen(s.x - s.w / 2 - 18, s.y - s.h / 2 - 18, t), w = (s.w + 36) * t.scale, h = (s.h + 36) * t.scale;
+    const hot = (view.active || []).includes(i), col = i === view.stopped ? "#ff6b5e" : done[i] ? theme.goal : hot ? theme.accent : theme.ink;
+    ctx.globalAlpha = hot || i === view.stopped ? 0.8 : done[i] ? 0.5 : 0.22;
+    ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, (hot ? 2 : 1.4) * px);
+    ctx.setLineDash(hot || done[i] ? [] : [6 * px, 6 * px]);
+    roundRectPath(ctx, a.x, a.y, w, h, Math.min(14 * t.scale + 4, w / 4)); ctx.stroke(); ctx.setLineDash([]);
+    const r = 11 * px, room = w - r * 2 - 14 * px, cx = a.x + r + 3 * px, cy = a.y; // on the frame's top edge, clear of the parts
+    ctx.globalAlpha = hot || done[i] || i === view.stopped ? 1 : 0.75;
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = theme.bg; ctx.textAlign = "center"; ctx.fillText(done[i] ? "✓" : String(i + 1), cx, cy + px);
+    ctx.textAlign = "left"; const tw = ctx.measureText(s.name).width;
+    if (tw < room) { ctx.fillStyle = theme.bg; ctx.fillRect(cx + r, cy - 9 * px, tw + 10 * px, 18 * px); ctx.fillStyle = col; ctx.fillText(s.name, cx + r + 5 * px, cy + px); }
+  });
+  const gates = (state.bodies || []).filter(b => b.plugin && b.plugin.partType === "gate");
+  for (const b of state.bodies || []) {
+    const pl = b.plugin || {}; if (pl.partType !== "button" && pl.partType !== "laser") continue;
+    for (const g of gates) {
+      if (g.plugin.id !== pl.gate) continue;
+      const p = worldToScreen(b.position.x, b.position.y + 8, t), q = worldToScreen(g.plugin._solidX, g.plugin._solidY, t), on = g.plugin._retracted;
+      const sag = Math.min(120 * t.scale, Math.hypot(q.x - p.x, q.y - p.y) * 0.18);
+      ctx.globalAlpha = on ? 0.75 : 0.28; ctx.strokeStyle = linkColor(pl.gate); ctx.lineWidth = Math.max(1, 2.4 * t.scale); ctx.lineCap = "round";
+      ctx.setLineDash(on ? [10 * t.scale, 8 * t.scale] : []); ctx.lineDashOffset = on && !opts.reducedMotion ? -(opts.now || 0) * 0.06 * t.scale : 0;
+      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.quadraticCurveTo((p.x + q.x) / 2, Math.max(p.y, q.y) + sag, q.x, q.y); ctx.stroke(); ctx.setLineDash([]);
+    }
+  }
+  ctx.restore();
+}
+
 // Size the backing store to the element × dpr and return the letterbox transform for
 // the level's world (`world` = level.world {w,h}).
 export function resizeCanvas(canvas, world) {
@@ -477,12 +516,20 @@ export function drawWorld(ctx, state, transform, theme, opts = {}) {
     ctx.translate(-cw / 2, -ch / 2);
   }
 
+  drawStages(ctx, state, t, theme, opts);
   // goal zone (animated target)
   if (state.goalZone) drawGoal(ctx, state.goalZone, t, theme, opts);
   if (opts.trail) drawTrail(ctx, opts.trail, t, theme);
 
+  // Skip what is outside the picture (the big machines have hundreds of bodies). Parts that
+  // draw far beyond their own body are always drawn.
+  const far = 160, v0 = { x: -t.ox / t.scale - far, y: -t.oy / t.scale - far }, v1 = { x: (ctx.canvas.width - t.ox) / t.scale + far, y: (ctx.canvas.height - t.oy) / t.scale + far };
+  const inView = (b) => ["laser", "zipline", "vacuum", "motor", "gate"].includes(b.plugin && b.plugin.partType)
+    || (b.bounds.max.x > v0.x && b.bounds.min.x < v1.x && b.bounds.max.y > v0.y && b.bounds.min.y < v1.y);
+  const shown = (state.bodies || []).filter(inView);
+
   // soft shadows first (so they sit under every body)
-  for (const body of state.bodies || []) {
+  for (const body of shown) {
     if (body.plugin && body.plugin.partType === "boundary") continue;
     if (body.plugin && ["goal", "rope", "gate", "portal", "vortex", "oneway"].includes(body.plugin.partType)) continue;
     drawBodyShadow(ctx, body, t);
@@ -492,7 +539,7 @@ export function drawWorld(ctx, state, transform, theme, opts = {}) {
 
   // bodies
   const isBall = (b) => b.plugin && b.plugin.partType === "ball"; // drawn last, so nothing placed over it hides it
-  for (const body of [...(state.bodies || []).filter(b => !isBall(b)), ...(state.bodies || []).filter(isBall)]) {
+  for (const body of [...shown.filter(b => !isBall(b)), ...shown.filter(isBall)]) {
     if (body.plugin && body.plugin.partType === "boundary") continue;
     // The goal body is a sensor-only marker; drawGoal() above already drew the
     // zone's bullseye sized to the real win rectangle — never draw the old
@@ -555,9 +602,9 @@ export function drawWorld(ctx, state, transform, theme, opts = {}) {
   if (fx) fx.drawParticles(ctx, t);
 
   // see-through parts: the one being placed, and the spot a hint points at
-  for (const g of [opts.hint, opts.ghost]) {
+  for (const g of [...(opts.hints || []), opts.ghost]) {
     if (!g) continue;
-    const isHint = g === opts.hint;
+    const isHint = g !== opts.ghost;
     const beat = isHint && !opts.reducedMotion ? 0.5 + 0.5 * Math.sin((opts.now || 0) / 260) : 1;
     ctx.globalAlpha = isHint ? 0.5 + 0.3 * beat : 0.7;
     g.bodies.forEach(b => drawRange(ctx, b, t, theme));

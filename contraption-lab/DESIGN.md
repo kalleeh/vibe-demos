@@ -14,7 +14,9 @@ demo; **read it before touching levels, parts, or the engine.**
 | `js/engine.js` | `Sim`: build/run/reset state machine, `addPlayerPart`, `placedAt` (real outlines), `movePlacedAt`, per-tick part effects, dwell win, `lostReason`, `STEP_MS` |
 | `js/parts.js` | `PARTS` registry (every part's `build()` + **defaults**), `PALETTE_TYPES` (the 42 tray-placeable types) |
 | `js/level.js` | Schema v1, `validateLevel` (+ `LEVEL_LIMITS` payload caps), `buildWorld` |
-| `js/levels/official.js` | The 20 official levels (`OFFICIAL_LEVELS`, asserted to be exactly 20) |
+| `js/levels/official.js` | The 20 official levels (`OFFICIAL_LEVELS`, asserted to be exactly 20) and the 13 short ones that left the arc (`PRACTICE_LEVELS`) |
+| `js/levels/stages.js`, `js/levels/machines.js` | The stages (dominoes, mouse, rope, laser, …) and the 13 machines put together from them |
+| `js/camera.js` | What part of the world the field shows: all of it, or one stage; glides, or cuts under reduced motion |
 | `js/levels/lab.js` | 9 "Lab" levels (`LAB_LEVELS`), one small puzzle per special mechanic |
 | `js/input.js` | `PlacementController`: drag from the tray, place, move, rotate, take back; keyboard ghost |
 | `js/render.js`, `js/part-art.js`, `js/backdrop.js`, `js/sprites.js`, `js/part-icons.js`, `js/fx.js`, `js/sound.js` | Render-only. Nothing here may affect physics. `part-art.js` paints every part whose look must match its collision shape |
@@ -76,12 +78,14 @@ demo; **read it before touching levels, parts, or the engine.**
 ## Levels
 
 * **Official arc — exactly 20** (`OFFICIAL_LEVELS`), shown in the level menu as bands
-  *Basics* 1–5, *Mechanics* 6–10, *Chains* 11–17, *Finale* 18–20. `level.test.js` asserts
+  (`LEVEL_BANDS` in `main.js`): 1–2 parts, 3 parts, 4 parts, 6 parts with two things at once,
+  7–9 parts, and the finale with 13. No level may need fewer parts than the one before it
+  (the verifier checks). `level.test.js` asserts
   the count; the "Next" button chains only within this arc. The ids are keys in saved
   progress and on the leaderboards: never rename or reuse them.
+* **Practice — 13** (`PRACTICE_LEVELS`), numbered P1–P13: the one-part puzzles of the first edition, under their old ids.
 * **Lab — 9** (`LAB_LEVELS`), numbered L1–L9, one puzzle per special mechanic. Not part of the arc.
-* World is fixed 1280×720 for all shipped levels (`level.world.w/h` is still what the
-  renderer/editor/browse use — never hardcode it).
+* World is 1280×720, except for the machines (16:9, up to 2880×1620). Never hardcode it.
 * Each shipped level carries `goalText` (one line, always on screen) and `hint: { text, part }`:
   the Hint button first shows the sentence, then outlines `part`, which must be one placement
   of the documented solution. Community levels have neither and show a generic line.
@@ -91,17 +95,39 @@ demo; **read it before touching levels, parts, or the engine.**
   falls through; a mouse that turns round at its crate unless it smells cheese; portals as
   scenery rather than in the tray (a free pair can carry the ball past everything).
 
+## The machines (levels with `stages`)
+
+`machine(id, title, goalText, {order, rows, side, spares, limit})` lays stages out in rows and
+links them: the button or lamp of stage n opens the gate of stage n+1. A nested list in `order`
+runs side by side; the next stage waits for both. Each stage brings its own scenery, solution
+and hint, and works in both directions (`flip`). `stage.x/y` is the centre, like every part.
+
+* **`level.patient`** — nothing burns down before the chain gets there: a cannon fires after
+  something lies in it, TNT is lit by the first thing that hits it, a zipline leaves when it is
+  loaded (`dump` tips the load out), opened gates stay open, and trampolines and bumpers always
+  bounce well. TNT breaks `brittle` walls.
+* **Stages wake in order** — a button or beam does nothing until the stages before it are done,
+  and the target counts only at the very end, so no part of the machine can be skipped.
+* **Ending** — a run ends when nothing in the stages it is at has moved for 2.5 s
+  (`Sim._isStalled`), and the result names that stage. `limit` replaces the 30 s run limit.
+* **View** — the stage bar (All, 1, 2, …) looks at one stage; below 0.62 CSS px per world unit
+  the view starts at stage 1 and follows the chain during a run.
+* **Spares** — up to two parts are not needed; the goal line must say so ("left over").
+* `stages`, `limit` and `patient` are ignored in community levels.
+
 ## The solvability contract
 
 `node tools/solve-verify.mjs` must exit 0 **after ANY change to a level, a part default,
-or the engine.** It loads the real engine in Node and, for every official and lab level,
-runs the documented solution from `tools/solutions.mjs` through five passes:
+or the engine.** It loads the real engine in Node and, for every official, practice and
+lab level, runs the documented solution (`tools/solutions.mjs`, or the stages' own hint parts for a
+machine) through five passes:
 
 1. **Player path** — each solution part is placed with `Sim.addPlayerPart(type, x, y,
    angle)`, the *only* call the UI makes. Solutions may contain nothing else (no
    `w`/`boost`/`strength`…), must respect the level's inventory types and counts, and
    must sit on the 20 px placement grid (`geom.js PLACE_GRID`). The level must reach
-   `won` within the 30 s run limit.
+   `won` within its run limit. `node tools/solve-verify.mjs k/n` checks every n-th level: run
+   the n parts side by side to save time.
 2. **Reachable rotation** — every angle must equal the part's default angle plus a whole
    number of 15° steps (`geom.js ROTATE_STEP`); the angle is rebuilt by applying that many
    ⟲/⟳ steps with the UI's own `snapAngle`, and the level is re-verified.

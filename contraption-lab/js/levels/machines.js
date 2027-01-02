@@ -80,7 +80,7 @@ export const MACHINES = [
     { order: ["dominoes", "rope", ["motor", "balloon"], "mouse", "tnt", "saw", "bumper"], rows: ["1 2 3", "<4 5 6", "7 8"], spares: { mirror: 1, trampoline: 1 } }),
   machine("machine-19", "Round the Corner", "Seven stages and nine missing parts. Two more are left over.",
     { order: ["laser2", "seesaw", ["belt", "tnt"], "portals", "cannon", "trampoline"], rows: ["1 2 4", "3 5", "<7"], side: { ids: [6], right: true }, spares: { magnet: 1, ramp: 1 } }),
-  machine("machine-20", "The Grand Machine", "Twelve stages, from the first domino to the last bounce. Two parts are left over.",
+  machine("machine-20", "The Grand Machine", "Twelve stages, from the first domino to the last ride. Two parts are left over.",
     { order: ["dominoes2", "mouse", "rope", ["laser", "seesaw"], "tnt", "balloon", "saw", "cannon", "belt", "motor", "zipline"],
       rows: ["1 2 3 4", "<5 6 7 8", "<11 12"], side: { ids: [9, 10], right: true, flip: [10] }, spares: { ramp: 1, bumper: 1 }, limit: 120000 }),
 ];

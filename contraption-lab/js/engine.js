@@ -316,6 +316,7 @@ export class Sim {
   // True once the ball has come to rest for good: it has not left a small circle for
   // STUCK_MS, and no fuse, zipline or other moving part could still change that.
   _isStuck(ball) {
+    if (this.level.stages) return this._isStalled();
     const p = ball.position, st = this._still;
     const moved = !st || Math.hypot(p.x - st.x, p.y - st.y) > STUCK_R || this.dwell > 0;
     let mouse = false;
@@ -329,6 +330,34 @@ export class Sim {
     });
     if (busy) { this._still = { x: p.x, y: p.y, since: this.elapsed }; return false; }
     return this.elapsed - st.since > (mouse ? STUCK_MS_MOUSE : STUCK_MS);
+  }
+
+  // The stages the chain is at: the first one not done, and those that run beside it.
+  activeStages() {
+    const st = this.level.stages || []; if (!st.length) return [];
+    const i = this.stageIndex();
+    return st.map((_, k) => k).filter(k => k === i || (!this.stageDone[k] && st[k].after === st[i].after));
+  }
+  // A machine of stages has stalled when nothing in the stages it is at has got anywhere for
+  // STUCK_MS: no body has left a small circle (trembling in place does not count) and no fuse
+  // burns. What still wobbles in a finished stage, or paces in a later one, is no reason to
+  // wait. A mouse walking up and down alone gets a little longer to reach something.
+  _isStalled() {
+    const n = this.stageDone.filter(Boolean).length, st = this._still, seen = st && st.n === n ? st : { n, since: this.elapsed, mouse: this.elapsed, at: new Map() };
+    const here = this.activeStages().map(i => this.level.stages[i]);
+    for (const b of this.bodies) {
+      if (!here.some(s => Math.abs(b.position.x - s.x) < s.w / 2 + 40 && Math.abs(b.position.y - s.y) < s.h / 2 + 40)) continue;
+      const pl = b.plugin || {}, p = b.position, q = seen.at.get(b.id);
+      const moves = pl.partType === "zipline" ? pl.t < 1 && pl._loaded : !b.isStatic;
+      if (pl._lit && pl.fuseMs > 0) seen.since = this.elapsed;
+      if (!moves || (q && Math.hypot(p.x - q.x, p.y - q.y) <= STUCK_R)) continue;
+      seen.at.set(b.id, { x: p.x, y: p.y });
+      if (pl.partType === "mouse") seen.mouse = this.elapsed; else seen.since = this.elapsed;
+    }
+    if (this.dwell > 0) seen.since = this.elapsed;
+    this._still = seen;
+    const quiet = this.elapsed - seen.since;
+    return quiet > STUCK_MS && (this.elapsed - seen.mouse > STUCK_MS || quiet > 6000);
   }
 
   // In a `patient` level nothing burns down on its own: a cannon fires a moment after

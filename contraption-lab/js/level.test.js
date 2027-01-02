@@ -87,10 +87,15 @@ export async function levelCases() {
 
 export async function officialCases() {
   const L = await import("./level.js");
-  const { OFFICIAL_LEVELS } = await import("./levels/official.js");
+  const { OFFICIAL_LEVELS, PRACTICE_LEVELS } = await import("./levels/official.js");
+  const { LAB_LEVELS } = await import("./levels/lab.js");
+  const { Camera } = await import("./camera.js");
   const { makePart } = await import("./parts.js");
   const cases = [
     { name:"exactly 20 official levels", fn:()=>{ if(OFFICIAL_LEVELS.length !== 20) throw new Error("expected 20, got "+OFFICIAL_LEVELS.length); } },
+    { name:"official, practice and lab ids never collide", fn:()=>{ const all=[...OFFICIAL_LEVELS,...PRACTICE_LEVELS,...LAB_LEVELS].map(l=>l.id); if(new Set(all).size!==all.length) throw new Error("dup ids"); } },
+    { name:"machine stages lie inside the world", fn:()=>{ for(const l of OFFICIAL_LEVELS) for(const s of l.stages||[]) if(s.x-s.w/2<0||s.y-s.h/2<0||s.x+s.w/2>l.world.w||s.y+s.h/2>l.world.h) throw new Error(l.id+" "+s.name); } },
+    { name:"camera: a stage fills the view, null shows the whole world", fn:()=>{ const c=new Camera(); c.setWorld({w:2880,h:1620}); c.setSize(720,480,2); const all=c.transform; c.lookAt({x:100,y:100,w:600,h:300}); c.update(0,true); const t=c.transform; if(Math.abs(all.scale-0.25)>1e-9||Math.abs(t.scale-1.2)>1e-9||t.ox>0) throw new Error(JSON.stringify([all,t])); } },
     { name:"ids unique + sequential", fn:()=>{ const ids=OFFICIAL_LEVELS.map(l=>l.id); if(new Set(ids).size!==ids.length) throw new Error("dup ids"); } },
   ];
   OFFICIAL_LEVELS.forEach((lvl,i) => cases.push({ name:`level ${i+1} (${lvl.id}) validates`, fn:()=>{ const v=L.validateLevel(lvl); if(!v.ok) throw new Error(v.reason); } }));
