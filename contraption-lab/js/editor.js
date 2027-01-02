@@ -8,7 +8,7 @@ import { Sim, STEP_MS } from "./engine.js";
 import { drawWorld, resizeCanvas } from "./render.js";
 import { tokens } from "./theme.js";
 import { PARTS, PALETTE_TYPES, makePart } from "./parts.js";
-import { iconSVG, hasIcon } from "./part-icons.js";
+import { fillIcon } from "./part-icons.js";
 import { publishLevel, user } from "./cloud.js";
 
 const DRAFT_KEY = "cl.draft";
@@ -299,7 +299,7 @@ export class Editor {
     const b = document.createElement("button");
     b.type = "button"; b.className = "parttile"; b.dataset.type = type; b.setAttribute("aria-label", label);
     const thumb = document.createElement("span"); thumb.className = "ptthumb";
-    if (hasIcon(type)) thumb.innerHTML = iconSVG(type);
+    fillIcon(thumb, type);
     const name = document.createElement("span"); name.className = "ptname"; name.textContent = labelOf(type);
     b.append(thumb, name);
     if (badge) { const s = document.createElement("span"); s.className = "ptbadge"; s.textContent = badge; b.append(s); }
@@ -327,7 +327,7 @@ export class Editor {
     }
     for (const { type, count } of this.level.inventory) {
       const row = document.createElement("div"); row.className = "trayrow";
-      const icon = document.createElement("span"); icon.className = "ptthumb"; if (hasIcon(type)) icon.innerHTML = iconSVG(type);
+      const icon = document.createElement("span"); icon.className = "ptthumb"; fillIcon(icon, type);
       const name = document.createElement("span"); name.className = "nm"; name.textContent = labelOf(type);
       const btn = (text, label, n) => { const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.setAttribute("aria-label", label); b.onclick = () => this.give(type, n); return b; };
       const num = document.createElement("b"); num.textContent = count;
@@ -341,7 +341,7 @@ export class Editor {
     }
   }
   _syncUI() {
-    const key = this.tab + (this.tab === "tray" ? JSON.stringify(this.level.inventory) : "");
+    const key = this.tab + (this.tab === "tray" ? JSON.stringify(this.level.inventory) : "") + document.documentElement.dataset.theme;
     if (this._palKey !== key) { const top = this._palKey && this._palKey.slice(0, 4) === key.slice(0, 4) ? $("editorPalette").scrollTop : 0; this._palKey = key; this._buildPalette(); $("editorPalette").scrollTop = top; }
     const n = this.level.inventory.reduce((a, i) => a + i.count, 0);
     for (const [id, tab] of [["edTabBuild", "build"], ["edTabTray", "tray"]]) { $(id).classList.toggle("active", this.tab === tab); $(id).setAttribute("aria-pressed", this.tab === tab); }

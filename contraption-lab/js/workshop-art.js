@@ -1,0 +1,436 @@
+// "Inventor's Workshop": every part drawn as one chunky, painted set (dark outlines, glossy
+// highlights, light from the top left). Render-only. Parts are painted in world units, once,
+// onto small offscreen pictures that are reused until the zoom changes a lot; the shadow is the
+// same picture filled with one colour, so it always follows the real outline.
+//
+// layersOf(body, opts) says which pictures make up a part and how each is turned. A painter is
+// (g, w, h, state): g is a 2D context with its origin in the middle of the part.
+import { worldToScreen } from "./geom.js";
+import { conveyorDir } from "./parts.js";
+import { bodyOwnSize, barFrame, linkColor } from "./part-art.js";
+
+const TAU = Math.PI * 2, INK = "#2f1f17";
+const C = {
+  red: ["#ff8a6b", "#e0402c", "#9c2115"], blue: ["#8fd0f5", "#2f86c9", "#1b5286"], yellow: ["#ffe98f", "#f7bd2c", "#c27c0e"],
+  green: ["#a6e08c", "#47a24b", "#266a35"], wood: ["#f0c48a", "#cf8f4c", "#94592a"], steel: ["#f7fafb", "#b4c2cc", "#75848f"],
+  iron: ["#8f9ba6", "#4b5661", "#262d35"], brass: ["#fff0ae", "#e0a93a", "#94611a"], purple: ["#dcb0ff", "#9450d6", "#572592"],
+  ice: ["#f6ffff", "#a9e3f2", "#63b3cf"], cream: ["#fffdf2", "#f6e7c4", "#cbaf7e"],
+};
+
+// ---- small drawing kit ----
+const lin = (g, x0, y0, x1, y1, cols) => { const r = g.createLinearGradient(x0, y0, x1, y1); cols.forEach((c, i) => r.addColorStop(i / (cols.length - 1), c)); return r; };
+const ball3 = (g, x, y, r, cols) => { const q = g.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.08, x, y, r * 1.05); cols.forEach((c, i) => q.addColorStop(i / (cols.length - 1), c)); return q; };
+const down = (g, h, cols) => lin(g, 0, -h / 2, 0, h / 2, cols);
+function box(g, x, y, w, h, r = 0) { r = Math.min(r, w / 2, h / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+const mid = (g, w, h, r) => box(g, -w / 2, -h / 2, w, h, r);
+const circle = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, TAU); };
+const poly = (g, ...p) => { g.beginPath(); for (let i = 0; i < p.length; i += 2) i ? g.lineTo(p[i], p[i + 1]) : g.moveTo(p[i], p[i + 1]); g.closePath(); };
+const paint = (g, fill, lw = 2.2, ink = INK) => { if (fill) { g.fillStyle = fill; g.fill(); } if (lw) { g.strokeStyle = ink; g.lineWidth = lw; g.stroke(); } };
+const line = (g, col, lw, ...p) => { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); for (let i = 0; i < p.length; i += 2) i ? g.lineTo(p[i], p[i + 1]) : g.moveTo(p[i], p[i + 1]); g.stroke(); };
+const clipped = (g, fn) => { g.save(); g.clip(); fn(); g.restore(); };
+const screw = (g, x, y, r = 2.6) => { circle(g, x, y, r); paint(g, ball3(g, x, y, r, C.steel), 1); line(g, INK, 0.9, x - r * 0.55, y + r * 0.4, x + r * 0.55, y - r * 0.4); };
+const spread = (len, step, fn) => { const n = Math.max(1, Math.round(len / step)); for (let i = 0; i < n; i++) fn(-len / 2 + (i + 0.5) * len / n, i); };
+const gloss = (g, x, y, w, h, a = 0.55) => { box(g, x, y, w, h, h / 2); g.fillStyle = `rgba(255,255,255,${a})`; g.fill(); };
+const text = (g, str, x, y, size, col) => { g.font = `700 ${size}px "Fredoka", ui-rounded, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = col; g.fillText(str, x, y); };
+function star(g, r, n = 5, k = 0.45) { g.beginPath(); for (let i = 0; i < n * 2; i++) { const a = i * Math.PI / n - Math.PI / 2, q = i % 2 ? r * k : r; g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.closePath(); }
+function cog(g, r, teeth, root = 0.8) {
+  g.beginPath();
+  for (let i = 0; i < teeth; i++) for (const [f, q] of [[0.02, root], [0.2, 1], [0.5, 1], [0.68, root]]) { const a = (i + f) / teeth * TAU; g.lineTo(Math.cos(a) * r * q, Math.sin(a) * r * q); }
+  g.closePath();
+}
+function grain(g, w, h) { // wood: long soft lines and a knot
+  g.globalAlpha = 0.4; g.lineCap = "round";
+  for (const [y, k] of [[-0.2, 0], [0.12, 30], [0.33, 60]]) { g.strokeStyle = C.wood[2]; g.lineWidth = 1.1; g.beginPath(); for (let x = -w / 2; x <= w / 2; x += 6) { const q = y * h + Math.sin((x + k) / 17) * h * 0.06; x === -w / 2 ? g.moveTo(x, q) : g.lineTo(x, q); } g.stroke(); }
+  g.globalAlpha = 1;
+}
+function spokes(g, r, n, fn) { for (let i = 0; i < n; i++) { g.save(); g.rotate(i / n * TAU); fn(r); g.restore(); } }
+
+// ---- painters ----
+const ART = {
+  ball(g, w) { // red rubber ball with a cream stripe, so its roll is easy to see
+    const r = w / 2 - 1.1;
+    circle(g, 0, 0, r); paint(g, "#e5452f", 0);
+    clipped(g, () => { g.fillStyle = "#fff6df"; g.fillRect(-r, -r * 0.36, 2 * r, r * 0.72); line(g, INK, 1.4, -r, -r * 0.36, r, -r * 0.36); line(g, INK, 1.4, -r, r * 0.36, r, r * 0.36); });
+    star(g, r * 0.5); paint(g, "#2f86c9", 1.2);
+  },
+  ballGloss(g, w) {
+    const r = w / 2 - 1.1, s = g.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r);
+    s.addColorStop(0, "rgba(255,255,255,.45)"); s.addColorStop(0.5, "rgba(255,255,255,0)"); s.addColorStop(1, "rgba(60,10,20,.45)");
+    circle(g, 0, 0, r); paint(g, s, 2.3);
+    g.save(); g.translate(-r * 0.4, -r * 0.48); g.rotate(-0.7); g.beginPath(); g.ellipse(0, 0, r * 0.3, r * 0.15, 0, 0, TAU); g.fillStyle = "rgba(255,255,255,.9)"; g.fill(); g.restore();
+  },
+  ramp(g, w, h) {
+    mid(g, w - 2, h - 2, 3); paint(g, down(g, h, C.wood), 0); clipped(g, () => { grain(g, w, h); g.fillStyle = "rgba(255,255,255,.4)"; g.fillRect(-w / 2, -h / 2 + 1.5, w, 2.2); });
+    mid(g, w - 2, h - 2, 3); paint(g, null);
+    for (const d of [-1, 1]) { box(g, d * (w / 2 - 9) - 8, -h / 2 + 1, 16, h - 2, 2.5); paint(g, down(g, h, C.red), 1.8); screw(g, d * (w / 2 - 9), 0, 2.7); }
+  },
+  // Scenery: a blue metal girder from a construction set. Cracked walls are bricks.
+  wall(g, w, h) {
+    mid(g, w - 2, h - 2, 3); paint(g, down(g, h, ["#7fb4dc", "#4a86b8", "#2f6291"]), 0);
+    if (h >= 19) clipped(g, () => {
+      const y = h / 2 - 5.5; g.fillStyle = "#264f78"; g.fillRect(-w / 2, -y, w, 2 * y);
+      const n = Math.max(1, Math.round(w / 26)), q = w / n; g.strokeStyle = "#6aa3cf"; g.lineWidth = 4; g.lineJoin = "round"; g.beginPath();
+      for (let i = 0; i <= n; i++) { const x = -w / 2 + i * q; i ? g.lineTo(x, i % 2 ? -y : y) : g.moveTo(x, y); } g.stroke();
+      g.fillStyle = "rgba(255,255,255,.5)"; g.fillRect(-w / 2, -h / 2 + 1.6, w, 1.8);
+      line(g, "rgba(20,35,60,.65)", 1.1, -w / 2, -y, w / 2, -y); line(g, "rgba(20,35,60,.65)", 1.1, -w / 2, y, w / 2, y);
+    });
+    else clipped(g, () => { g.fillStyle = "rgba(255,255,255,.5)"; g.fillRect(-w / 2, -h / 2 + 1.5, w, 1.8); spread(w - 6, 20, x => { circle(g, x, 0.5, 2.6); g.fillStyle = "#1d3c5c"; g.fill(); }); });
+    mid(g, w - 2, h - 2, 3); paint(g, null, 2.2, "#1a2c44");
+    if (h >= 19 && w > 30) for (const d of [-1, 1]) { box(g, d * (w / 2 - 8) - 7, -h / 2 + 1, 14, h - 2, 2); paint(g, down(g, h, ["#7fb4dc", "#4a86b8", "#2f6291"]), 1.6, "#1a2c44"); screw(g, d * (w / 2 - 8), 0, 3); }
+  },
+  bricks(g, w, h) {
+    mid(g, w - 2, h - 2, 2); paint(g, "#e9d3b0", 0);
+    clipped(g, () => { const rh = h / 2; for (const row of [0, 1]) spread(w + 28, 28, (x, i) => { box(g, x - 12.6 + (row ? 14 : 0), -h / 2 + row * rh + 1, 25.4, rh - 2, 1.5); g.fillStyle = ["#d9704a", "#c65a38", "#e0815a"][(i + row) % 3]; g.fill(); }); });
+    for (let x = -w / 2 + 20, i = 0; x < w / 2 - 10; x += 38, i++) { const d = i % 2 ? 1 : -1; line(g, INK, 2, x, -d * h / 2, x + 7, -d * h * 0.14, x - 3, d * h * 0.08, x + 6, d * h / 2); line(g, INK, 1.6, x + 7, -d * h * 0.14, x + 18, d * h * 0.12); }
+    mid(g, w - 2, h - 2, 2); paint(g, null);
+  },
+  platform(g, w, h) { // painted steel tread
+    mid(g, w - 2, h - 2, 4); paint(g, down(g, h, C.yellow), 0);
+    clipped(g, () => { spread(w, 13, (x, i) => line(g, "rgba(140,82,10,.6)", 2, x - 3, i % 2 ? 3.5 : -3, x + 3, i % 2 ? -1.5 : 2)); g.fillStyle = "rgba(255,255,255,.55)"; g.fillRect(-w / 2, -h / 2 + 1.5, w, 2); });
+    mid(g, w - 2, h - 2, 4); paint(g, null); for (const d of [-1, 1]) screw(g, d * (w / 2 - 9), 0, 3.2);
+  },
+  fan(g) { // housing; the blades and the guard are separate pictures
+    mid(g, 53, 53, 9); paint(g, down(g, 54, C.blue)); box(g, -23.5, -23.5, 47, 5, 2.5); g.fillStyle = "rgba(255,255,255,.45)"; g.fill();
+    circle(g, 0, 0, 21.5); paint(g, "#173a58", 2); for (const x of [-21, 21]) for (const y of [-21, 21]) screw(g, x, y, 2.6);
+  },
+  fanBlades(g) { spokes(g, 19, 4, () => { g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-3, -9, -9, -14, -3, -19); g.bezierCurveTo(5, -19, 9, -12, 0, 0); g.closePath(); paint(g, lin(g, -6, -18, 5, 0, C.cream), 1.3); }); circle(g, 0, 0, 5.2); paint(g, ball3(g, 0, 0, 5.2, C.red), 1.5); },
+  fanGuard(g) { g.globalAlpha = 0.8; for (const r of [10, 16]) { circle(g, 0, 0, r); paint(g, null, 1, "#dff1fb"); } spokes(g, 21, 8, r => line(g, "#dff1fb", 1, 0, 6, 0, r)); g.globalAlpha = 1; poly(g, -7, -26, 7, -26, 0, -35); paint(g, C.yellow[1], 1.8); },
+  conveyor(g, w, h) {
+    mid(g, w - 2, h - 2, h / 2); paint(g, down(g, h, ["#6a7078", "#383d45", "#1e2228"]));
+    box(g, -w / 2 + 5, -h / 2 + 4.5, w - 10, h - 9, (h - 9) / 2); paint(g, "#15181c", 0);
+    for (const d of [-1, 1]) { circle(g, d * (w / 2 - 9), 0, 5); paint(g, ball3(g, d * (w / 2 - 9), 0, 5, C.steel), 1.2); }
+  },
+  seesaw(g, w, h) {
+    mid(g, w - 2, h - 2, 5); paint(g, down(g, h, C.red), 0);
+    clipped(g, () => { for (const d of [-1, 1]) for (const k of [0, 1]) { g.fillStyle = "#fff3d6"; g.fillRect(d * (w / 2 - 12 - k * 20) - 5, -h / 2, 10, h); } g.fillStyle = "rgba(255,255,255,.45)"; g.fillRect(-w / 2, -h / 2 + 1.5, w, 2); });
+    mid(g, w - 2, h - 2, 5); paint(g, null); circle(g, 0, 0, 6); paint(g, ball3(g, 0, 0, 6, C.brass), 1.6); circle(g, 0, 0, 1.8); paint(g, INK, 0);
+  },
+  stand(g) { // under a seesaw; does not turn with it
+    poly(g, 0, -2, 19, 34, -19, 34); paint(g, lin(g, -12, 0, 14, 34, C.blue)); poly(g, 0, 12, 8.5, 28, -8.5, 28); paint(g, "#1b4a76", 1.5); box(g, -24, 32, 48, 6, 3); paint(g, down(g, 70, C.blue), 1.8);
+  },
+  balloon(g, w) {
+    const r = w / 2 - 1.5;
+    g.strokeStyle = INK; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, r + 5); g.bezierCurveTo(7, r + 13, -7, r + 19, 2, r + 29); g.stroke();
+    poly(g, 0, r - 1, 5.5, r + 7, -5.5, r + 7); paint(g, C.red[1], 1.8);
+    g.beginPath(); g.ellipse(0, 0, r * 0.93, r, 0, 0, TAU); paint(g, ball3(g, 0, 0, r, ["#ffc1ab", "#f0503b", "#a81f1a"]));
+    g.save(); g.translate(-r * 0.38, -r * 0.42); g.rotate(-0.6); g.beginPath(); g.ellipse(0, 0, r * 0.25, r * 0.12, 0, 0, TAU); g.fillStyle = "rgba(255,255,255,.9)"; g.fill(); g.restore();
+  },
+  domino(g, w, h) {
+    mid(g, w - 1.6, h - 1.6, 3); paint(g, lin(g, -w / 2, 0, w / 2, 0, ["#5a6275", "#2f3545", "#1c202c"]), 2, "#12141b");
+    line(g, "#f2cf73", 1.8, -w / 2 + 3, 0, w / 2 - 3, 0);
+    for (const y of [-0.3, 0.16, 0.34]) { circle(g, 0, y * h, 2.9); g.fillStyle = "#fffbe8"; g.fill(); }
+  },
+  bucket(g, w, h) { // w × h between the walls' centres; seen from the front, a little from above
+    const x = w / 2 + 4, top = -h / 2 + 1, bot = h / 2 + 4;
+    g.strokeStyle = INK; g.lineWidth = 4.4; g.beginPath(); g.arc(0, top + 4, x - 2, Math.PI * 1.06, Math.PI * 1.94); g.stroke(); g.strokeStyle = C.steel[1]; g.lineWidth = 2; g.stroke();
+    poly(g, -x, top + 4, x, top + 4, x - 5, bot, -x + 5, bot); paint(g, lin(g, -x, 0, x, 0, ["#5fb0e0", "#a9dcf7", "#3a8fcb", "#1f639c"]));
+    for (const k of [0.34, 0.74]) { const y = top + (bot - top) * k, q = x - 5 * k; line(g, INK, 5.4, -q + 1, y, q - 1, y); line(g, "#7cc1ea", 2.6, -q + 2, y, q - 2, y); }
+    g.beginPath(); g.ellipse(0, top + 4, x, 8, 0, 0, TAU); paint(g, "#1c4568"); g.beginPath(); g.ellipse(0, top + 4, x - 1, 7, 0, 0, Math.PI); g.strokeStyle = "#a9dcf7"; g.lineWidth = 2; g.stroke();
+  },
+  trampoline(g, w, h) {
+    for (const d of [-1, 1]) { line(g, INK, 6.4, d * (w / 2 - 14), 5, d * (w / 2 - 6), 26); line(g, C.steel[1], 3, d * (w / 2 - 14), 5, d * (w / 2 - 6), 26); circle(g, d * (w / 2 - 6), 26, 3.6); paint(g, C.red[1], 1.5); }
+    mid(g, w - 2, h - 2, h / 2 - 1); paint(g, down(g, h, C.red));
+    box(g, -w / 2 + 9, -h / 2 + 1.5, w - 18, 7, 3); paint(g, down(g, 16, ["#5ab7f0", "#1e6fb5"]), 1.5);
+    spread(w - 20, 11, x => line(g, "#ffe9a8", 1.5, x - 2, 0.5, x + 2, 6)); gloss(g, -w / 2 + 14, -h / 2 + 2.6, w * 0.4, 1.8, 0.7);
+  },
+  gear(g, w, h, st) {
+    const r = w / 2 - 1, col = C[st] || C.brass;
+    cog(g, r, 10); paint(g, ball3(g, 0, 0, r, col)); circle(g, 0, 0, r * 0.62); paint(g, null, 1.3, col[2]);
+    spokes(g, r, 5, () => { circle(g, 0, -r * 0.46, r * 0.13); paint(g, INK, 0); circle(g, 0.5, -r * 0.45, r * 0.07); paint(g, "#6b513c", 0); });
+    circle(g, 0, 0, r * 0.26); paint(g, ball3(g, 0, 0, r * 0.26, C.red), 1.7); circle(g, 0, 0, r * 0.09); paint(g, INK, 0);
+  },
+  crate(g, w, h) {
+    const f = Math.min(w, h) * 0.17; mid(g, w - 2, h - 2, 2.5); paint(g, down(g, h, C.wood), 0);
+    const x = w / 2 - f, y = h / 2 - f; g.fillStyle = "#a9683a"; g.fillRect(-x, -y, 2 * x, 2 * y); for (let i = 1; i < 4; i++) line(g, "#7a4722", 1.5, -x + i * x / 2, -y, -x + i * x / 2, y);
+    for (const [lw, c] of [[f + 2.5, INK], [f - 1, C.wood[0]]]) { g.lineCap = "butt"; line(g, c, lw, -x, y, x, -y); }
+    g.strokeStyle = INK; g.lineWidth = 1.7; g.strokeRect(-x, -y, 2 * x, 2 * y); mid(g, w - 2, h - 2, 2.5); paint(g, null, 2.4);
+    for (const a of [-1, 1]) for (const b of [-1, 1]) { line(g, INK, 1.1, a * x, b * y, a * (w / 2 - 2), b * (h / 2 - 2)); circle(g, a * (w / 2 - f / 2), b * (h / 2 - f * 1.5), 1.5); paint(g, INK, 0); }
+    g.fillStyle = "rgba(255,255,255,.4)"; g.fillRect(-w / 2 + 3, -h / 2 + 2.4, w - 6, 1.8);
+  },
+  pipe(g, w, h) {
+    mid(g, w - 4, h - 4, 2); paint(g, down(g, h, ["#c9f2b4", "#4fb356", "#4fb356", "#246a33"])); gloss(g, -w / 2 + 14, -h / 2 + 3.4, w - 28, 2.2, 0.75);
+    for (const x of [-w / 2 + 6, w / 2 - 6, 0]) { box(g, x - 5, -h / 2 + 0.8, 10, h - 1.6, 2); paint(g, down(g, h, C.green), 1.8); }
+  },
+  pinwheel(g, w, h) {
+    for (const [d, c] of [[-1, C.red], [1, C.blue]]) { box(g, d > 0 ? 0 : -w / 2 + 1, -h / 2 + 0.8, w / 2 - 1, h - 1.6, 3); paint(g, down(g, h, c), 1.9); g.fillStyle = "rgba(255,255,255,.4)"; g.fillRect(d > 0 ? 10 : -w / 2 + 5, -h / 2 + 2, w / 2 - 15, 1.8); }
+    circle(g, 0, 0, 10); paint(g, ball3(g, 0, 0, 10, C.yellow), 1.9); star(g, 6); paint(g, "#fffbe8", 1);
+  },
+  spring(g, w, h) {
+    const n = Math.max(3, Math.round(h / 12)), y0 = -h / 2 + 8, q = (h - 16) / n;
+    for (let i = 0; i < n; i++) for (const [lw, c] of [[6.4, INK], [3.2, i % 2 ? C.steel[1] : C.steel[0]]]) { g.lineCap = "round"; line(g, c, lw, -w / 2 + 7, y0 + (i + 0.2) * q, w / 2 - 7, y0 + (i + 0.8) * q); }
+    for (const y of [-h / 2 + 1, h / 2 - 8]) { box(g, -w / 2 + 1, y, w - 2, 7, 3); paint(g, lin(g, 0, y, 0, y + 7, C.red), 1.9); }
+  },
+  wedge(g, w, h, st, pts) {
+    const path = () => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.closePath(); };
+    path(); paint(g, lin(g, -w / 3, -h / 3, w / 3, h / 3, C.wood), 0); clipped(g, () => { g.save(); g.rotate(-Math.atan2(h, w)); for (const y of [-14, 0, 14, 28]) { g.translate(0, y / 2); grain(g, w * 1.6, 26); } g.restore(); });
+    g.lineJoin = "round"; path(); paint(g, null, 2.6);
+  },
+  bowlingpin(g, w, h) {
+    const a = w / 2 - 1, t = -h / 2 + 1, b = h / 2 - 1, path = () => { g.beginPath(); g.moveTo(0, t); g.bezierCurveTo(a * 0.9, t, a * 0.75, t + h * 0.2, a * 0.42, t + h * 0.32); g.bezierCurveTo(a * 0.5, t + h * 0.45, a * 1.2, t + h * 0.55, a, b - h * 0.2); g.quadraticCurveTo(a * 0.9, b, a * 0.6, b); g.lineTo(-a * 0.6, b); g.quadraticCurveTo(-a * 0.9, b, -a, b - h * 0.2); g.bezierCurveTo(-a * 1.2, t + h * 0.55, -a * 0.5, t + h * 0.45, -a * 0.42, t + h * 0.32); g.bezierCurveTo(-a * 0.75, t + h * 0.2, -a * 0.9, t, 0, t); g.closePath(); };
+    path(); paint(g, lin(g, -a, 0, a, 0, ["#ffffff", "#fbf4e2", "#cdbd9c"]), 0); clipped(g, () => { for (const y of [0.27, 0.35]) { g.fillStyle = C.red[1]; g.fillRect(-a, t + h * y, 2 * a, h * 0.045); } }); path(); paint(g, null, 2);
+  },
+  weight(g, w, h) {
+    const c = Math.min(w, h) * 0.16, x = w / 2 - 1, y = h / 2 - 1;
+    poly(g, -x + c, -y, x - c, -y, x, -y + c, x, y - c * 0.5, x - c * 0.5, y, -x + c * 0.5, y, -x, y - c * 0.5, -x, -y + c); paint(g, lin(g, -x, -y, x, y, C.iron), 2.6, "#14181d");
+    gloss(g, -x + c, -y + 4, w * 0.5, 3, 0.35); box(g, -w * 0.3, -h * 0.17, w * 0.6, h * 0.42, 4); paint(g, lin(g, 0, -h * 0.2, 0, h * 0.25, C.brass), 1.7, "#14181d"); text(g, "10kg", 0, h * 0.05, h * 0.24, INK);
+  },
+  tnt(g, w, h, lit) {
+    g.strokeStyle = INK; g.lineWidth = 2.6; g.lineCap = "round"; g.beginPath(); g.moveTo(0, -h / 2 + 2); g.bezierCurveTo(-3, -h / 2 - 9, 9, -h / 2 - 4, 10, -h / 2 - 12); g.stroke(); g.strokeStyle = "#e9d3a0"; g.lineWidth = 1; g.stroke();
+    if (lit) { g.save(); g.translate(10, -h / 2 - 13); star(g, 9, 8, 0.4); paint(g, "#ffd23f", 1.4, "#e2601a"); star(g, 4.5, 8, 0.4); paint(g, "#fff", 0); g.restore(); }
+    const q = (w - 2) / 3; for (let i = 0; i < 3; i++) { box(g, -w / 2 + 1 + i * q, -h / 2 + 1, q, h - 2, 4); paint(g, lin(g, -w / 2 + i * q, 0, -w / 2 + (i + 1) * q, 0, ["#f0583f", "#ff9a7c", "#d93a27", "#9c2115"]), 1.9); }
+    box(g, -w / 2 + 1, -h * 0.19, w - 2, h * 0.38, 1); paint(g, "#fff0c8", 1.8); text(g, "TNT", 0, h * 0.02, h * 0.34, "#8e1c12");
+  },
+  ice(g, w, h) {
+    mid(g, w - 2, h - 2, 5); paint(g, down(g, h, C.ice), 0);
+    clipped(g, () => { spread(w, 34, (x, i) => { line(g, "rgba(255,255,255,.95)", 2, x - 6, -h * 0.3, x - 1, h * 0.28); line(g, "rgba(70,150,180,.6)", 1.2, x + 7, h * 0.35, x + 10, 0, x + 16, -h * 0.12); }); g.fillStyle = "rgba(255,255,255,.85)"; g.fillRect(-w / 2, -h / 2 + 1, w, 3); });
+    mid(g, w - 2, h - 2, 5); paint(g, null, 2.1, "#2c6a85");
+  },
+  sticky(g, w, h) { // honey on a board
+    box(g, -w / 2 + 1, -1, w - 2, h / 2, 2.5); paint(g, lin(g, 0, 0, 0, h / 2, C.wood), 2);
+    g.beginPath(); g.moveTo(-w / 2 + 1, -h / 2 + 5); g.quadraticCurveTo(-w / 2 + 1, -h / 2 + 1, -w / 2 + 7, -h / 2 + 1); g.lineTo(w / 2 - 7, -h / 2 + 1); g.quadraticCurveTo(w / 2 - 1, -h / 2 + 1, w / 2 - 1, -h / 2 + 5);
+    const n = Math.max(2, Math.round(w / 20)), q = (w - 2) / n; for (let i = 0; i < n; i++) { const x = w / 2 - 1 - i * q, d = [9, 4, 12, 6][i % 4]; g.quadraticCurveTo(x - q * 0.1, d + 2, x - q * 0.45, d); g.quadraticCurveTo(x - q * 0.7, -2, x - q, 1); }
+    g.closePath(); paint(g, lin(g, 0, -h / 2, 0, h / 2 + 4, ["#ffe27a", "#f5a51c", "#cf6d0c"]), 2); gloss(g, -w / 2 + 8, -h / 2 + 3, w * 0.45, 2.4, 0.85);
+  },
+  bumper(g, w) {
+    const r = w / 2 - 1; circle(g, 0, 0, r); paint(g, ball3(g, 0, 0, r, C.yellow)); spokes(g, r, 12, () => { circle(g, 0, -r * 0.84, 1.7); paint(g, "#fffbe0", 0.8); });
+    circle(g, 0, 0, r * 0.68); paint(g, "#fff6df", 1.8); circle(g, 0, 0, r * 0.54); paint(g, ball3(g, 0, 0, r * 0.54, C.red), 1.8); star(g, r * 0.34); paint(g, "#fff6df", 1);
+    gloss(g, -r * 0.34, -r * 0.44, r * 0.34, r * 0.12, 0.8);
+  },
+  magnet(g) {
+    g.lineCap = "butt"; for (const [lw, c] of [[17, INK], [12.6, C.red[1]], [3.4, C.red[0]]]) { const k = lw < 5 ? 3.2 : 0; g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.moveTo(-12.5 - k, -8); g.lineTo(-12.5 - k, 5); g.arc(0, 5, 12.5 + k, Math.PI, lw < 5 ? Math.PI * 0.55 : 0, true); if (!k) g.lineTo(12.5, -8); g.stroke(); }
+    for (const x of [-12.5, 12.5]) { box(g, x - 7.4, -21, 14.8, 13.5, 1.5); paint(g, lin(g, x - 7, 0, x + 7, 0, C.steel), 2.1); }
+    line(g, "#ffb52c", 2.4, -3, -18, 1.5, -14, -1.5, -11, 3, -6);
+  },
+  accelerator(g, w, h) {
+    mid(g, w - 2, h - 2, 4); paint(g, down(g, h, ["#7b5bd0", "#4a2f96", "#2c1a63"])); gloss(g, -w / 2 + 6, -h / 2 + 2.4, w - 12, 1.8, 0.5);
+    spread(w - 14, 15, x => { for (const [lw, c] of [[5, "#2c1a63"], [2.8, "#ffe14d"]]) { g.lineJoin = "round"; line(g, c, lw, x - 3, -4, x + 2.5, 0.4, x - 3, 4.8); } });
+  },
+  vortex(g, w) {
+    const r = w / 2 - 1; circle(g, 0, 0, r); paint(g, ball3(g, 0, 0, r, ["#f0d4ff", "#a45ce6", "#4a1f86"]));
+    for (let k = 0; k < 3; k++) { g.save(); g.rotate(k * TAU / 3); for (const [lw, c] of [[5, "#4a1f86"], [2.6, "#f6e3ff"]]) { g.strokeStyle = c; g.lineWidth = lw; g.lineCap = "round"; g.beginPath(); for (let a = 0; a < 3.6; a += 0.15) g.lineTo(Math.cos(a) * r * (0.12 + a * 0.2), Math.sin(a) * r * (0.12 + a * 0.2)); g.stroke(); } g.restore(); }
+    circle(g, 0, 0, r * 0.2); paint(g, "#1f0b3f", 0);
+  },
+  portal(g, w, h, hue) {
+    const r = w / 2 - 1, [a, b] = hue ? ["#ffb24a", "#d9601a"] : ["#6fe3ee", "#1c8fb0"];
+    circle(g, 0, 0, r); paint(g, ball3(g, 0, 0, r, ["#ffffff", a, b])); circle(g, 0, 0, r * 0.7); paint(g, "#20123f", 2);
+    for (let k = 0; k < 2; k++) { g.save(); g.rotate(k * Math.PI); g.strokeStyle = a; g.lineWidth = 2.6; g.lineCap = "round"; g.beginPath(); for (let q = 0; q < 3.4; q += 0.15) g.lineTo(Math.cos(q) * r * (0.08 + q * 0.16), Math.sin(q) * r * (0.08 + q * 0.16)); g.stroke(); g.restore(); }
+    spokes(g, r, 8, () => { circle(g, 0, -r * 0.85, 1.8); paint(g, "#fff", 0.8); });
+  },
+  button(g, w, h, st) {
+    const [col, press] = st.split("|"), d = press === "1" ? 5 : 0;
+    g.beginPath(); g.ellipse(0, 1.5 + d * 0.4, w * 0.36, 10.5 - d, 0, Math.PI, TAU); g.closePath(); paint(g, col, 2); if (!d) { g.beginPath(); g.ellipse(-w * 0.12, -4.5, w * 0.11, 1.7, -0.15, 0, TAU); g.fillStyle = "rgba(255,255,255,.75)"; g.fill(); }
+    box(g, -w / 2 + 1, 0, w - 2, 8, 3); paint(g, lin(g, 0, 0, 0, 8, C.steel), 2); for (const x of [-1, 1]) { circle(g, x * (w / 2 - 6), 4, 1.5); paint(g, INK, 0); }
+  },
+  gate(g, w, h, col) { // drawn lying down, like the bars
+    mid(g, w - 1.6, h - 1.6, 3); paint(g, "#fff3d2", 0); clipped(g, () => { g.fillStyle = col; for (let x = -w / 2 - h; x < w / 2 + h; x += h * 1.5) { poly(g, x, h / 2, x + h * 0.75, h / 2, x + h * 1.75, -h / 2, x + h, -h / 2); g.fill(); } g.fillStyle = "rgba(255,255,255,.3)"; g.fillRect(-w / 2, -h / 2, w, h * 0.28); });
+    mid(g, w - 1.6, h - 1.6, 3); paint(g, null, 2.3); for (const d of [-1, 1]) { box(g, d * (w / 2 - 4.5) - 4.5, -h / 2, 9, h, 2); paint(g, down(g, h, C.steel), 1.8); }
+  },
+  saw(g, w) {
+    const r = w / 2 * 1.16; g.beginPath(); for (let i = 0; i < 18; i++) { const a = i / 18 * TAU; g.lineTo(Math.cos(a) * r * 0.86, Math.sin(a) * r * 0.86); g.lineTo(Math.cos(a + 0.05) * r, Math.sin(a + 0.05) * r); } g.closePath(); paint(g, ball3(g, 0, 0, r, ["#ffffff", "#c3d0d9", "#8495a1"]), 2);
+    circle(g, 0, 0, r * 0.62); paint(g, null, 1, "#7c8b97"); spokes(g, r, 3, () => { box(g, -1.8, -r * 0.56, 3.6, 7, 1.8); paint(g, INK, 0); }); circle(g, 0, 0, r * 0.28); paint(g, ball3(g, 0, 0, r * 0.28, C.yellow), 1.8); circle(g, 0, 0, 1.8); paint(g, INK, 0);
+  },
+  oneway(g, w, h) {
+    mid(g, w - 2, h - 2, 4); paint(g, "rgba(168,227,242,.55)", 0); spread(w - 22, 18, x => { for (const [lw, c] of [[5.4, INK], [2.8, "#ffd23f"]]) { g.lineJoin = g.lineCap = "round"; line(g, c, lw, x - 5, -3, x, 3, x + 5, -3); } });
+    mid(g, w - 2, h - 2, 4); paint(g, null, 2); for (const d of [-1, 1]) { box(g, d * (w / 2 - 4) - 4, -h / 2, 8, h, 2); paint(g, down(g, h, C.green), 1.7); }
+  },
+  basket(g, w, h) { // cable car: wheels on the cable, hangers, woven basket
+    const x = w / 2 + 3, y = h / 2 + 4;
+    for (const d of [-1, 1]) { line(g, INK, 4.6, d * 10, -h / 2 - 26, d * (x - 4), -h / 2 + 2); line(g, C.red[1], 2, d * 10, -h / 2 - 26, d * (x - 4), -h / 2 + 2); }
+    box(g, -15, -h / 2 - 30, 30, 7, 3); paint(g, C.red[1], 1.8); for (const d of [-9, 9]) { circle(g, d, -h / 2 - 31, 5); paint(g, ball3(g, d, -h / 2 - 31, 5, C.brass), 1.7); }
+    poly(g, -x, -h / 2, x, -h / 2, x - 4, y, -x + 4, y); paint(g, lin(g, 0, -h / 2, 0, y, C.wood), 0);
+    clipped(g, () => { for (let r = 0; r < 4; r++) for (let c = -7; c < 8; c++) { box(g, c * 12 + (r % 2 ? 6 : 0) - 5, -h / 2 + 3 + r * (h / 4 + 0.6), 10, h / 4 - 1.6, 2.5); g.fillStyle = (c + r) % 2 ? "#e8b877" : "#b97b3e"; g.fill(); } });
+    poly(g, -x, -h / 2, x, -h / 2, x - 4, y, -x + 4, y); paint(g, null, 2.3); box(g, -x - 1.5, -h / 2 - 3, 2 * x + 3, 7, 3.5); paint(g, C.wood[0], 2);
+  },
+  laser(g, w, h, hit) { // a lamp that shines to its right
+    box(g, -14, -11.5, 20, 23, 4); paint(g, down(g, 24, C.red), 2.1); poly(g, 5, -7, 14, -11, 14, 11, 5, 7); paint(g, down(g, 22, C.steel), 1.9); g.beginPath(); g.ellipse(14, 0, 3.2, 9.5, 0, 0, TAU); paint(g, hit ? "#a8f2a0" : "#fff3a6", 1.6);
+    for (const x of [-9, -4.5, 0]) line(g, "rgba(90,15,10,.7)", 1.6, x, -6.5, x, 6.5); gloss(g, -11, -9.6, 14, 2, 0.6);
+  },
+  mirror(g, w, h) {
+    mid(g, w - 2, h - 1.4, 4); paint(g, down(g, h, C.brass), 2); box(g, -w / 2 + 8, -h / 2 + 2.6, w - 16, h - 5.2, 1.5); paint(g, lin(g, -w / 2, 0, w / 2, 0, ["#d5f2fb", "#ffffff", "#9fd6ea", "#eafaff", "#a9dcee"]), 1.3);
+    spread(w - 24, 34, x => line(g, "#fff", 2.2, x - 3, 3, x + 3, -3)); for (const d of [-1, 1]) screw(g, d * (w / 2 - 4.5), 0, 2);
+  },
+  cheese(g) { // drawn a little larger than its body, which nothing can touch anyway
+    poly(g, -20, 2, 12, -14, 20, 1, 20, 14, -20, 14); g.lineJoin = "round"; paint(g, "#f3a91e", 0); poly(g, -20, 2, 12, -14, 20, 1); paint(g, "#ffe680", 1.6); poly(g, -20, 2, 20, 1, 20, 14, -20, 14); paint(g, lin(g, 0, 1, 0, 14, ["#ffd24d", "#f0a01c"]), 1.6);
+    for (const [x, y, r] of [[-9, 8.5, 3], [3, 6, 2.1], [12, 9, 2.8]]) { circle(g, x, y, r); paint(g, "#c97d10", 1); } g.beginPath(); g.ellipse(7, -5, 3.4, 1.8, -0.2, 0, TAU); paint(g, "#e0a22a", 1); poly(g, -20, 2, 12, -14, 20, 1, 20, 14, -20, 14); paint(g, null, 2.2);
+  },
+  mouse(g, w, h, step) { // faces right; feet on the body's lower edge
+    const y = h / 2, k = Number(step) ? 3 : -2;
+    g.lineCap = "round"; for (const [lw, c] of [[4.4, INK], [2, "#f2a3a3"]]) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.moveTo(-14, y - 7); g.bezierCurveTo(-25, y - 3, -24, y - 18, -33, y - 13); g.stroke(); }
+    for (const [x, d] of [[-8, k], [7, -k]]) { g.beginPath(); g.ellipse(x + d, y - 1.5, 4.2, 2.4, 0, 0, TAU); paint(g, "#f2a3a3", 1.5); }
+    g.beginPath(); g.moveTo(-16, y - 3); g.bezierCurveTo(-19, y - 21, 0, y - 25, 9, y - 19); g.bezierCurveTo(15, y - 17, 22, y - 11, 23, y - 7.5); g.bezierCurveTo(21, y - 2.5, 10, y - 1.5, 4, y - 2); g.closePath(); paint(g, lin(g, -6, y - 24, 2, y, ["#d9cfc8", "#a99a92", "#7e6f69"]), 2.1);
+    for (const [x, q, r] of [[3, y - 22, 5], [9.5, y - 21, 6.2]]) { circle(g, x, q, r); paint(g, "#a99a92", 1.9); circle(g, x + 0.6, q + 0.6, r * 0.55); paint(g, "#f6b6b6", 0); }
+    circle(g, 15, y - 11.5, 2.5); paint(g, "#fff", 1); circle(g, 15.8, y - 11.3, 1.4); paint(g, INK, 0); circle(g, 23, y - 7.6, 2.3); paint(g, "#ee6f74", 1.2); line(g, INK, 0.8, 19, y - 6, 12, y - 4); line(g, INK, 0.8, 19, y - 5, 13, y - 2);
+  },
+  outlet(g, w, h) {
+    mid(g, w + 2, h + 2, 5); paint(g, down(g, h, C.cream), 2.1); mid(g, w - 5, h - 5, 4); paint(g, null, 1, C.cream[2]);
+    for (const x of [-4.8, 4.8]) { box(g, x - 1.7, -9, 3.4, 8.5, 1.5); paint(g, INK, 0); } g.beginPath(); g.arc(0, 5.2, 3.4, 0, Math.PI); g.closePath(); paint(g, INK, 0); circle(g, 9, -13, 2); paint(g, "#57c255", 1);
+  },
+  motorCase(g, w, h, on) {
+    const r = w / 2 - 1; box(g, -r * 0.8, r * 0.62, r * 1.6, r * 0.36, 2); paint(g, C.iron[1], 2);
+    circle(g, 0, 0, r); paint(g, ball3(g, 0, 0, r, C.green), 2.3); spokes(g, r, 16, () => line(g, "rgba(18,58,28,.65)", 2.2, 0, -r * 0.76, 0, -r * 0.93)); circle(g, 0, 0, r * 0.7); paint(g, "#1d3b26", 1.8);
+    circle(g, 0, 0, r * 0.14); paint(g, INK, 0); if (on === "1") { circle(g, 0, 0, r * 0.7); paint(g, "rgba(255,214,77,.35)", 0); }
+  },
+  motorWheel(g, w, h, on) {
+    const r = w / 2 * 0.64; circle(g, 0, 0, r); paint(g, ball3(g, 0, 0, r, on === "1" ? C.yellow : C.steel), 1.9);
+    spokes(g, r, 4, () => { g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, r * 0.78, -0.48, 0.48); g.closePath(); paint(g, "#1d3b26", 1.1); }); circle(g, 0, 0, r * 0.32); paint(g, ball3(g, 0, 0, r * 0.32, C.red), 1.6); line(g, "#fff6df", 2, 0, -r * 0.14, 0, r * 0.14);
+  },
+  cannon(g, w, h, spent) {
+    const x = w / 2 - 1, y = h / 2 - 1; circle(g, -x + 2, 0, 5); paint(g, ball3(g, -x + 2, 0, 5, C.brass), 1.9);
+    g.beginPath(); g.moveTo(-x + 10, -y); g.lineTo(x - 7, -y + 3.5); g.lineTo(x - 7, y - 3.5); g.lineTo(-x + 10, y); g.quadraticCurveTo(-x + 1, 0, -x + 10, -y); g.closePath(); paint(g, down(g, h, spent === "1" ? ["#6b6660", "#3c3835", "#1d1a18"] : C.iron), 2.4);
+    for (const q of [-x + 13, 2]) { box(g, q - 3, -y + 0.6, 6, 2 * y - 1.2, 2); paint(g, down(g, h, C.brass), 1.6); } box(g, x - 9, -y, 9, 2 * y, 3); paint(g, down(g, h, C.brass), 2); g.beginPath(); g.ellipse(x - 1, 0, 2.6, y - 4, 0, 0, TAU); paint(g, "#14100d", 1.2); gloss(g, -x + 18, -y + 4, w * 0.24, 2.4, 0.45);
+  },
+  wheel(g) { const r = 13; circle(g, 0, 0, r); paint(g, ball3(g, 0, 0, r, C.red), 2.2); circle(g, 0, 0, r * 0.68); paint(g, "#5b2a18", 1.5); g.lineCap = "round"; spokes(g, r, 6, () => line(g, "#f0805f", 2.6, 0, 0, 0, -r * 0.7)); circle(g, 0, 0, 3.4); paint(g, ball3(g, 0, 0, 3.4, C.brass), 1.5); },
+  vacuum(g, w) { // mouth up
+    const r = w / 2 - 1; poly(g, -9, -r * 0.6, 9, -r * 0.6, 17, -r - 9, -17, -r - 9); paint(g, lin(g, -14, 0, 14, 0, C.steel), 2.1); box(g, -19, -r - 13, 38, 6, 3); paint(g, INK, 1.5);
+    circle(g, 0, 0, r); paint(g, ball3(g, 0, 0, r, C.purple)); circle(g, 0, 2, r * 0.56); paint(g, "#fff1d0", 1.8); spokes(g, r, 6, () => { box(g, -1.3, -r * 0.44, 2.6, r * 0.22, 1.3); g.fillStyle = "#6b5a48"; g.fill(); }); g.beginPath(); g.ellipse(-r * 0.45, -r * 0.52, r * 0.24, r * 0.1, -0.7, 0, TAU); g.fillStyle = "rgba(255,255,255,.8)"; g.fill();
+  },
+  scissors(g, w, h, shut) {
+    const a = shut === "1" ? 0.14 : 0.5;
+    for (const d of [-1, 1]) { g.save(); g.rotate(d * a); poly(g, -2, -3.2, 20, -1.2, 22, 1, -2, 3.2); paint(g, lin(g, 0, -3, 0, 3, C.steel), 1.7); line(g, INK, 6.4, -2, 0, -8, 0); line(g, C.red[1], 3, -2, 0, -8, 0); circle(g, -13, d * 1.5, 5.6); paint(g, null, 6, INK); circle(g, -13, d * 1.5, 5.6); paint(g, null, 2.8, "#ef5a41"); g.restore(); }
+    circle(g, 0, 0, 2.6); paint(g, ball3(g, 0, 0, 2.6, C.brass), 1.2);
+  },
+};
+
+// ---- which pictures a part is made of ----
+const sizeOfTub = (body) => { // bucket and basket: bottom, left wall, right wall
+  const [, , l, r] = body.parts, c = { x: (l.position.x + r.position.x) / 2, y: (l.position.y + r.position.y) / 2 };
+  const v = l.vertices, h = Math.max(...v.map((p, i) => Math.hypot(p.x - v[(i + 1) % v.length].x, p.y - v[(i + 1) % v.length].y)));
+  return { w: Math.hypot(l.position.x - r.position.x, l.position.y - r.position.y), h, ...c };
+};
+function layersOf(body, opts) {
+  const pl = body.plugin, type = pl.partType, a = body.angle || 0, { x, y } = body.position, moving = opts.running && !opts.reducedMotion, now = opts.now || 0;
+  const turn = moving ? now / 1000 : 0, d = (body.circleRadius || 0) * 2;
+  const L = (name, w, h, o = {}) => ({ name, w, h, x, y, a, pad: 4, state: "", ...o });
+  switch (type) {
+    case "ball": return [L("ball", d, d), L("ballGloss", d, d, { a: 0, flat: true })];
+    case "balloon": return [L("balloon", d, d, { a: 0, pad: 32 })];
+    case "gear": return [L("gear", d, d)];
+    case "gears": return [L("gear", d, d, { state: pl.role === "driver" ? "brass" : "blue" })];
+    case "bumper": return [L("bumper", d, d)];
+    case "vortex": return [L("vortex", d, d, { a: a + turn * 3 })];
+    case "portal": return [L("portal", d, d, { a: turn * 2, state: String(pl.link || "p").charCodeAt(0) % 2 ? "1" : "" })];
+    case "saw": return [L("saw", d, d, { a: a + turn * (pl.spin || 8), pad: 8 })];
+    case "vacuum": return [L("vacuum", d, d, { pad: 20 })];
+    case "motor": { const on = pl._powered ? "1" : ""; return [L("motorCase", d, d, { a: 0, state: on }), L("motorWheel", d, d, { a: on ? a + turn * (pl.spin || 4) : a, state: on, flat: true })]; }
+    case "bucket": case "zipline": { const s = sizeOfTub(body); return [L(type === "bucket" ? "bucket" : "basket", s.w, s.h, { x: s.x, y: s.y, pad: 44 })]; }
+    case "fan": return [L("fan", 54, 54, { pad: 12 }), L("fanBlades", 54, 54, { a: a + (moving ? now / 60 : 0.3), flat: true }), L("fanGuard", 54, 54, { pad: 12, flat: true })];
+    case "seesaw": { const s = bodyOwnSize(body); return [L("stand", 50, 50, { a: 0, pad: 18 }), L("seesaw", s.w, s.h)]; }
+    case "mouse": return [L("mouse", pl.w || 34, pl.h || 20, { pad: 22, flip: pl.dir < 0, state: moving && Math.floor(now / 110) % 2 ? "1" : "0" })];
+    case "cannon": { const c = Math.cos(a), s = Math.sin(a); return [L("cannon", 64, 30, { state: pl._spent ? "1" : "" }), L("wheel", 26, 26, { a: 0, x: x - c * 8, y: y - s * 8 + 9 })]; }
+    case "gate": { const f = barFrame(body); return [L("gate", f.len, f.thick, { x: pl._solidX, y: pl._solidY, a: f.angle, state: linkColor(pl.id), open: pl._retracted })]; }
+    case "button": { const s = bodyOwnSize(body); return [L("button", s.w, s.h, { pad: 10, state: `${linkColor(pl.gate)}|${pl._pressed ? 1 : 0}` })]; }
+    case "wedge": { const s = bodyOwnSize(body), c = Math.cos(-a), q = Math.sin(-a), pts = body.vertices.map(p => ({ x: (p.x - x) * c - (p.y - y) * q, y: (p.x - x) * q + (p.y - y) * c })); return [L("wedge", s.w, s.h, { pad: 50, pts })]; }
+    case "wall": case "ramp": case "platform": case "pipe": case "ice": case "sticky": case "conveyor": case "trampoline": case "mirror": case "accelerator": {
+      const upright = type === "wall" ? barFrame(body) : (({ w, h }) => ({ len: w, thick: h, angle: a }))(bodyOwnSize(body));
+      return [L(pl.brittle ? "bricks" : type, upright.len, upright.thick, { a: upright.angle, pad: type === "trampoline" ? 26 : type === "sticky" ? 12 : 4 })];
+    }
+    case "laser": return [L("laser", 26, 26, { pad: 8, state: pl._blocked ? "1" : "" })];
+    case "tnt": { const s = bodyOwnSize(body); return [L("tnt", s.w, s.h, { pad: 26, state: pl._lit ? "1" : "" })]; }
+    case "scissors": return [L("scissors", 30, 30, { pad: 14, state: pl._spent ? "1" : "" })];
+    case "cheese": return [L("cheese", 30, 22, { pad: 14 })];
+  }
+  if (!ART[type]) return null;
+  const s = bodyOwnSize(body); return [L(type, s.w, s.h, { pad: 6 })];
+}
+
+// ---- pictures, kept per size and zoom step ----
+const cache = new Map();
+function picture(l, scale, tint) {
+  const step = Math.pow(2, Math.ceil(Math.log2(Math.max(scale, 0.05)) * 2) / 2), key = [l.name, Math.round(l.w), Math.round(l.h), l.state, step, tint || "", l.pts ? l.pts.map(p => Math.round(p.x) + "," + Math.round(p.y)).join() : ""].join("|");
+  let p = cache.get(key);
+  if (p) return p;
+  if (cache.size > 500) cache.clear();
+  const W = l.w + l.pad * 2, H = l.h + l.pad * 2, c = Object.assign(document.createElement("canvas"), { width: Math.max(1, Math.ceil(W * step)), height: Math.max(1, Math.ceil(H * step)) }), g = c.getContext("2d");
+  if (tint) { g.drawImage(picture(l, scale).c, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = tint; g.fillRect(0, 0, c.width, c.height); }
+  else { g.scale(step, step); g.translate(W / 2, H / 2); g.lineJoin = "round"; ART[l.name](g, l.w, l.h, l.state, l.pts); }
+  p = { c, W: c.width / step, H: c.height / step }; cache.set(key, p);
+  return p;
+}
+export const clearWorkshopPictures = () => cache.clear(); // e.g. once the web font has arrived
+function put(ctx, l, t, tint, dx = 0, dy = 0) {
+  const p = picture(l, t.scale, tint), c = worldToScreen(l.x + dx, l.y + dy, t);
+  ctx.save(); ctx.translate(c.x, c.y); if (l.a) ctx.rotate(l.a); ctx.scale(l.flip ? -t.scale : t.scale, t.scale);
+  ctx.drawImage(p.c, -p.W / 2, -p.H / 2, p.W, p.H); ctx.restore();
+}
+
+export function drawWorkshopShadow(ctx, body, t) {
+  const layers = layersOf(body, {}); if (!layers) return;
+  ctx.save(); ctx.globalAlpha = 0.26;
+  for (const l of layers) if (!l.flat && !l.open) put(ctx, l, t, "#4a2c14", 4, 7);
+  ctx.restore();
+}
+
+export function drawWorkshopPart(ctx, body, t, opts = {}) {
+  const pl = body.plugin || {};
+  if (pl.partType === "rope") return true;
+  const layers = layersOf(body, opts); if (!layers) return false;
+  ctx.save();
+  if (pl.partType === "ball" && opts.squash && body.velocity) { // stretch along the way it flies
+    const c = worldToScreen(body.position.x, body.position.y, t), a = Math.atan2(body.velocity.y, body.velocity.x) + Math.PI / 2;
+    ctx.translate(c.x, c.y); ctx.rotate(a); ctx.scale(opts.squash.sx, opts.squash.sy); ctx.rotate(-a); ctx.translate(-c.x, -c.y);
+  }
+  if (pl.partType === "zipline") {
+    const a = worldToScreen(pl.x1, pl.y1 - 48, t), b = worldToScreen(pl.x2, pl.y2 - 48, t), s = t.scale;
+    for (const [lw, c] of [[5, INK], [2.4, "#c9b48c"]]) { ctx.strokeStyle = c; ctx.lineWidth = Math.max(1, lw * s); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+    for (const p of [a, b]) { ctx.beginPath(); ctx.arc(p.x, p.y, 7 * s, 0, TAU); ctx.fillStyle = C.brass[1]; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1, 2 * s); ctx.stroke(); }
+  }
+  for (const l of layers) {
+    if (l.open) { ctx.globalAlpha = 0.28; put(ctx, l, t); ctx.globalAlpha = 1; } else put(ctx, l, t);
+    if (opts.flash > 0) { ctx.globalAlpha = opts.flash * 0.55; put(ctx, l, t, "#ffffff"); ctx.globalAlpha = 1; }
+  }
+  const s = t.scale, moving = opts.running && !opts.reducedMotion, now = opts.now || 0, c = worldToScreen(body.position.x, body.position.y, t);
+  if (pl.partType === "conveyor") { // arrows run the way the belt pushes
+    const { w } = bodyOwnSize(body), dir = conveyorDir(body) * (Math.cos(body.angle) < 0 ? -1 : 1), step = 30, k = moving ? (now * 0.09) % step : 0;
+    ctx.translate(c.x, c.y); ctx.rotate(body.angle); ctx.scale(s, s); ctx.beginPath(); ctx.rect(-w / 2 + 15, -9, w - 30, 18); ctx.clip(); ctx.lineCap = ctx.lineJoin = "round";
+    for (let x = -w / 2 - step + dir * k; x < w / 2 + step; x += step) for (const [lw, col] of [[5.4, INK], [3, "#ffd23f"]]) line(ctx, col, lw, x - dir * 3, -4.6, x + dir * 3, 0, x - dir * 3, 4.6);
+  } else if (pl.partType === "fan") { // the wind
+    const k = moving ? (now / 500) % 1 : 0.4; ctx.translate(c.x, c.y); ctx.rotate(body.angle || 0); ctx.scale(s, s); ctx.lineCap = "round"; ctx.globalAlpha = 0.75 * (1 - k * 0.6);
+    for (const x of [-15, 0, 15]) { const y = -40 - k * 16 - (x ? 0 : 5); ctx.strokeStyle = "#4a9fd0"; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 3.5, y - 5, x, y - 9); ctx.quadraticCurveTo(x - 3.5, y - 13, x, y - 17); ctx.stroke(); }
+  }
+  ctx.restore();
+  return true;
+}
+
+// A braided cord with a brass hook at the top and a knot at the end.
+export function drawWorkshopRopes(ctx, bodies, t) {
+  const links = (bodies || []).filter(b => b.plugin && b.plugin.partType === "rope"); if (!links.length) return;
+  const s = t.scale, at = (b) => worldToScreen(b.position.x, b.position.y, t);
+  ctx.save(); ctx.lineCap = "round";
+  for (const [c, w, dash] of [[INK, 8.4], ["#e6bf7c", 5], ["#a8743a", 1.8, [3, 4]]]) {
+    ctx.strokeStyle = c; ctx.lineWidth = Math.max(1, w * s); ctx.setLineDash(dash ? dash.map(v => v * s) : []);
+    links.forEach((b, i) => { const p = links[i - 1]; if (!p || b.plugin.ropePrev !== p.id || b.plugin._loose) return; const u = at(p), v = at(b); ctx.beginPath(); ctx.moveTo(u.x, u.y); ctx.lineTo(v.x, v.y); ctx.stroke(); });
+  }
+  ctx.setLineDash([]);
+  links.forEach((b, i) => {
+    const end = !links[i + 1] || links[i + 1].plugin.ropePrev !== b.id; if (!b.isStatic && !end) return;
+    const p = at(b), r = (b.isStatic ? 9 : 7.5) * s; ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(1.5, r), 0, TAU); ctx.fillStyle = ball3(ctx, p.x, p.y, Math.max(1.5, r), b.isStatic ? C.brass : C.wood); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1, 2 * s); ctx.stroke();
+    if (b.isStatic) { ctx.beginPath(); ctx.arc(p.x, p.y, 2.6 * s, 0, TAU); ctx.fillStyle = INK; ctx.fill(); }
+  });
+  ctx.restore();
+}
+
+// The same drawing for the tray, as a picture that fits a square of `px` CSS pixels.
+const ICON = { // type: [painters…], width, height of the drawing, turn
+  ramp: [70, 16, -0.3], wall: [70, 24, 0], platform: [72, 18, 0], pipe: [70, 16, 0.5], ice: [70, 16, 0], sticky: [64, 18, 0], conveyor: [76, 18, 0], mirror: [70, 14, 0.78], accelerator: [66, 16, 0], oneway: [70, 16, 0],
+  trampoline: [84, 18, 0], seesaw: [90, 16, -0.2], pinwheel: [74, 12, 0.6], gate: [70, 20, Math.PI / 2], button: [58, 14, 0], domino: [16, 66, 0], bowlingpin: [22, 66, 0], spring: [40, 56, 0], bucket: [72, 56, 0], zipline: [70, 34, 0], cannon: [64, 30, -0.4],
+};
+const ICON_LAYERS = { ball: ["ball", "ballGloss"], fan: ["fan", "fanBlades", "fanGuard"], seesaw: ["stand", "seesaw"], motor: ["motorCase", "motorWheel"], cannon: ["cannon", "wheel"], zipline: ["basket"], gears: ["gear"] };
+const icons = new Map();
+export function workshopIcon(type, px = 42) {
+  const names = ICON_LAYERS[type] || [type]; if (type !== "rope" && !ART[names[0]]) return null;
+  const size = px * 3;
+  if (!icons.has(type + px)) {
+    const c = Object.assign(document.createElement("canvas"), { width: 400, height: 400 }), g = c.getContext("2d"), [w, h, turn] = ICON[type] || [{ ball: 36, cheese: 30, laser: 26, outlet: 26, mouse: 34, scissors: 30, crate: 56, weight: 50, tnt: 40, balloon: 44, saw: 48, bumper: 52, vacuum: 52, portal: 56 }[type] || 60, { cheese: 22, outlet: 34, mouse: 20 }[type] || 0, 0];
+    g.translate(200, 200); g.scale(2.4, 2.4); g.lineJoin = "round";
+    if (type === "rope") { for (const [q, col] of [[9, INK], [5, "#e6bf7c"]]) { g.strokeStyle = col; g.lineWidth = q; g.lineCap = "round"; g.beginPath(); g.moveTo(0, -24); g.bezierCurveTo(14, -8, -14, 6, 0, 24); g.stroke(); } }
+    else names.forEach(n => { g.save(); if (n !== "stand" && n !== "wheel") g.rotate(turn); else if (n === "wheel") g.translate(-7, 11); const pts = type === "wedge" ? [{ x: -30, y: 24 }, { x: 30, y: 24 }, { x: 30, y: -30 }] : null; ART[n](g, w, h || w, n === "gate" ? linkColor("g1") : n === "button" ? "#ff6b5e|0" : n === "mouse" ? "0" : type === "gear" || type === "gears" ? "brass" : "", pts); if (n === "conveyor") for (const x of [-15, 0, 15]) for (const [lw, col] of [[5.4, INK], [3, "#ffd23f"]]) line(g, col, lw, x - 3, -4.6, x + 3, 0, x - 3, 4.6); g.restore(); });
+    // crop to what was drawn
+    const d = g.getImageData(0, 0, 400, 400).data; let x0 = 400, y0 = 400, x1 = 0, y1 = 0;
+    for (let y = 0; y < 400; y += 2) for (let x = 0; x < 400; x += 2) if (d[(y * 400 + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    const k = Math.min(size / (x1 - x0 + 4), size / (y1 - y0 + 4)), o = Object.assign(document.createElement("canvas"), { width: size, height: size }), q = o.getContext("2d");
+    q.drawImage(c, x0 - 2, y0 - 2, x1 - x0 + 4, y1 - y0 + 4, (size - (x1 - x0 + 4) * k) / 2, (size - (y1 - y0 + 4) * k) / 2, (x1 - x0 + 4) * k, (y1 - y0 + 4) * k);
+    icons.set(type + px, o.toDataURL("image/png"));
+  }
+  const img = new Image(); img.src = icons.get(type + px); img.alt = ""; img.draggable = false; img.className = "wsicon";
+  return img;
+}

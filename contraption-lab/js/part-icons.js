@@ -8,6 +8,8 @@
 // DEFS holds the shared gradients; it is injected once into the page (tray) and
 // inlined into each rasterized sprite (canvas) so the gradients resolve offscreen.
 
+import { workshopIcon } from "./workshop-art.js";
+
 export const DEFS = `
 <linearGradient id="clWoodL" x1="0" y1="0" x2="0.55" y2="1"><stop offset="0" stop-color="#e6b478"/><stop offset="1" stop-color="#a86d2c"/></linearGradient>
 <linearGradient id="clWoodD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a6630"/><stop offset="1" stop-color="#5e3c18"/></linearGradient>
@@ -87,6 +89,13 @@ export function iconSVG(type) {
 }
 
 export const hasIcon = (type) => !!ART[type];
+
+// Put the tray picture of a part into `el`, in the look of the current theme.
+export function fillIcon(el, type) {
+  const own = document.documentElement.dataset.theme === "toy" && workshopIcon(type);
+  if (own) el.replaceChildren(own); else if (ART[type]) el.innerHTML = iconSVG(type); else return false;
+  return true;
+}
 
 // Parts whose physics body is a SINGLE square-ish body, so the 40×40 emblem reads
 // correctly on the canvas without distortion. Excluded on purpose:

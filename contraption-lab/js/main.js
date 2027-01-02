@@ -4,14 +4,15 @@ import { Sim, isRotatable, MAX_RUN_MS } from "./engine.js";
 import { Camera, stageRect } from "./camera.js";
 import { drawWorld, resizeCanvas } from "./render.js";
 import { worldToScreen, fitTransform } from "./geom.js";
-import { tokens, applyTheme, loadTheme, THEMES } from "./theme.js";
+import { tokens, applyTheme, pickTheme, loadTheme, THEMES } from "./theme.js";
+import { clearWorkshopPictures } from "./workshop-art.js";
 import { PARTS, makePart } from "./parts.js";
 import { PlacementController, trayAngle } from "./input.js";
 import { recordSolve, isSolved, getProgress } from "./progress.js";
 import { init as cloudInit, cloud, user as cloudUser, pushProgress, pullProgress, leaderboard } from "./cloud.js";
 import { mountAccountUI, setIndicator } from "./auth-ui.js";
 import { preloadSprites, resolveSprite } from "./sprites.js";
-import { iconSVG, hasIcon } from "./part-icons.js";
+import { fillIcon } from "./part-icons.js";
 import { sfx, setMuted, isMuted } from "./sound.js";
 import { Fx, impactIntensity } from "./fx.js";
 
@@ -65,7 +66,7 @@ function fillThemeSelect() {
   const sel = $("themeSel");
   sel.innerHTML = THEMES.map(t=>`<option value="${t.id}">${t.label}</option>`).join("");
   sel.value = loadTheme();
-  sel.onchange = () => applyTheme(sel.value);
+  sel.onchange = () => pickTheme(sel.value);
 }
 
 // ---------------------------------------------------------------- parts tray
@@ -99,7 +100,7 @@ function buildPalette() {
     b.title = labelOf(inv.type);
     b.setAttribute("aria-label", `${labelOf(inv.type)}, ${left} left`);
     const thumb = document.createElement("span"); thumb.className = "ptthumb";
-    if (hasIcon(inv.type)) thumb.innerHTML = iconSVG(inv.type); else thumb.textContent = labelOf(inv.type).slice(0, 2);
+    if (!fillIcon(thumb, inv.type)) thumb.textContent = labelOf(inv.type).slice(0, 2);
     const name = document.createElement("span"); name.className = "ptname"; name.textContent = labelOf(inv.type);
     const badge = document.createElement("span"); badge.className = "ptbadge"; badge.textContent = `×${left}`;
     b.append(thumb, name, badge);
@@ -725,6 +726,7 @@ window.addEventListener("hashchange", route);
 if (typeof ResizeObserver === "function") new ResizeObserver(() => resize()).observe(canvas); else window.addEventListener("resize", resize);
 
 applyTheme(loadTheme()); fillThemeSelect();
+if (document.fonts) document.fonts.ready.then(clearWorkshopPictures); // letters on the parts use the web font
 
 // Mute button — toggles a visual state class (keeps the SVG icon intact).
 function updateMuteButton() {
@@ -740,7 +742,7 @@ document.getElementById("muteBtn").onclick = () => {
 };
 updateMuteButton();
 
-new MutationObserver(()=>{ const newTheme = document.documentElement.dataset.theme; preloadSprites(newTheme).then(draw); }).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+new MutationObserver(()=>{ const newTheme = document.documentElement.dataset.theme; preloadSprites(newTheme).then(() => { if (sim) buildPalette(); draw(); }); }).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
 preloadSprites(loadTheme()).then(() => {
   route();
   requestAnimationFrame(tick);

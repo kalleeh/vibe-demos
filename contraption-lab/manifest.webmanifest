@@ -6,8 +6,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#13233f",
-  "theme_color": "#13233f",
+  "background_color": "#f3e2c0",
+  "theme_color": "#e6b673",
   "lang": "en",
   "categories": ["games", "entertainment"],
   "icons": [ { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" } ]

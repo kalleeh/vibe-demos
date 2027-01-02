@@ -35,6 +35,39 @@ function grid(g, W, H, step, color, width) {
   g.stroke();
 }
 
+// The inventor's workshop: a pegboard with tools, a window, a shelf and the bench. It repeats
+// along a wide machine. Kept pale, so the parts in front stand out.
+function workshop(g, W, H) {
+  const big = Math.max(1, W / 1440); g.scale(big, big); W /= big; H /= big; // a big machine gets a big room, not more clutter
+  g.lineJoin = g.lineCap = "round";
+  g.fillStyle = "#f5e6c6"; g.fillRect(0, 0, W, H);
+  g.fillStyle = "rgba(150,105,55,.20)"; for (let y = 20; y < H - 120; y += 40) for (let x = 20; x < W; x += 40) { g.beginPath(); g.arc(x, y, 2.6, 0, TAU); g.fill(); }
+  g.strokeStyle = "rgba(150,105,55,.16)"; g.lineWidth = 2; for (let x = 480; x < W; x += 480) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+  const edge = "rgba(120,80,40,.34)", shape = (fill, fn) => { g.beginPath(); fn(); g.fillStyle = fill; g.fill(); g.strokeStyle = edge; g.lineWidth = 3; g.stroke(); };
+  const at = (x, y, a, fn) => { g.save(); g.translate(x, y); g.rotate(a); fn(); g.restore(); };
+  const wood = "#e3c08c", metal = "#dcdccf", red = "#eab89c", blue = "#c3d5d2", green = "#cfd8ac";
+  const hammer = () => { shape(wood, () => g.rect(-8, -30, 16, 130)); shape(metal, () => { g.moveTo(-46, -58); g.lineTo(30, -58); g.lineTo(44, -50); g.lineTo(44, -34); g.lineTo(-46, -30); g.closePath(); }); };
+  const wrench = () => shape(metal, () => { g.moveTo(-9, 80); g.lineTo(-9, -36); g.arc(0, -58, 24, 2.0, -2.1, false); g.lineTo(-9, -58); g.lineTo(9, -58); g.arc(0, -58, 24, -1.05, 1.14, false); g.lineTo(9, 80); g.arc(0, 80, 9, 0, Math.PI); g.closePath(); });
+  const saw = () => { shape(metal, () => { g.moveTo(-90, -22); g.lineTo(70, -30); g.lineTo(70, 26); for (let i = 0; i < 16; i++) { g.lineTo(65 - i * 10, 16 - i * 0.3); g.lineTo(60 - i * 10, 25 - i * 0.7); } g.closePath(); }); shape(red, () => { g.moveTo(66, -36); g.lineTo(118, -30); g.quadraticCurveTo(130, 6, 112, 36); g.lineTo(66, 32); g.closePath(); }); shape("#f5e6c6", () => g.ellipse(94, 2, 11, 17, 0, 0, TAU)); };
+  const driver = () => { shape(metal, () => g.rect(-4, -20, 8, 84)); shape(red, () => { g.moveTo(-12, -24); g.lineTo(12, -24); g.lineTo(14, -74); g.quadraticCurveTo(0, -88, -14, -74); g.closePath(); }); };
+  const square = () => shape(wood, () => { g.moveTo(-70, 60); g.lineTo(80, 60); g.lineTo(-70, -80); g.closePath(); g.moveTo(-44, 36); g.lineTo(-44, -20); g.lineTo(18, 36); g.closePath(); });
+  const window_ = () => { shape("#d9ebe6", () => g.rect(-130, -100, 260, 200)); g.fillStyle = "rgba(255,255,255,.75)"; for (const [x, y, r] of [[-60, -30, 26], [-30, -40, 32], [4, -28, 24], [70, 30, 20], [92, 26, 16]]) { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); } g.strokeStyle = wood; g.lineWidth = 15; g.strokeRect(-130, -100, 260, 200); g.lineWidth = 9; g.beginPath(); g.moveTo(0, -100); g.lineTo(0, 100); g.moveTo(-130, 0); g.lineTo(130, 0); g.stroke(); shape(wood, () => g.rect(-150, 104, 300, 16)); };
+  const shelf = () => {
+    for (const [x, w, h, c] of [[-150, 22, 84, red], [-126, 18, 96, blue], [-106, 26, 78, green], [-78, 18, 90, wood]]) shape(c, () => g.rect(x, -h, w, h));
+    for (const [x, c] of [[-20, blue], [34, red], [88, green]]) { shape("rgba(235,244,238,.9)", () => g.rect(x, -56, 42, 56)); g.fillStyle = c; g.fillRect(x + 3, -32, 36, 29); shape(metal, () => g.rect(x - 2, -66, 46, 12)); }
+    shape(wood, () => g.rect(-170, 0, 330, 14)); for (const x of [-130, 120]) shape(wood, () => { g.moveTo(x, 14); g.lineTo(x + 12, 14); g.lineTo(x + 12, 48); g.closePath(); });
+  };
+  const plan = () => { shape("#c9dbe0", () => g.rect(-95, -66, 190, 132)); g.strokeStyle = "rgba(255,255,255,.95)"; g.lineWidth = 2.5; gearOutline(g, -36, 4, 32, 9); gearOutline(g, 30, -14, 19, 7); g.beginPath(); g.moveTo(-80, 50); g.lineTo(78, 50); g.stroke(); for (const x of [-90, 90]) shape(red, () => g.arc(x, -60, 6, 0, TAU)); };
+  const items = [[hammer, 150, 190, 0.1], [window_, 1010, 190, 0], [saw, 420, 150, -0.05], [wrench, 650, 200, -0.14], [driver, 770, 180, 0.05], [plan, 290, 440, -0.04], [shelf, 720, 490, 0], [square, 1080, 480, 0]];
+  const tileW = 1280, tileH = 620;
+  for (let j = 0, y = 0; y < H - 200; y += tileH, j++) for (let x = -(j % 2) * 640; x < W; x += tileW) for (const [fn, dx, dy, a] of items) if (y + dy < H - 230) at(x + dx, y + dy, a, fn);
+  g.fillStyle = "rgba(245,230,198,.42)"; g.fillRect(0, 0, W, H); // haze: this is far behind the machine
+  // the bench
+  const top = H - 118; g.fillStyle = "#dcae74"; g.fillRect(0, top, W, 26); g.fillStyle = "rgba(255,255,255,.35)"; g.fillRect(0, top, W, 5); g.fillStyle = "#c08a50"; g.fillRect(0, top + 26, W, H - top);
+  g.strokeStyle = "rgba(110,66,28,.35)"; g.lineWidth = 3; g.beginPath(); g.moveTo(0, top); g.lineTo(W, top); g.moveTo(0, top + 26); g.lineTo(W, top + 26); g.stroke();
+  for (let x = 60; x < W; x += 320) { g.strokeRect(x, top + 42, 230, 90); g.beginPath(); g.arc(x + 115, top + 68, 9, 0, TAU); g.stroke(); }
+}
+
 // Everything below is in world units (the context is scaled), so scenes line up with parts.
 const SCENES = {
   blueprint(g, W, H) {
@@ -66,18 +99,25 @@ const SCENES = {
     g.fillStyle = "rgba(190,230,255,.5)";
     for (let i = 0; i < 46; i++) g.fillRect((i * 367) % W, (i * 149) % 300, 2 + (i % 2), 2 + (i % 2));
   },
-  toy(g, W, H) {                                       // playroom: soft dots and building blocks
-    g.fillStyle = "rgba(108,140,255,.10)";
-    for (let y = 40, r = 0; y < H; y += 60, r++) for (let x = (r % 2) * 30 + 30; x < W; x += 60) { g.beginPath(); g.arc(x, y, 5, 0, TAU); g.fill(); }
-    const block = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); for (let i = 14; i < w - 10; i += 32) g.fillRect(x + i, y - 10, 18, 10); };
-    block(40, H - 60, 150, 60, "rgba(255,122,89,.20)"); block(70, H - 130, 92, 60, "rgba(52,199,89,.18)");
-    block(W - 230, H - 60, 190, 60, "rgba(108,140,255,.20)"); block(W - 190, H - 130, 92, 60, "rgba(255,200,60,.22)");
-  },
+  toy: workshop,
 };
 const FRAME = {
   blueprint: ["#0b2038", "#7fb2ee", "rgba(4,12,24,.55)"], cartoon: ["#b97a3c", "#6e3f18", "rgba(120,70,20,.16)"],
-  neon: ["#1b1040", "#a46bff", "rgba(0,0,0,.5)"], toy: ["#ffffff", "#b6c3dd", "rgba(60,80,130,.10)"],
+  neon: ["#1b1040", "#a46bff", "rgba(0,0,0,.5)"], toy: ["#c98b4b", "#7a4a22", "rgba(110,70,30,.20)"],
 };
+
+// A detailed scene is painted once per world size; seen close up it goes a little soft, like
+// something further away.
+const stills = new Map();
+function still(scene, W, H) {
+  const key = W + "x" + H;
+  if (!stills.has(key)) {
+    if (stills.size > 2) stills.clear();
+    const k = Math.min(1.25, 2400 / W), c = Object.assign(document.createElement("canvas"), { width: Math.round(W * k), height: Math.round(H * k) }), g = c.getContext("2d");
+    g.scale(k, k); scene(g, W, H); stills.set(key, c);
+  }
+  return stills.get(key);
+}
 
 function paint(g, theme, themeId, t, w, h, W, H) {
   const [post, edge, outside] = FRAME[themeId] || FRAME.blueprint;
@@ -86,7 +126,8 @@ function paint(g, theme, themeId, t, w, h, W, H) {
   g.save();
   g.translate(a.x, a.y); g.scale(t.scale, t.scale);
   g.beginPath(); g.rect(0, 0, W, H); g.clip();
-  (SCENES[themeId] || SCENES.blueprint)(g, W, H);
+  const scene = SCENES[themeId] || SCENES.blueprint;
+  if (scene === workshop) g.drawImage(still(scene, W, H), 0, 0, W, H); else scene(g, W, H);
   // no floor: the bottom edge fades to show that things fall out there
   const pit = g.createLinearGradient(0, H - 70, 0, H);
   pit.addColorStop(0, "rgba(0,0,0,0)"); pit.addColorStop(1, "rgba(0,0,0,.34)");

@@ -3,6 +3,7 @@ import { resolveSprite, getImage } from "./sprites.js";
 import { squashStretch } from "./fx.js";
 import { drawPartArt, drawRopes, bodyOwnSize, effectRange, linkColor } from "./part-art.js";
 import { drawBackdrop } from "./backdrop.js";
+import { drawWorkshopPart, drawWorkshopShadow, drawWorkshopRopes } from "./workshop-art.js";
 
 // Pure helper: compute render-only sprite rotation (NEVER affects physics).
 // Returns baseAngle when not running/reduced-motion/no-spin; else baseAngle + spin*time.
@@ -131,12 +132,8 @@ function drawZipline(ctx, body, transform, opts = {}) {
 // the engine (pl._beamPoints/_blocked, render-only consumption). Beam tints
 // success-green while blocked (gate open), warm accent otherwise, so the state
 // reads at a glance with no HUD text.
-function drawLaser(ctx, body, transform, theme, opts = {}) {
-  if (!body.plugin || body.plugin.partType !== "laser") return false;
-  const t = transform;
-  const pl = body.plugin;
-  const now = opts.now || 0;
-  const pulse = opts.reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(now / 220);
+function drawBeam(ctx, body, t, theme, opts = {}) {
+  const pl = body.plugin, pulse = opts.reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin((opts.now || 0) / 220);
 
   if (pl._beamPoints && pl._beamPoints.length > 1) {
     ctx.save();
@@ -154,7 +151,11 @@ function drawLaser(ctx, body, transform, theme, opts = {}) {
     ctx.stroke();
     ctx.restore();
   }
-
+}
+function drawLaser(ctx, body, transform, theme, opts = {}) {
+  if (!body.plugin || body.plugin.partType !== "laser") return false;
+  const t = transform, pl = body.plugin, pulse = opts.reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin((opts.now || 0) / 220);
+  drawBeam(ctx, body, t, theme, opts);
   const center = worldToScreen(body.position.x, body.position.y, t);
   const s = 13 * t.scale;
   ctx.save();
@@ -245,26 +246,22 @@ function drawCannon(ctx, body, transform, opts = {}) {
 
 // Vacuum: housing + a faint translucent cone overlay showing the suction area
 // (static per-frame alpha — reads clearly without extra animation budget).
+function drawCone(ctx, body, t, theme) {
+  const pl = body.plugin, c = worldToScreen(body.position.x, body.position.y, t), half = pl.coneAngle || Math.PI / 3;
+  ctx.save(); ctx.translate(c.x, c.y); ctx.rotate((body.angle || pl.angle || 0) - Math.PI / 2);
+  ctx.fillStyle = theme.accent || "#9ad6ff"; ctx.globalAlpha = 0.12;
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, (pl.range || 220) * t.scale, -half, half); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
 function drawVacuum(ctx, body, transform, theme, opts = {}) {
   if (!body.plugin || body.plugin.partType !== "vacuum") return false;
   const t = transform;
   const pl = body.plugin;
   const center = worldToScreen(body.position.x, body.position.y, t);
   const r = 26 * t.scale;
-  const faceAngle = (body.angle || pl.angle || 0) - Math.PI / 2;
-  const coneHalf = pl.coneAngle || Math.PI / 3;
-  const range = (pl.range || 220) * t.scale;
+  drawCone(ctx, body, t, theme);
   ctx.save();
   ctx.translate(center.x, center.y);
-  // cone overlay (drawn in world-facing direction, not rotated with the housing scale below)
-  ctx.save();
-  ctx.rotate(faceAngle);
-  ctx.fillStyle = theme.accent || "#9ad6ff";
-  ctx.globalAlpha = 0.12;
-  ctx.beginPath(); ctx.moveTo(0, 0);
-  ctx.arc(0, 0, range, -coneHalf, coneHalf);
-  ctx.closePath(); ctx.fill();
-  ctx.restore();
   // housing
   const grad = ctx.createRadialGradient(0, 0, r * 0.15, 0, 0, r);
   grad.addColorStop(0, "#eef3f7"); grad.addColorStop(1, "#697686");
@@ -450,7 +447,8 @@ function withAlpha(c, a) {
   return `rgba(${r},${g},${b},${al})`;
 }
 // Drop shadow: the part's own outline, offset — so it follows the real shape.
-function drawBodyShadow(ctx, body, t) {
+function drawBodyShadow(ctx, body, t, themeId) {
+  if (themeId === "toy") { drawWorkshopShadow(ctx, body, t); return; }
   const d = 5 * t.scale;
   ctx.fillStyle = "rgba(0,0,0,.2)";
   for (const part of body.parts && body.parts.length > 1 ? body.parts.slice(1) : [body]) {
@@ -490,6 +488,11 @@ function drawTrail(ctx, trail, t, theme) {
 
 // One part, whichever routine owns it. Returns false if only the plain outline is left.
 function drawPart(ctx, body, t, theme, o) {
+  if (o.themeId === "toy" && body.plugin) {
+    if (body.plugin.partType === "laser") drawBeam(ctx, body, t, theme, o);
+    if (body.plugin.partType === "vacuum") drawCone(ctx, body, t, theme);
+    if (drawWorkshopPart(ctx, body, t, o)) return true;
+  }
   if (drawPartArt(ctx, body, t, o) || drawSaw(ctx, body, t, o) || drawOneway(ctx, body, t) || drawZipline(ctx, body, t, o)
     || drawLaser(ctx, body, t, theme, o) || drawMouse(ctx, body, t, o) || drawMotor(ctx, body, t, o)
     || drawCannon(ctx, body, t, o) || drawVacuum(ctx, body, t, theme, o)) return true;
@@ -532,10 +535,10 @@ export function drawWorld(ctx, state, transform, theme, opts = {}) {
   for (const body of shown) {
     if (body.plugin && body.plugin.partType === "boundary") continue;
     if (body.plugin && ["goal", "rope", "gate", "portal", "vortex", "oneway"].includes(body.plugin.partType)) continue;
-    drawBodyShadow(ctx, body, t);
+    drawBodyShadow(ctx, body, t, opts.themeId);
   }
 
-  drawRopes(ctx, state.bodies, t);
+  (opts.themeId === "toy" ? drawWorkshopRopes : drawRopes)(ctx, state.bodies, t);
 
   // bodies
   const isBall = (b) => b.plugin && b.plugin.partType === "ball"; // drawn last, so nothing placed over it hides it
@@ -608,7 +611,7 @@ export function drawWorld(ctx, state, transform, theme, opts = {}) {
     const beat = isHint && !opts.reducedMotion ? 0.5 + 0.5 * Math.sin((opts.now || 0) / 260) : 1;
     ctx.globalAlpha = isHint ? 0.5 + 0.3 * beat : 0.7;
     g.bodies.forEach(b => drawRange(ctx, b, t, theme));
-    if (g.bodies[0].plugin.partType === "rope") drawRopes(ctx, g.bodies, t);
+    if (g.bodies[0].plugin.partType === "rope") (opts.themeId === "toy" ? drawWorkshopRopes : drawRopes)(ctx, g.bodies, t);
     for (const b of g.bodies) drawGhostPart(ctx, b, t, theme, opts, ctx.globalAlpha);
     ctx.globalAlpha = 1;
     drawSelection(ctx, g.bodies, t, { accent: g.valid === false ? "#ff4d4d" : isHint ? theme.goal : theme.accent }, opts);
