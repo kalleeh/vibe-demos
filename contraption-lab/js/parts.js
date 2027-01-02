@@ -11,7 +11,8 @@ export const PARTS = {
   },
   wall: {
     label: "Wall", movable: true, fixedByDefault: true,
-    build: (s, M) => ({ bodies: [cat(M,"wall",s.tag)(M.Bodies.rectangle(s.x, s.y, s.w||120, s.h||24, { isStatic:true, angle:s.angle||0, friction:0.4 }))], constraints: [] }),
+    // `brittle`: a cracked wall that TNT blows away.
+    build: (s, M) => { const b = cat(M,"wall",s.tag)(M.Bodies.rectangle(s.x, s.y, s.w||120, s.h||24, { isStatic:true, angle:s.angle||0, friction:0.4 })); if (s.brittle) b.plugin.brittle = true; return { bodies: [b], constraints: [] }; },
   },
   ramp: {
     label: "Ramp", movable: true, fixedByDefault: true,
@@ -26,7 +27,7 @@ export const PARTS = {
   balloon: {
     label: "Balloon", movable: true, fixedByDefault: false,
     // negative-ish density + applied upward force handled by engine via plugin.lift
-    build: (s, M) => { const b = M.Bodies.circle(s.x, s.y, s.r||22, { density:0.0009, frictionAir:0.04, restitution:0.2 }); b.plugin = { partType:"balloon", tag:s.tag||null, lift:0.0009 }; return { bodies:[b], constraints:[] }; },
+    build: (s, M) => { const b = M.Bodies.circle(s.x, s.y, s.r||22, { density:0.0009, frictionAir:0.04, restitution:0.2 }); b.plugin = { partType:"balloon", tag:s.tag||null, lift:s.lift||0.0009 }; return { bodies:[b], constraints:[] }; },
   },
   bucket: {
     label: "Bucket", movable: true, fixedByDefault: false,
@@ -167,7 +168,7 @@ export const PARTS = {
         M.Bodies.rectangle(s.x+w/2, s.y, t, h, {}),
       ];
       const body=M.Body.create({parts, isStatic:true, friction:0.4});
-      body.plugin={partType:"zipline",tag:s.tag||null,x1:s.x,y1:s.y,x2:s.x2??s.x,y2:s.y2??(s.y+240),t:0,speed:s.speed??0.15};
+      body.plugin={partType:"zipline",tag:s.tag||null,x1:s.x,y1:s.y,x2:s.x2??s.x,y2:s.y2??(s.y+240),t:0,speed:s.speed??0.15,dump:!!s.dump};
       return {bodies:[body],constraints:[]};
     } },
   laser: { label:"Laser", movable:true, fixedByDefault:true,

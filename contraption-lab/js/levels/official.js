@@ -5,6 +5,8 @@
 // center-based. Levels build a gentle sloped floor toward a goal pocket so a
 // gravity-fed roll is the core mechanic; later levels add parts and steeper paths.
 
+import { MACHINES } from "./machines.js";
+
 // `text`: { goal: the one-line aim, hint: { text, part } } — the hint first shows its
 // sentence, then outlines `part` (one placement of the documented solution).
 export const lvl = (id, title, goal, fixed, start, inventory, par, text = {}) =>
@@ -13,7 +15,8 @@ export const D = Math.PI / 12; // one rotate step (15°)
 
 export const goalAt = (x, y, w=180, h=150) => ({ type:"dwell", object:"ball", zone:{x,y,w,h}, ms:400 });
 
-export const OFFICIAL_LEVELS = [
+// Hand-made levels. Which of them are in the arc, and which are practice, is decided below.
+const HAND_MADE = [
   // 01 — First Drop: teach ramp. The ball drops off the first slope's edge into a
   // gap it can't cross alone; the ramp bridges the drop onto the goal slope.
   lvl("official-01","First Drop", goalAt(1040,560),
@@ -287,7 +290,7 @@ export const OFFICIAL_LEVELS = [
 
   // 20 — Grand Contraption: gear, dominoes, button and gate, motor wheel, trampoline and
   // a jammed crate, each with one piece missing.
-  lvl("official-20","Grand Contraption", goalAt(1120,610,200,140),
+  lvl("official-20","The Missing Four", goalAt(1120,610,200,140),
     [ {type:"wall",x:130,y:120,w:190,h:20,angle:0.2},
       {type:"wall",x:400,y:182,w:380,h:20},
       {type:"button",x:556,y:165,w:60,gate:"g1"},
@@ -310,3 +313,16 @@ export const OFFICIAL_LEVELS = [
     [ {type:"domino",count:1}, {type:"outlet",count:1}, {type:"trampoline",count:1}, {type:"saw",count:1} ], {parts:4},
     { goal:"Four pieces are missing. Follow the machine from the top left.", hint:{ text:"Start with the hole in the domino row, then power the wheel.", part:{type:"domino",x:380,y:140} } }),
 ];
+
+const byId = Object.fromEntries([...HAND_MADE, ...MACHINES].map(l => [l.id, l]));
+const pick = (ids) => ids.map(id => byId[id]);
+
+// The arc: one part to place at first, thirteen in the last machine. Ids are keys in saved
+// progress and on the leaderboards, so a level that changes gets a new id.
+export const OFFICIAL_LEVELS = pick(["official-01", "official-02", "official-11", "official-14", "official-16",
+  "machine-06", "official-19", "machine-08", "machine-09", "official-20",
+  "machine-11", "machine-12", "machine-13", "machine-14", "machine-15", "machine-16",
+  "machine-17", "machine-18", "machine-19", "machine-20"]);
+
+// Small one-idea levels: practice for the parts the machines are made of.
+export const PRACTICE_LEVELS = HAND_MADE.filter(l => !OFFICIAL_LEVELS.includes(l));

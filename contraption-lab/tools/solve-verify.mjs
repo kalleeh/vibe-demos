@@ -2,7 +2,7 @@
 // each level reaches "won" with its documented solution, placed EXACTLY the way the
 // play UI places parts. Committed so it survives. Exit 0 only if every pass is green.
 //
-// Usage: node tools/solve-verify.mjs
+// Usage: node tools/solve-verify.mjs [k/n]   (k/n: only every n-th level, to run parts side by side)
 //
 // Pass 1 — player path: every solution part goes through Sim.addPlayerPart(type,x,y,
 //          angle) — the only call input.js makes — so nothing the UI can't set (custom
@@ -25,7 +25,7 @@ globalThis.Matter = require("../vendor/matter.min.js");
 const { Sim, STEP_MS } = await import("../js/engine.js");
 const { makePart } = await import("../js/parts.js");
 const { ROTATE_STEP, snapAngle, PLACE_GRID } = await import("../js/geom.js");
-const { OFFICIAL_LEVELS } = await import("../js/levels/official.js");
+const { OFFICIAL_LEVELS, PRACTICE_LEVELS } = await import("../js/levels/official.js");
 const { LAB_LEVELS } = await import("../js/levels/lab.js");
 const { validateLevel } = await import("../js/level.js");
 import { SOLUTIONS, LAB_SOLUTIONS } from "./solutions.mjs";
@@ -52,11 +52,11 @@ function checkInventory(level, solution) {
 
 // Run a level with a solution placed through the real player path.
 // frameDt: if given, drive via Sim.advance(frameDt) (the rAF path); else step(STEP_MS).
-export function verify(level, solution, { frameDt = null, maxMs = 40000 } = {}) {
+export function verify(level, solution, { frameDt = null, maxMs = (level.limit || 30000) + 10000 } = {}) {
   const invErr = checkInventory(level, solution || []);
   if (invErr) return { won: false, reason: invErr };
   const sim = new Sim(level);
-  for (const p of (solution || [])) sim.addPlayerPart(p.type, p.x, p.y, p.angle || 0);
+  for (const p of (solution || [])) sim.addPlayerPart(p.type, p.x, p.y, p.angle ?? defaultAngleFor(p.type));
   sim.run();
   const ball = sim.bodies.find(b => b.plugin && b.plugin.tag === (level.goal.object || "ball"));
   const dt = frameDt || STEP_MS;
@@ -65,7 +65,7 @@ export function verify(level, solution, { frameDt = null, maxMs = 40000 } = {}) 
     const s = frameDt ? sim.advance(frameDt) : sim.step(STEP_MS);
     if (ball && (!isFinite(ball.position.x) || !isFinite(ball.position.y))) return { won: false, reason: "NaN position", ms: Math.round(sim.elapsed) };
     if (s === "won") return { won: true, ms: Math.round(sim.elapsed) };
-    if (s === "lost") return { won: false, reason: "timeout", ms: Math.round(sim.elapsed) };
+    if (s === "lost") return { won: false, reason: sim.lostReason, ms: Math.round(sim.elapsed) };
   }
   return { won: false, reason: "maxframes" };
 }
@@ -76,7 +76,7 @@ function reachableSolution(solution) {
   const out = [];
   for (const p of (solution || [])) {
     const def = defaultAngleFor(p.type);
-    const want = p.angle || 0;
+    const want = p.angle ?? def;
     const k = Math.round((want - def) / ROTATE_STEP);
     if (Math.abs(def + k * ROTATE_STEP - want) > 1e-6) return { error: `${p.type} angle ${want.toFixed(4)} is not default(${def.toFixed(4)}) + n·15°` };
     let a = def;
@@ -92,13 +92,16 @@ function puzzleProblem(level, solution) {
   const wins = (parts) => verify(level, parts).won;
   if (wins([])) return "pass4: wins with no parts";
   const given = level.inventory.reduce((n, i) => n + i.count, 0);
-  if (given !== solution.length) return `pass4: gives ${given} parts, the solution uses ${solution.length}`;
+  // Big machines hand out a few parts too many, and say how many in their goal line.
+  const spare = level.stages ? given - solution.length : 0;
+  if (given !== solution.length + spare || spare < 0 || spare > 2) return `pass4: gives ${given} parts, the solution uses ${solution.length}`;
+  if (spare && !/left over/.test(level.goalText)) return "pass4: spare parts are not announced";
   if (level.par.parts !== solution.length) return `pass4: par ${level.par.parts}, the solution uses ${solution.length}`;
   const sim = new Sim(level);
   for (const [i, p] of solution.entries()) {
     if (wins(solution.filter((_, j) => j !== i))) return `pass4: wins without the ${p.type}`;
     if (sim.placedAt(p.x, p.y, MOUSE_SLOP) >= 0) return `pass5: the ${p.type} would land on an earlier part`;
-    sim.addPlayerPart(p.type, p.x, p.y, p.angle || 0);
+    sim.addPlayerPart(p.type, p.x, p.y, p.angle ?? defaultAngleFor(p.type));
     let ok = 0;
     for (const dx of [-PLACE_GRID, 0, PLACE_GRID]) for (const dy of [-PLACE_GRID, 0, PLACE_GRID]) {
       if ((dx || dy) && wins(solution.map((q, j) => j === i ? { ...q, x: q.x + dx, y: q.y + dy } : q))) ok++;
@@ -112,15 +115,17 @@ function puzzleProblem(level, solution) {
 }
 
 const FRAME_DTS = [1000 / 120, 1000 / 60, 1000 / 30];
+const SHARD = (process.argv[2] || "1/1").split("/").map(Number);
 let failures = 0;
 const fail = (msg) => { failures++; console.log("  ✗ " + msg); };
 
 function runBand(name, levels, solutions, { rotationPass = true } = {}) {
   console.log(`\n== ${name} (${levels.length} levels) ==`);
-  for (const lvl of levels) {
+  for (const [k, lvl] of levels.entries()) {
+    if (k % SHARD[1] !== SHARD[0] - 1) continue;
     const v = validateLevel(lvl);
     if (!v.ok) { fail(`${lvl.id} VALIDATE: ${v.reason}`); continue; }
-    const sol = solutions[lvl.id];
+    const sol = lvl.stages ? lvl.stages.flatMap(s => s.hint.parts) : solutions[lvl.id]; // a machine carries its own solution
     if (!sol) { fail(`${lvl.id} has no documented solution`); continue; }
 
     // Pass 1: player path at the fixed step
@@ -149,11 +154,14 @@ function runBand(name, levels, solutions, { rotationPass = true } = {}) {
 }
 
 runBand("OFFICIAL", OFFICIAL_LEVELS, SOLUTIONS);
+runBand("PRACTICE", PRACTICE_LEVELS, SOLUTIONS);
 runBand("LAB", LAB_LEVELS, LAB_SOLUTIONS);
 
+// The arc must climb: never fewer parts to place than in the level before.
+OFFICIAL_LEVELS.forEach((l, i) => { if (i && l.par.parts < OFFICIAL_LEVELS[i - 1].par.parts) fail(`${l.id} needs fewer parts than the level before it`); });
 if (OFFICIAL_LEVELS.length !== 20) fail(`expected exactly 20 official levels, got ${OFFICIAL_LEVELS.length}`);
 
 console.log(failures === 0
-  ? `\nALL GREEN — ${OFFICIAL_LEVELS.length} official + ${LAB_LEVELS.length} lab levels solvable via the player path, with reachable rotations, at 120/60/30 fps.`
+  ? `\nALL GREEN — ${OFFICIAL_LEVELS.length} official + ${PRACTICE_LEVELS.length} practice + ${LAB_LEVELS.length} lab levels solvable via the player path, with reachable rotations, at 120/60/30 fps.`
   : `\n${failures} FAILURE(S)`);
 process.exit(failures === 0 ? 0 : 1);

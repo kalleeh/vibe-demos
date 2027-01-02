@@ -40,7 +40,7 @@ export function gateOpen(buttonBody, bodies) {
   return false;
 }
 
-const MAX_RUN_MS = 30000;
+export const MAX_RUN_MS = 30000; // unless the level sets its own `limit`
 // Fixed physics timestep. The sim ALWAYS steps at exactly this dt (see Sim.advance);
 // rendering may run at any frame rate, but the physics result must not depend on it.
 export const STEP_MS = 1000 / 60;
@@ -72,11 +72,16 @@ function tangentialDrag(m, disc, bodies, r, surf, sense, cap = 8) {
 // Shared capture-band test (accelerator pad, cannon barrel): project `b` into the
 // pad's local frame and accept anything within ±halfLen along the pad and within
 // a generous band above/just below its surface, so a slow/resting ball still fires.
-function inCaptureBand(pad, ca, sa, b, halfLen) {
+function inCaptureBand(pad, ca, sa, b, halfLen, both = false) {
   const dx = b.position.x - pad.position.x, dy = b.position.y - pad.position.y;
   const along = dx * ca + dy * sa;        // distance along the pad
   const perp = -dx * sa + dy * ca;         // distance off the pad surface
-  return Math.abs(along) < halfLen && perp > -40 && perp < 16;
+  return Math.abs(along) < halfLen && perp > -40 && perp < (both ? 40 : 16); // `both`: works from either side
+}
+
+// Do two bodies' bounding boxes come within `gap` of each other?
+function nearBox(a, b, gap) {
+  return a.bounds.min.x < b.bounds.max.x + gap && a.bounds.max.x > b.bounds.min.x - gap && a.bounds.min.y < b.bounds.max.y + gap && a.bounds.max.y > b.bounds.min.y - gap;
 }
 
 export class Sim {
@@ -117,6 +122,7 @@ export class Sim {
     this.state = "build";
     this.elapsed = 0;
     this.dwell = 0;
+    this.stageDone = (this.level.stages || []).map(() => false);
   }
 
   _spawn(spec, staticDuringBuild) {
@@ -227,6 +233,7 @@ export class Sim {
     this._tickScissors();
     m.Engine.update(this.engine, Math.min(dtMs, 1000 / 30));
     this.elapsed += dtMs;
+    this._tickStages();
 
     // Out-of-bounds: the world has no floor (a missed shot falls out and the level
     // is lost — matches the original design, not a safety net that catches every
@@ -256,7 +263,7 @@ export class Sim {
         h: obj.bounds.max.y - obj.bounds.min.y,
       };
 
-      if (aabbOverlap(r, this.goalZone)) {
+      if (aabbOverlap(r, this.goalZone) && this.goalAwake()) {
         this.dwell += dtMs;
       } else {
         this.dwell = 0;
@@ -268,13 +275,43 @@ export class Sim {
     }
 
     // 30s max-run timeout
-    if (this.state === "running" && this.elapsed > MAX_RUN_MS) {
+    if (this.state === "running" && this.elapsed > (this.level.limit || MAX_RUN_MS)) {
       this.state = "lost"; this.lostReason = "time";
     }
     if (this.state === "running" && obj && this._isStuck(obj)) { this.state = "lost"; this.lostReason = "stuck"; }
 
     return this.state;
   }
+
+  // A big machine is a list of stages (`level.stages`). Each is done for good once its
+  // `when` has happened: { gate } opened, { event: "explode" | "cut" } near the stage, or
+  // { tag, zone } — the body with that tag came through the zone (center x/y, w, h).
+  _tickStages() {
+    const stages = this.level.stages; if (!stages) return;
+    stages.forEach((s, i) => {
+      if (this.stageDone[i]) return;
+      const w = s.when || {};
+      let done = false;
+      if (w.gate) done = this.bodies.some(b => b.plugin?.partType === "gate" && b.plugin.id === w.gate && b.plugin._retracted);
+      else if (w.zone) done = this.bodies.some(b => b.plugin?.tag === w.tag && Math.abs(b.position.x - w.zone.x) < w.zone.w / 2 && Math.abs(b.position.y - w.zone.y) < w.zone.h / 2);
+      if (done) { this.stageDone[i] = true; this._emit("stage", { index: i, x: s.x, y: s.y }); }
+    });
+  }
+  // Stages wake up in order: a button or beam does nothing until the stage before it is
+  // done, and the target only counts once the whole machine has run.
+  // Branches that run side by side share the same `after`: how many stages come first.
+  _awake(gateId) {
+    const st = this.level.stages || [], i = st.findIndex(s => s.when?.gate === gateId);
+    return i < 1 || this.stageDone.slice(0, st[i].after ?? i).every(Boolean);
+  }
+  // A fork: in a patient level one button can open several gates.
+  _gatesOf(id) {
+    const all = this.bodies.filter(o => o.plugin && o.plugin.partType === "gate" && o.plugin.id === id);
+    return this.level.patient ? all : all.slice(0, 1);
+  }
+  goalAwake() { const st = this.level.stages || []; return st.every((s, i) => s.when?.goal || this.stageDone[i]); }
+  // The stage the machine is at: the first one not done yet (or the last).
+  stageIndex() { const i = this.stageDone.indexOf(false); return i < 0 ? this.stageDone.length - 1 : i; }
 
   // True once the ball has come to rest for good: it has not left a small circle for
   // STUCK_MS, and no fuse, zipline or other moving part could still change that.
@@ -286,13 +323,18 @@ export class Sim {
       const pl = b.plugin || {};
       if (b === ball || pl.partType === "gears" || pl.partType === "motor") return false; // turn in place for ever
       if (pl.partType === "mouse") { mouse = true; return false; }
-      if (pl.armed && pl.partType !== "scissors") return true;
-      if (pl.partType === "zipline") return pl.t < 1;
+      if (pl.armed && pl.partType !== "scissors") return !this._waits(b) || !!pl._lit;
+      if (pl.partType === "zipline") return pl.t < 1 && (!this.level.patient || !!pl._loaded);
       return !b.isStatic && Math.hypot(b.velocity.x, b.velocity.y) > 0.2;
     });
     if (busy) { this._still = { x: p.x, y: p.y, since: this.elapsed }; return false; }
     return this.elapsed - st.since > (mouse ? STUCK_MS_MOUSE : STUCK_MS);
   }
+
+  // In a `patient` level nothing burns down on its own: a cannon fires a moment after
+  // something lies in its barrel, TNT is lit by the first thing that hits it, and a zipline
+  // basket leaves when it is loaded. Elsewhere every fuse starts with the run.
+  _waits(b) { return !!this.level.patient && (b.plugin.partType === "cannon" || b.plugin.partType === "tnt"); }
 
   _emit(name, data) { try { if (this.onEvent) this.onEvent(name, data); } catch { /* sound/fx must not break physics */ } }
 
@@ -321,12 +363,17 @@ export class Sim {
         const x1 = pl.x1, y1 = pl.y1, x2 = pl.x2, y2 = pl.y2;
         const lineAngle = Math.atan2(y2 - y1, x2 - x1);
         const prevT = pl.t || 0;
+        if (this.level.patient && !pl._loaded) {
+          pl._loaded = this.bodies.some(b => !b.isStatic && Math.abs(b.position.x - f.position.x) < 30 && Math.abs(b.position.y - y1) < 17);
+          if (!pl._loaded) continue;
+        }
         const advance = (dtMs / 1000) * (pl.speed || 0.15) * (0.3 + Math.abs(Math.sin(lineAngle)));
         pl.t = Math.min(1, prevT + advance);
         const prevPos = { x: x1 + (x2 - x1) * prevT, y: y1 + (y2 - y1) * prevT };
         const newPos = { x: x1 + (x2 - x1) * pl.t, y: y1 + (y2 - y1) * pl.t };
         const dx = newPos.x - prevPos.x, dy = newPos.y - prevPos.y;
         m.Body.setPosition(f, newPos);
+        if (pl.dump && pl.t >= 1 && !pl._open) { pl._open = true; for (const part of f.parts) part.collisionFilter = { ...part.collisionFilter, mask: 0 }; } // the floor drops out at the end
         if (dx || dy) {
           const halfW = 35, halfH = 17; // half-extents of the basket footprint (parts.js zipline w/h)
           for (const b of this.bodies) {
@@ -361,13 +408,40 @@ export class Sim {
         const halfLen = (pl.w || 90) / 2 + 22;
         for (const b of this.bodies) {
           if (b.isStatic || b === f) continue;
-          if (inCaptureBand(f, ca, sa, b, halfLen)) {
+          if (inCaptureBand(f, ca, sa, b, halfLen, this.level.patient)) {
             const boost = pl.boost || 9;
             // kick along the pad facing + a small lift, replacing current velocity
             m.Body.setVelocity(b, { x: ca * boost, y: sa * boost - 2 });
             if (!(this.elapsed - pl._boostAt < 400)) this._emit("boost", { x: b.position.x, y: b.position.y });
             pl._boostAt = this.elapsed;
           }
+        }
+      }
+      else if (pl.partType === "bumper" && this.level.patient) {
+        // Same for a bumper: always a proper kick, straight away from its middle.
+        for (const b of this.bodies) {
+          if (b.isStatic) continue;
+          const dx = b.position.x - f.position.x, dy = b.position.y - f.position.y, dist = Math.hypot(dx, dy) || 1;
+          const into = -(b.velocity.x * dx + b.velocity.y * dy) / dist;
+          if (into < 0.5 || dist > f.circleRadius + (b.circleRadius || 20) + 3 + into) continue;
+          const up = into + Math.max(10, Math.min(14, into * 1.2));
+          m.Body.setVelocity(b, { x: b.velocity.x + dx / dist * up, y: b.velocity.y + dy / dist * up });
+          this._emit("bounce", { speed: into + 6, x: b.position.x, y: b.position.y, idA: f.id, idB: b.id });
+        }
+      }
+      else if (pl.partType === "trampoline" && this.level.patient) {
+        // The solver loses more than half of a bounce; in the big machines a trampoline
+        // gives it all back, and always enough to be worth it.
+        const nx = Math.sin(f.angle), ny = -Math.cos(f.angle); // out of the mat
+        for (const b of this.bodies) {
+          if (b.isStatic || b === f) continue;
+          const dx = b.position.x - f.position.x, dy = b.position.y - f.position.y;
+          const along = dx * -ny + dy * nx, off = dx * nx + dy * ny, into = -(b.velocity.x * nx + b.velocity.y * ny);
+          const reach = 9 + (b.circleRadius || (b.bounds.max.y - b.bounds.min.y) / 2) + 3 + Math.max(0, into);
+          if (Math.abs(along) > 62 || off < 0 || off > reach || into < 2) continue;
+          const up = Math.max(8, Math.min(16, into)) + into;
+          m.Body.setVelocity(b, { x: b.velocity.x + nx * up, y: b.velocity.y + ny * up });
+          this._emit("bounce", { speed: into + 3, x: b.position.x, y: b.position.y, idA: f.id, idB: b.id });
         }
       }
       else if (pl.partType === "portal") {
@@ -389,16 +463,15 @@ export class Sim {
         }
       }
       else if (pl.partType === "button") {
-        const open = gateOpen(f, this.bodies);
+        const open = this._awake(pl.gate) && gateOpen(f, this.bodies);
         if (open && !pl._pressed) this._emit("button", { x: f.position.x, y: f.position.y });
         pl._pressed = open;
-        const gate = this.bodies.find(o => o.plugin && o.plugin.partType === "gate" && o.plugin.id === pl.gate);
-        if (gate) {
+        for (const gate of this._gatesOf(pl.gate)) {
           const gp = gate.plugin;
           // Toggle on an explicit flag (not on position thresholds) so a body nudging
           // the retracted gate near the threshold can't cause repeated setPosition/drift.
           if (open && !gp._retracted) { m.Body.setPosition(gate, { x: gp._solidX, y: gp._solidY - 10000 }); gp._retracted = true; }
-          else if (!open && gp._retracted) { m.Body.setPosition(gate, { x: gp._solidX, y: gp._solidY }); gp._retracted = false; }
+          else if (!open && gp._retracted && !this.level.patient) { m.Body.setPosition(gate, { x: gp._solidX, y: gp._solidY }); gp._retracted = false; }
         }
       }
       else if (pl.partType === "fan") {
@@ -471,12 +544,11 @@ export class Sim {
         }
       }
       else if (pl.partType === "laser") {
-        const blocked = this._castLaser(f);
-        const gate = this.bodies.find(o => o.plugin && o.plugin.partType === "gate" && o.plugin.id === pl.gate);
-        if (gate) {
+        const blocked = this._castLaser(f) && this._awake(pl.gate);
+        for (const gate of this._gatesOf(pl.gate)) {
           const gp = gate.plugin;
           if (blocked && !gp._retracted) { this._emit("button", { x: f.position.x, y: f.position.y }); m.Body.setPosition(gate, { x: gp._solidX, y: gp._solidY - 10000 }); gp._retracted = true; }
-          else if (!blocked && gp._retracted) { m.Body.setPosition(gate, { x: gp._solidX, y: gp._solidY }); gp._retracted = false; }
+          else if (!blocked && gp._retracted && !this.level.patient) { m.Body.setPosition(gate, { x: gp._solidX, y: gp._solidY }); gp._retracted = false; }
         }
       }
       else if (pl.partType === "mouse") {
@@ -621,6 +693,11 @@ export class Sim {
       const armed = this.bodies.filter(b => b.plugin && b.plugin.partType === "tnt" && b.plugin.armed);
       for (const t of armed) {
         try {
+          if (this._waits(t) && !t.plugin._lit) {
+            if (!this.bodies.some(b => b !== t && !b.isStatic && Math.hypot(b.velocity.x, b.velocity.y) > 0.15 && nearBox(b, t, 4))) continue;
+            t.plugin._lit = true; t.plugin.fuseMs = Math.min(t.plugin.fuseMs, 700);
+            this._emit("fuse", { x: t.position.x, y: t.position.y });
+          }
           t.plugin.fuseMs -= dtMs;
           if (t.plugin.fuseMs > 0) continue;
           const radius = t.plugin.radius || 160;
@@ -635,6 +712,12 @@ export class Sim {
               const mag = blast * falloff;
               m.Body.applyForce(b, b.position, { x: (dx / dist) * mag, y: (dy / dist) * mag });
             }
+          }
+          for (let i = this.bodies.length - 1; i >= 0; i--) {     // cracked walls give way
+            const b = this.bodies[i];
+            if (!b.plugin?.brittle || !nearBox(b, t, 70)) continue;
+            m.Composite.remove(this.world, b); this.bodies.splice(i, 1);
+            this._emit("crumble", { x: b.position.x, y: b.position.y });
           }
           // Fire explode event (position+radius are render-only; physics ignores them)
           this._emit("explode", { x: t.position.x, y: t.position.y, radius });
@@ -691,14 +774,18 @@ export class Sim {
       const armed = this.bodies.filter(b => b.plugin && b.plugin.partType === "cannon" && b.plugin.armed);
       for (const c of armed) {
         try {
-          c.plugin.fuseMs -= dtMs;
-          if (c.plugin.fuseMs > 0) continue;
           const angle = c.angle || c.plugin.angle || 0;
           const ca = Math.cos(angle), sa = Math.sin(angle);
           const halfLen = 32 + 22;
+          if (this._waits(c)) {
+            if (!this.bodies.some(b => !b.isStatic && b !== c && inCaptureBand(c, ca, sa, b, halfLen, this.level.patient))) { c.plugin._lit = false; c.plugin.fuseMs = 500; continue; }
+            c.plugin._lit = true;
+          }
+          c.plugin.fuseMs -= dtMs;
+          if (c.plugin.fuseMs > 0) continue;
           for (const b of this.bodies) {
             if (b.isStatic || b === c) continue;
-            if (inCaptureBand(c, ca, sa, b, halfLen)) {
+            if (inCaptureBand(c, ca, sa, b, halfLen, this.level.patient)) {
               const boost = c.plugin.boost || 18;
               m.Body.setVelocity(b, { x: ca * boost, y: sa * boost - 2 });
               break; // one shot, one target
