@@ -242,7 +242,7 @@ function drawFan(ctx, body, t, opts) {
     ctx.fillStyle = "#ffd45a"; ctx.beginPath(); ctx.arc(0, 0, r * 0.18, 0, TAU); ctx.fill();
     ctx.strokeStyle = "#ffffff"; ctx.globalAlpha = 0.75; ctx.lineCap = "round"; ctx.lineWidth = Math.max(1.2, 2.6 * s);
     const k = opts.running && !opts.reducedMotion ? ((opts.now || 0) / 500) % 1 : 0.5;
-    for (const x of [-0.55, 0, 0.55]) { const y = -r * (1.25 + 0.5 * k); ctx.beginPath(); ctx.moveTo(x * r, y); ctx.lineTo(x * r, y - r * 0.5); ctx.stroke(); }
+    if (!opts.off) for (const x of [-0.55, 0, 0.55]) { const y = -r * (1.25 + 0.5 * k); ctx.beginPath(); ctx.moveTo(x * r, y); ctx.lineTo(x * r, y - r * 0.5); ctx.stroke(); }
     ctx.globalAlpha = 1; ctx.fillStyle = "#ffd45a";
     ctx.beginPath(); ctx.moveTo(-5 * s, -r); ctx.lineTo(5 * s, -r); ctx.lineTo(0, -r - 8 * s); ctx.closePath(); ctx.fill();
   });

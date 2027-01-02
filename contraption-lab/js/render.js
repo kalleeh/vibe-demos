@@ -3,7 +3,8 @@ import { resolveSprite, getImage } from "./sprites.js";
 import { squashStretch } from "./fx.js";
 import { drawPartArt, drawRopes, bodyOwnSize, effectRange, linkColor } from "./part-art.js";
 import { drawBackdrop } from "./backdrop.js";
-import { drawWorkshopPart, drawWorkshopShadow, drawWorkshopRopes } from "./workshop-art.js";
+import { drawWorkshopPart, drawWorkshopShadow, drawWorkshopRopes, drawCord, drawTurnRing } from "./workshop-art.js";
+import { cordsOf } from "./power.js";
 
 // Pure helper: compute render-only sprite rotation (NEVER affects physics).
 // Returns baseAngle when not running/reduced-motion/no-spin; else baseAngle + spin*time.
@@ -488,6 +489,10 @@ function drawTrail(ctx, trail, t, theme) {
 
 // One part, whichever routine owns it. Returns false if only the plain outline is left.
 function drawPart(ctx, body, t, theme, o) {
+  const pl = body.plugin || {};
+  if (pl.cord && !pl._powered) o = { ...o, running: false, off: true };
+  // The newest parts have one drawing, used in every look.
+  if (o.themeId !== "toy" && (pl.partType === "cat" || pl.wall || pl.steel || pl.glass)) return drawWorkshopPart(ctx, body, t, o);
   if (o.themeId === "toy" && body.plugin) {
     if (body.plugin.partType === "laser") drawBeam(ctx, body, t, theme, o);
     if (body.plugin.partType === "vacuum") drawCone(ctx, body, t, theme);
@@ -573,33 +578,12 @@ export function drawWorld(ctx, state, transform, theme, opts = {}) {
     }
   }
 
-  // Spark-line between a powered outlet/motor pair — same world-to-screen line
-  // drawing the laser beam already uses, just one fixed segment instead of a
-  // polyline. Pure render pass, reads the engine's own pl._powered flag.
-  for (const body of state.bodies || []) {
-    if (!body.plugin || body.plugin.partType !== "motor" || !body.plugin._powered) continue;
-    let nearest = null, bestD = Infinity;
-    for (const o of state.bodies || []) {
-      if (!o.plugin || o.plugin.partType !== "outlet") continue;
-      const d = Math.hypot(o.position.x - body.position.x, o.position.y - body.position.y);
-      if (d < (o.plugin.range || 220) && d < bestD) { bestD = d; nearest = o; }
-    }
-    if (!nearest) continue;
-    const now = opts.now || 0;
-    const pulse = opts.reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(now / 90);
-    const a = worldToScreen(body.position.x, body.position.y, t), b = worldToScreen(nearest.position.x, nearest.position.y, t);
-    ctx.save();
-    ctx.strokeStyle = theme.accent || "#ffd45a";
-    ctx.globalAlpha = 0.4 + 0.5 * pulse;
-    ctx.lineWidth = Math.max(1.2, 1.8 * t.scale);
-    ctx.setLineDash([6, 5]);
-    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.restore();
-  }
+  // Cords and plugs, also to or from the part that is being placed.
+  for (const c of cordsOf([...(state.bodies || []), ...(opts.ghost ? opts.ghost.bodies : [])], !state.strict)) drawCord(ctx, c, t, opts);
 
   // selection ring (build mode: the tapped placed part, target of ⟲ ✕ ⟳ / R keys)
   if (opts.selectedBodies) { opts.selectedBodies.forEach(b => drawRange(ctx, b, t, theme)); drawSelection(ctx, opts.selectedBodies, t, theme, opts); }
+  if (opts.ring) drawTurnRing(ctx, opts.ring, t, theme.accent || "#ffd166");
 
   // particles (impacts, explosions, confetti) ride above the bodies
   if (fx) fx.drawParticles(ctx, t);

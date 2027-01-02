@@ -10,7 +10,7 @@ import { MACHINES } from "./machines.js";
 // `text`: { goal: the one-line aim, hint: { text, part } } — the hint first shows its
 // sentence, then outlines `part` (one placement of the documented solution).
 export const lvl = (id, title, goal, fixed, start, inventory, par, text = {}) =>
-  ({ schema:1, id, title, author:"official", world:{w:1280,h:720,gravity:1}, goal, fixed, start, inventory, par, goalText: text.goal, hint: text.hint });
+  ({ schema:1, rules:2, id, title, author:"official", world:{w:1280,h:720,gravity:1}, goal, fixed, start, inventory, par, goalText: text.goal, hint: text.hint });
 export const D = Math.PI / 12; // one rotate step (15°)
 
 export const goalAt = (x, y, w=180, h=150) => ({ type:"dwell", object:"ball", zone:{x,y,w,h}, ms:400 });
@@ -68,9 +68,9 @@ const HAND_MADE = [
     [ {type:"wall",x:880,y:560,w:680,h:28,angle:0.15},
       {type:"wall",x:1180,y:520,w:24,h:280},
       {type:"goal",x:960,y:560} ],
-    [ {type:"ball",x:280,y:120,tag:"ball"} ],
+    [ {type:"ball",x:280,y:120,tag:"ball",steel:true} ],
     [ {type:"magnet",count:1} ], {parts:1},
-    { goal:"Pull the falling ball over to the slope.", hint:{ text:"Hang the magnet to the right of the ball, a little below where it starts.", part:{type:"magnet",x:440,y:200} } }),
+    { goal:"Pull the falling steel ball over to the slope.", hint:{ text:"Magnets pull steel. Hang the magnet to the right of the ball, a little below where it starts.", part:{type:"magnet",x:440,y:200} } }),
 
   // 06 — Conveyor Run: ball drops through a pipe chute into a pit it can't cross;
   // the (standard 160-wide) conveyor bridges the pit and carries it onto the goal ledge.
@@ -216,7 +216,7 @@ const HAND_MADE = [
       {type:"goal",x:1080,y:560} ],
     [ {type:"ball",x:60,y:170,tag:"ball"} ],
     [ {type:"outlet",count:1}, {type:"trampoline",count:1} ], {parts:2},
-    { goal:"Power the wheel, then bounce the ball over the wall.", hint:{ text:"The outlet powers the wheel when its ring reaches it. Then look where the ball falls.", part:{type:"outlet",x:540,y:160} } }),
+    { goal:"Power the wheel, then bounce the ball over the wall.", hint:{ text:"Put the outlet where the plug of the wheel reaches it. Then look where the ball falls.", part:{type:"outlet",x:540,y:160} } }),
 
   // 17 — Portal Maze: the ball lies still on the left. The conveyor takes it into the
   // portal, and the booster throws it from the far side up onto the ledge.
@@ -281,12 +281,13 @@ const HAND_MADE = [
       {type:"wall",x:1009,y:190,w:12,h:70},
       {type:"wall",x:908,y:150,w:46,h:14},
       {type:"wall",x:992,y:150,w:46,h:14},
+      {type:"wall",x:1140,y:70,w:200,h:16,angle:-0.2},
       {type:"wall",x:1060,y:500,w:360,h:28,angle:0.05},
       {type:"wall",x:1240,y:430,w:24,h:220},
       {type:"goal",x:1090,y:420} ],
-    [ {type:"ball",x:100,y:580,tag:"ball"} ],
-    [ {type:"cannon",count:1,angle:-2*D}, {type:"scissors",count:1}, {type:"conveyor",count:1} ], {parts:3},
-    { goal:"Across the void, through the gate and up to the portal.", hint:{ text:"Put the cannon under the ball and aim steeply up. The scissors cut the rope that hangs over the button.", part:{type:"cannon",x:120,y:580,angle:-4*D} } }),
+    [ {type:"ball",x:100,y:580,tag:"ball"}, {type:"gear",x:1200,y:36,r:20} ],
+    [ {type:"cannon",count:1,angle:-2*D}, {type:"scissors",count:1,angle:-12*D}, {type:"conveyor",count:1} ], {parts:3},
+    { goal:"Across the void, through the gate and up to the portal.", hint:{ text:"Put the cannon under the ball and aim steeply up. The rolling wheel has to land on the handle of the scissors, with the rope between the blades.", part:{type:"cannon",x:120,y:580,angle:-4*D} } }),
 
   // 20 — Grand Contraption: gear, dominoes, button and gate, motor wheel, trampoline and
   // a jammed crate, each with one piece missing.

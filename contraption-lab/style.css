@@ -246,6 +246,28 @@ body:not([data-screen="play"]) { grid-template:"top" auto "screen" minmax(0,1fr)
 .partctl button:hover { background:var(--accent); color:var(--accent-ink); }
 .partctl button:disabled { opacity:.35; pointer-events:none; }
 .partctl #delPart { font-size:16px; }
+.partctl { touch-action:none; user-select:none; -webkit-user-select:none; }
+.partctl button { touch-action:none; -webkit-touch-callout:none; }
+.partctl #partTry, .partctl .edword { font-family:var(--font-display); font-weight:700; } .partctl .edword { width:auto; padding:0 12px; border-radius:20px; font-size:14px; }
+/* "How does it work?" */
+.palette .ptq { position:absolute; top:0; left:0; width:30px; height:30px; display:grid; place-items:center; font-family:var(--font-display); font-weight:700; font-size:14px; line-height:1; color:var(--accent); cursor:help; }
+.palette .ptq::before { content:""; position:absolute; width:20px; height:20px; border-radius:50%; border:1.5px solid currentColor; opacity:.7; }
+.palette .ptq:hover::before { opacity:1; }
+.trydlg { width:min(94vw,540px); padding:16px; text-align:center; } .trydlg h3 { margin:0 0 10px; }
+.partctl button[hidden] { display:none; }
+.trydlg menu { justify-content:center; }
+.trydlg canvas { display:block; width:100%; aspect-ratio:16/9; border-radius:12px; }
+.tryline { margin:12px 0 2px; font-family:var(--font-display); font-weight:600; font-size:clamp(16px,4.4vw,20px); line-height:1.3; text-wrap:balance; } .tryline b { color:var(--accent); }
+@media (max-height:430px){ .trydlg { width:min(94vw,410px); padding:10px 14px; } .trydlg h3 { margin:0 0 6px; } .tryline { margin:6px 0 0; } }
+/* "What happened": the chain of causes on the win card */
+.chainttl { margin-top:12px; font-size:13px; font-weight:600; opacity:.8; }
+.chain { list-style:none; margin:6px 0 0; padding:0 2px 4px; display:flex; flex-wrap:wrap; justify-content:center; gap:8px 4px; }
+.chain li { position:relative; width:84px; padding-right:14px; display:flex; flex-direction:column; align-items:center; gap:3px; font-size:12px; line-height:1.2; animation:pop .35s cubic-bezier(.2,1.4,.4,1) both; animation-delay:calc(var(--i) * 90ms + 250ms); }
+.chain li:not(:last-child)::after { content:"→"; position:absolute; right:-1px; top:9px; font-weight:700; color:var(--accent); }
+.chain li:last-child { padding-right:0; }
+.chain .pic { width:38px; height:38px; display:grid; place-items:center; } .chain .pic svg, .chain .pic img { width:36px; height:36px; } .chain .pic.star { font-size:28px; color:var(--goal); }
+@media (max-height:520px), (max-width:560px){ .chain { flex-wrap:nowrap; justify-content:safe center; overflow-x:auto; scroll-snap-type:x proximity; } .chain li { flex:none; width:75px; } }
+@media (prefers-reduced-motion: reduce){ .chain li { animation:none; } }
 [data-theme="neon"] #stage { filter:saturate(1.2) drop-shadow(0 0 2px var(--accent)); }
 [data-theme="blueprint"] #stage { filter:contrast(1.04); }
 @media (prefers-reduced-motion: reduce){ [data-theme="neon"] #stage,[data-theme="blueprint"] #stage{filter:none} }

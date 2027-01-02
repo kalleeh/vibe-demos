@@ -3,7 +3,9 @@
 // (main.js runs the draft at #/test), publish.
 
 import { validateLevel, serializeLevel, cloneLevel } from "./level.js";
-import { screenToWorld, worldToScreen, snap, snapAngle, pickPart, pointInRect, ROTATE_STEP, PLACE_GRID } from "./geom.js";
+import { screenToWorld, worldToScreen, snap, pickPart, pointInRect, PLACE_GRID } from "./geom.js";
+import { Turner, holdButton } from "./turn.js";
+import { sfx } from "./sound.js";
 import { Sim, STEP_MS } from "./engine.js";
 import { drawWorld, resizeCanvas } from "./render.js";
 import { tokens } from "./theme.js";
@@ -33,7 +35,7 @@ export function canPublish(level, solvedInTest) {
 // from the first part on.
 export function emptyLevel() {
   return {
-    schema: 1,
+    schema: 1, rules: 2,
     world: { w: 1280, h: 720, gravity: 1 },
     goal: { type: "dwell", object: "ball", zone: { x: 1040, y: 560, w: 160, h: 140 }, ms: 500 },
     fixed: [],
@@ -115,6 +117,13 @@ export class Editor {
     this.undoStack = [];
     this.note = null;          // one-off message in the status line, until the next change
     this.mounted = false;
+    this.turner = new Turner({
+      part: () => { const s = this.sel; return s && s !== "goal" && canTurn(s.type) ? { angle: s.angle || 0, bodies: this.parts[this._specs().indexOf(s)] || [] } : null; },
+      apply: (a) => { if (this.sel.angle === a) return; if (!this._turning) { this._turning = true; this._before(); } this.sel.angle = a; this._changed(); },
+      view: () => ({ transform: this.transform, css: canvas.clientWidth / canvas.width || 1 }),
+      size: () => ({ w: canvas.clientWidth, h: canvas.clientHeight }),
+      onTick: () => sfx("turn"),
+    });
   }
 
   mount() {
@@ -122,7 +131,12 @@ export class Editor {
     this.mounted = true; this.sel = null; this.drag = null; this.note = null;
     if (!this._wired) { this._wired = true; this._wire(); }
     this._changed(false);
-    const loop = () => { if (!this.mounted) return; this._draw(); this._raf = requestAnimationFrame(loop); };
+    let last = 0;
+    const loop = (now) => {
+      if (!this.mounted) return;
+      const t = this.turner; t.update(last && now ? now - last : 16, window.matchMedia("(prefers-reduced-motion: reduce)").matches); last = now;
+      if (this._turning && !t.turning && !t.held && t.goal == null) this._turning = false; // one turn, one Undo
+      this._draw(); this._raf = requestAnimationFrame(loop); };
     this._raf = requestAnimationFrame(loop);
   }
   unmount() { this.mounted = false; cancelAnimationFrame(this._raf); this._save(); }
@@ -147,16 +161,17 @@ export class Editor {
   }
   _changed(save = true) {
     this.sim = new Sim(this.level); this.sim.aimLasers();
-    this.parts = this._specs().map(s => makePart(s.type, s).bodies);
+    this.parts = this._specs().map(s => makePart(s.type, s, this.level.rules || 1).bodies);
     if (save) { clearTimeout(this._saveTimer); this._saveTimer = setTimeout(() => this._save(), 400); }
     this._syncUI();
   }
   undo() {
+    this.turner.reset(); this._turning = false;
     const prev = this.undoStack.pop(); if (!prev) return;
     this.level = JSON.parse(prev); this.sel = null; this.note = null; this._changed();
   }
   clear() { this._before(); this.level = emptyLevel(); this.sel = null; this.note = "Cleared. Undo brings it back."; this._changed(); }
-  select(what) { this.sel = what; this._syncUI(); }
+  select(what) { const was = this.sel; this.turner.finish(); this._turning = false; this.sel = what; if (this.transform) this.turner.placeKnob(what !== was); this._syncUI(); }
 
   add(type, x, y) {
     this._before();
@@ -180,10 +195,9 @@ export class Editor {
     t.x = p.x; t.y = p.y;
     return true;
   }
-  turn(steps) {
-    const s = this.sel; if (!s || s === "goal" || !canTurn(s.type)) return;
-    this._before(); s.angle = snapAngle((s.angle || 0) + steps * ROTATE_STEP); this._changed();
-  }
+  turn(dir, hold = false) { return hold ? this.turner.hold(dir) : this.turner.step(dir); }
+  // The goal ball is rubber or steel; only steel is pulled by magnets.
+  steel() { const s = this.sel; if (!s || s.type !== "ball") return; this._before(); if (s.steel) delete s.steel; else s.steel = true; this._changed(); }
   resize(steps) {
     const s = this.sel; if (!s) return;
     if (s === "goal") { this._before(); const z = this.level.goal.zone; for (const k of ["w", "h"]) z[k] = Math.max(80, Math.min(400, z[k] + steps * 20)); this._changed(); return; }
@@ -191,6 +205,7 @@ export class Editor {
     this._before(); s[size[0]] = Math.max(MIN_SIZE, Math.min(MAX_SIZE, (s[size[0]] || size[1]) + steps * 20)); this._changed();
   }
   remove() {
+    this.turner.reset();
     const s = this.sel; if (!s || s === "goal" || s.tag === "ball") return;
     this._before();
     for (const list of [this.level.fixed, this.level.start]) { const i = list.indexOf(s); if (i >= 0) list.splice(i, 1); }
@@ -222,6 +237,7 @@ export class Editor {
     try { this.canvas.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
     const w = this._toWorld(e), slop = (e.pointerType === "touch" ? 16 : 8) * (this.canvas.width / this.canvas.clientWidth) / this.transform.scale;
     const s = this.sel;
+    if (this.turner.hit(w, e.pointerType === "touch" ? 30 : 20)) { this.turner.start(w); this.drag = { turn: true }; return; }
     if (s && s.x2 != null && Math.hypot(w.x - s.x2, w.y - s.y2) < 14 + slop) { this.drag = { what: s, end: true }; return; }
     const i = pickPart(w.x, w.y, this.parts, slop), z = this.level.goal.zone;
     const what = i >= 0 ? this._specs()[i] : pointInRect(w.x, w.y, { x: z.x - z.w / 2, y: z.y - z.h / 2, w: z.w, h: z.h }) ? "goal" : null;
@@ -230,6 +246,7 @@ export class Editor {
   }
   _moveTo(e) {
     const d = this.drag; if (!d) return;
+    if (d.turn) { this.turner.drag(this._toWorld(e)); return; }
     if (!d.moved && !d.end && Math.hypot(e.clientX - d.cx, e.clientY - d.cy) < 6) return;
     if (!d.moved) { d.moved = true; this._before(); }
     const w = this._toWorld(e);
@@ -245,8 +262,8 @@ export class Editor {
     }
     else if (!s) return;
     else if (arrow) { const t = s === "goal" ? this.level.goal.zone : s, k = PLACE_GRID * (e.shiftKey ? 5 : 1); this._before(); this.move(s, t.x + arrow[0] * k, t.y + arrow[1] * k); this._changed(); }
-    else if (e.key === "r" || e.key === "]") this.turn(1);
-    else if (e.key === "R" || e.key === "[") this.turn(-1);
+    else if (e.key === "r" || e.key === "]") { if (!e.repeat) this.turn(1, true); }
+    else if (e.key === "R" || e.key === "[") { if (!e.repeat) this.turn(-1, true); }
     else if (e.key === "+" || e.key === "=") this.resize(1);
     else if (e.key === "-") this.resize(-1);
     else if (e.key === "Delete" || e.key === "Backspace") this.remove();
@@ -260,12 +277,16 @@ export class Editor {
     const c = this.canvas;
     c.addEventListener("pointerdown", e => this._down(e));
     c.addEventListener("pointermove", e => this._moveTo(e));
-    for (const ev of ["pointerup", "pointercancel"]) c.addEventListener(ev, () => { this.drag = null; });
+    for (const ev of ["pointerup", "pointercancel"]) c.addEventListener(ev, () => { if (this.drag && this.drag.turn) this.turner.end(); else if (this.drag && this.drag.moved) this.turner.placeKnob(); this.drag = null; });
+    c.addEventListener("wheel", e => { if (!e.ctrlKey && this.turner.wheel(e.deltaY * (e.deltaMode ? 30 : 1))) e.preventDefault(); }, { passive: false });
+    window.addEventListener("keyup", e => { if (["r", "R", "[", "]"].includes(e.key)) this.turner.release(); });
+    window.addEventListener("blur", () => this.turner.release());
     window.addEventListener("keydown", e => this._key(e));
     const on = (id, fn) => { $(id).onclick = fn; };
     on("edTabBuild", () => { this.tab = "build"; this._syncUI(); });
     on("edTabTray", () => { this.tab = "tray"; this._syncUI(); });
-    on("edRotL", () => this.turn(-1)); on("edRotR", () => this.turn(1));
+    holdButton($("edRotL"), (hold) => this.turn(-1, hold), () => this.turner.release()); holdButton($("edRotR"), (hold) => this.turn(1, hold), () => this.turner.release());
+    on("edSteel", () => this.steel());
     on("edShort", () => this.resize(-1)); on("edLong", () => this.resize(1));
     on("edDel", () => this.remove()); on("edLink", () => this.relink());
     on("edUndo", () => this.undo()); on("edClear", () => this.clear());
@@ -359,6 +380,7 @@ export class Editor {
     $("edShort").hidden = $("edLong").hidden = !goal && !SIZES[s.type];
     $("edDel").hidden = goal || s.tag === "ball";
     $("edLink").hidden = goal || !s.gate || this._specs().filter(g => g.type === "gate").length < 2;
+    $("edSteel").hidden = s.type !== "ball"; $("edSteel").textContent = s.steel ? "Make it rubber" : "Make it steel";
     ctl.hidden = [...ctl.children].every(b => b.hidden);
     this._placeCtl();
   }
@@ -369,6 +391,7 @@ export class Editor {
     const lo = bodies ? Math.min(...bodies.map(b => b.bounds.min.y)) : z.y - z.h / 2, hi = bodies ? Math.max(...bodies.map(b => b.bounds.max.y)) : z.y + z.h / 2;
     const y = (wy) => worldToScreen(0, wy, this.transform).y * css, H = 44, gap = 14, half = ctl.offsetWidth / 2;
     let top = y(hi) + gap; if (top + H > this.canvas.clientHeight - 4) top = y(lo) - gap - H;
+    const ring = this.turner.ring(); if (ring) top = ring.below ? ring.cy + ring.R + gap : ring.cy - ring.R - gap - H;
     ctl.style.top = `${Math.max(4, Math.min(this.canvas.clientHeight - H - 4, top))}px`;
     ctl.style.left = `${Math.max(half + 4, Math.min(this.canvas.clientWidth - half - 4, worldToScreen(this.sel === "goal" ? z.x : this.sel.x, 0, this.transform).x * css))}px`;
   }
@@ -377,9 +400,9 @@ export class Editor {
     const c = this.canvas, size = c.clientWidth + "x" + c.clientHeight; if (!c.clientWidth) return;
     if (this._size !== size || !this.transform) { this._size = size; this.transform = resizeCanvas(c, this.level.world).transform; this._placeCtl(); }
     const ctx = c.getContext("2d"), theme = tokens(), t = this.transform, s = this.sel;
-    const ghost = this.ghost && { bodies: makePart(this.ghost.type, { ...this.ghost }).bodies, valid: true };
+    const ghost = this.ghost && { bodies: makePart(this.ghost.type, { ...this.ghost }, this.level.rules || 1).bodies, valid: true };
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    drawWorld(ctx, this.sim, t, theme, { themeId: document.documentElement.dataset.theme, now: performance.now(), running: false, reducedMotion: reduced, ghost,
+    drawWorld(ctx, this.sim, t, theme, { themeId: document.documentElement.dataset.theme, now: performance.now(), running: false, reducedMotion: reduced, ghost, ring: this.drag && this.drag.moved ? null : this.turner.ring(),
       selectedBodies: s && s !== "goal" ? this.parts[this._specs().indexOf(s)] : null });
     ctx.strokeStyle = ctx.fillStyle = theme.accent; ctx.lineWidth = Math.max(2, 3 * t.scale);
     if (s === "goal") { const z = this.level.goal.zone, p = worldToScreen(z.x - z.w / 2, z.y - z.h / 2, t); ctx.strokeRect(p.x, p.y, z.w * t.scale, z.h * t.scale); }

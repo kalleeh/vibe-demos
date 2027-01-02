@@ -1,4 +1,5 @@
-import { screenToWorld, snap, snapAngle, ROTATE_STEP, PLACE_GRID } from "./geom.js";
+import { screenToWorld, snap, PLACE_GRID } from "./geom.js";
+import { Turner, settle } from "./turn.js";
 import { makePart } from "./parts.js";
 import { isRotatable } from "./engine.js";
 
@@ -7,11 +8,13 @@ import { isRotatable } from "./engine.js";
 //   • slide a part off the field → take it back to the tray
 //   • press an empty spot with a tray part chosen → place it where the finger lifts
 //   • drag a tile out of the tray → place it where it is dropped (main.js calls trayDrag)
-//   • two fingers → twist the selected (or nearest) part
+//   • drag the knob on the ring around the selected part → turn it (turn.js)
+//   • two fingers → twist the selected (or nearest) part; the mouse wheel turns it too
 //   • arrows / Enter / R / Delete → the same without a pointer
-// Nothing is ever removed by a plain tap. Positions snap to PLACE_GRID and angles to
-// ROTATE_STEP, so the verifier's documented solutions are reproducible by hand.
+// Nothing is ever removed by a plain tap. Positions snap to PLACE_GRID and angles click
+// into place near every ROTATE_STEP, so the verifier's documented solutions are reproducible by hand.
 const DRAG_PX = 6;        // finger/mouse travel (CSS px) before a press becomes a drag
+const KNOB_PX = { mouse: 20, touch: 30 };
 const SLOP_PX = { mouse: 10, touch: 16, placing: 5 }; // how near to a part counts as on it
 const LESSON_SNAP = 90;   // world units around the outline in the first lesson
 const FINGER_LIFT = 46;   // a part dragged from the tray by touch floats this far above the finger
@@ -34,6 +37,15 @@ export class PlacementController {
     this._on = { pointerdown: e => this._down(e), pointermove: e => this._move(e), pointerup: e => this._up(e),
       pointercancel: e => this._cancel(e), pointerleave: () => { if (!this.pointers.size && this.ghost && !this.keyGhost) { this.ghost = null; opts.onChange(); } } };
     for (const k in this._on) canvas.addEventListener(k, this._on[k]);
+    this._wheel = (e) => { if (this.building && !e.ctrlKey && this.turner.wheel(e.deltaY * (e.deltaMode ? 30 : 1))) e.preventDefault(); };
+    canvas.addEventListener("wheel", this._wheel, { passive: false });
+    this.turner = new Turner({
+      part: () => { const s = this.selectedSpec; return s && isRotatable(s.type) ? { angle: s.angle || 0, bodies: this.sim.bodiesOf(s) } : null; },
+      apply: (a) => { this.sim.rotatePlacedAt(this.selectedIdx, a); this.opts.onSelect(this.selectedSpec); this.opts.onEdited(); this.opts.onChange(); },
+      view: () => ({ transform: opts.getTransform(), css: canvas.clientWidth / canvas.width || 1 }),
+      size: () => ({ w: canvas.clientWidth, h: canvas.clientHeight }),
+      onTick: () => opts.onTurn?.(),
+    });
     this._reset();
   }
   setSim(sim) { this.sim = sim; this._reset(); }
@@ -45,25 +57,27 @@ export class PlacementController {
     this.keyGhost = false;      // the ghost is being steered with the arrow keys
     this.focus = null;          // {x, y, clientX} the spot a finger is working on (magnifier)
     this.selectedIdx = -1;
+    this.turner.reset();
   }
   get selectedSpec() { return this.selectedIdx >= 0 ? (this.sim.placed[this.selectedIdx] || null) : null; }
   get building() { return this.sim.state === "build"; }
 
   select(idx) {
+    const was = this.selectedSpec;
+    this.turner.finish();
     this.selectedIdx = idx >= 0 && idx < this.sim.placed.length ? idx : -1;
     if (this.selectedIdx >= 0) { this.ghost = null; this.keyGhost = false; }
+    this.turner.placeKnob(this.selectedSpec !== was);
     this.opts.onSelect(this.selectedSpec);
     this.opts.onChange();
   }
-  rotateSelected(steps) {
-    const spec = this.selectedSpec;
-    if (!spec || !this.building || !isRotatable(spec.type)) return false;
-    this.sim.rotatePlacedAt(this.selectedIdx, snapAngle((spec.angle || 0) + steps * ROTATE_STEP));
-    this.opts.onSelect(spec); this.opts.onEdited(); this.opts.onChange();
-    return true;
-  }
+  // One step; `hold` keeps turning until turner.release().
+  rotateSelected(dir, hold = false) { return this.building && (hold ? this.turner.hold(dir) : this.turner.step(dir)); }
+  // The ring to draw, or null while the part itself is being moved.
+  get ring() { return this.building && !(this.drag && this.drag.moved) ? this.turner.ring() : null; }
   deleteSelected() {
     if (this.selectedIdx < 0 || !this.building) return false;
+    this.turner.reset();
     const ok = this.sim.removePlacedAt(this.selectedIdx);
     this.select(-1);
     if (ok) this.opts.onRemoved();
@@ -140,6 +154,7 @@ export class PlacementController {
     this.pointers.set(e.pointerId, w);
     if (this.pointers.size === 2) { this._startTwist(); return; }
     if (this.pointers.size > 2) return;
+    if (this.turner.hit(w, KNOB_PX[e.pointerType === "touch" ? "touch" : "mouse"])) { this.drag = { mode: "turn" }; this.turner.start(w); this.canvas.style.cursor = "grabbing"; return; }
     const hit = this._hit(w, e.pointerType);
     if (hit >= 0) {
       const s = this.sim.placed[hit];
@@ -159,6 +174,7 @@ export class PlacementController {
     this.opts.onChange();
   }
   _startTwist() {
+    this.turner.finish(); this.turner.grab = null;
     if (this.drag && this.drag.mode === "part" && this.drag.moved) this.sim.movePlacedAt(this.drag.idx, this.drag.from.x, this.drag.from.y);
     this.drag = null; this.ghost = null; this.focus = null;
     const [a, b] = [...this.pointers.values()];
@@ -174,6 +190,7 @@ export class PlacementController {
     const w = this._toWorld(e.clientX, e.clientY);
     if (!this.pointers.has(e.pointerId)) {               // mouse passing over, no button down
       if (e.pointerType !== "mouse") return;
+      if (this.turner.hit(w, KNOB_PX.mouse)) { this.canvas.style.cursor = "grab"; if (this.ghost) { this.ghost = null; this.opts.onChange(); } return; }
       const hit = this._hit(w, "mouse");
       this.canvas.style.cursor = hit >= 0 ? "grab" : this._canPlace() ? "crosshair" : "default";
       if (hit < 0) this._showGhost(w, e); else if (this.ghost) { this.ghost = null; this.opts.onChange(); }
@@ -182,11 +199,12 @@ export class PlacementController {
     this.pointers.set(e.pointerId, w);
     if (this.twist) {
       if (this.pointers.size < 2) return;
-      this.sim.rotatePlacedAt(this.twist.idx, snapAngle(this.twist.startAngle + this._fingerAngle() - this.twist.startFinger));
+      this.sim.rotatePlacedAt(this.twist.idx, settle(this.twist.startAngle + this._fingerAngle() - this.twist.startFinger));
       this.opts.onSelect(this.selectedSpec); this.opts.onEdited(); this.opts.onChange();
       return;
     }
     const d = this.drag; if (!d) return;
+    if (d.mode === "turn") { this.turner.drag(w); return; }
     if (d.mode === "new") { this._showGhost(w, e); return; }
     if (!d.moved && Math.hypot(e.clientX - d.cx, e.clientY - d.cy) < DRAG_PX) return;
     d.moved = true;
@@ -200,12 +218,13 @@ export class PlacementController {
   _up(e) {
     const known = this.pointers.delete(e.pointerId);
     this.canvas.style.cursor = "";
-    if (this.twist) { if (!this.pointers.size) this.twist = null; return; } // both fingers must lift first
+    if (this.twist) { if (!this.pointers.size) { this.twist = null; this.turner.placeKnob(); } return; } // both fingers must lift first
     const d = this.drag; this.drag = null; this.focus = null;
+    if (d && d.mode === "turn") { this.turner.end(); return; }
     if (!known || !d || !this.building) { this.ghost = null; return; }
     if (d.mode === "part") {
       if (d.moved && d.out) this.deleteSelected();
-      else { this.opts.onSelect(this.selectedSpec); this.opts.onChange(); }
+      else { this.turner.placeKnob(); this.opts.onSelect(this.selectedSpec); this.opts.onChange(); }
       return;
     }
     this.ghost = null;
@@ -216,9 +235,10 @@ export class PlacementController {
   _cancel(e) {
     this.pointers.delete(e.pointerId);
     if (this.drag && this.drag.mode === "part" && this.drag.moved && this.building) this.sim.movePlacedAt(this.drag.idx, this.drag.from.x, this.drag.from.y);
+    if (this.drag && this.drag.mode === "turn") this.turner.end();
     this.drag = null; this.ghost = null; this.focus = null;
     if (!this.pointers.size) this.twist = null;
     this.opts.onSelect(this.selectedSpec); this.opts.onChange();
   }
-  destroy() { for (const k in this._on) this.canvas.removeEventListener(k, this._on[k]); }
+  destroy() { for (const k in this._on) this.canvas.removeEventListener(k, this._on[k]); this.canvas.removeEventListener("wheel", this._wheel); }
 }

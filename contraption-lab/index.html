@@ -76,15 +76,16 @@
     <div id="stageBar" class="stagebar" role="group" aria-label="Stages" hidden></div>
     <div class="well">
       <canvas id="stage" tabindex="0" role="application" aria-label="Play field" aria-describedby="keysHelp"></canvas>
-      <p id="keysHelp" class="sronly">Choose a part in the tray, then use the arrow keys to move it and Enter to place it. Comma and period step through placed parts. Arrow keys move the selected part, R turns it, Delete removes it, Space runs the machine.</p>
+      <p id="keysHelp" class="sronly">Choose a part in the tray, then use the arrow keys to move it and Enter to place it. Comma and period step through placed parts. Arrow keys move the selected part, R turns it (hold to keep turning), the question mark key shows how it works, Delete removes it, Space runs the machine.</p>
       <p id="sayer" class="sronly" aria-live="assertive"></p>
       <!-- Magnifier: shows what is under the finger while a part is placed or moved on a small screen. -->
       <canvas id="loupe" class="loupe" width="280" height="280" hidden aria-hidden="true"></canvas>
-      <!-- Selected-part controls: follow the part (build mode only). 15° per press. -->
+      <!-- Selected-part controls: follow the part (build mode only). 15° per press, or hold. -->
       <div id="partCtl" class="partctl" hidden>
         <button id="rotL" type="button" aria-label="Rotate left 15°" title="Rotate left (Shift+R or [)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v5h5M4.6 9A8 8 0 1 1 4 13.5"/></svg></button>
         <button id="delPart" type="button" aria-label="Back to the tray" title="Back to the tray (Delete)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         <button id="rotR" type="button" aria-label="Rotate right 15°" title="Rotate right (R or ])"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4v5h-5M19.4 9A8 8 0 1 0 20 13.5"/></svg></button>
+        <button id="partTry" type="button" aria-label="How does this part work?" title="How does it work? (?)">?</button>
       </div>
       <div id="banner" class="banner" role="status" hidden></div>
     </div>
@@ -117,6 +118,12 @@
   </div>
 
   <dialog id="levelMenu"></dialog>
+  <dialog id="tryDlg" class="trydlg" aria-labelledby="tryTitle">
+    <h3 id="tryTitle"></h3>
+    <canvas id="tryCanvas" role="img"></canvas>
+    <p class="tryline"><span id="tryCause"></span> <b aria-label="so">→</b> <span id="tryEffect"></span></p>
+    <form method="dialog"><menu><button value="cancel">Close</button></menu></form>
+  </dialog>
   <dialog id="accountDlg" class="account">
     <form method="dialog">
       <h3 id="accountTitle">Account</h3>
@@ -151,6 +158,7 @@
         <button id="edDel" type="button" aria-label="Remove" title="Remove (Delete)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         <button id="edLong" type="button" aria-label="Longer" title="Longer (+)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
         <button id="edRotR" type="button" aria-label="Rotate right 15°" title="Rotate right"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4v5h-5M19.4 9A8 8 0 1 0 20 13.5"/></svg></button>
+        <button id="edSteel" class="edword" type="button">Steel</button>
       </div>
     </div></div>
     <div class="dock">

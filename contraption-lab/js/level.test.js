@@ -424,7 +424,7 @@ export async function newPartsECases() {
     if(b.plugin.fuseMs!==900||b.plugin.boost!==20) throw new Error("cannon fields not stored");
   }});
   cases.push({ name:"scissors builds armed with a range", fn:()=>{
-    const r=makePart("scissors",{x:100,y:100,range:70});
+    const r=makePart("scissors",{x:100,y:100,range:70},1);
     const b=r.bodies[0];
     if(b.plugin.partType!=="scissors") throw new Error("scissors wrong partType");
     if(!b.plugin.armed) throw new Error("scissors not armed");
@@ -541,4 +541,42 @@ export async function playCases() {
         s.run(); run(s, 11000); if (s.state !== "running") throw new Error("ended early: " + s.lostReason); } },
     { name: "drawPartArt leaves unknown parts to the sprites", fn: () => { if (drawPartArt(null, { plugin: { partType: "gear" } }, {}, {})) throw new Error("gear is a sprite"); } },
   ].map(c => ({ name: c.name, fn: () => { globalThis.Matter = RealMatter; c.fn(); } }));
+}
+
+// Cause and effect (rules 2): nothing happens without something that sets it off.
+export async function causeCases() {
+  const { Sim, STEP_MS } = await import("./engine.js");
+  const { settle, Turner } = await import("./turn.js");
+  const { cordsOf } = await import("./power.js");
+  const { showOf, hasShow, askOf, didOf, stageStep } = await import("./learn.js");
+  const { OFFICIAL_LEVELS, PRACTICE_LEVELS } = await import("./levels/official.js");
+  const { LAB_LEVELS } = await import("./levels/lab.js");
+  const { PALETTE_TYPES } = await import("./parts.js");
+  const D = Math.PI / 12, cases = [], ok = (v, m) => { if (!v) throw new Error(m); };
+  const add = (name, fn) => cases.push({ name: "cause: " + name, fn });
+  const world = (fixed, start, rules = 2) => ({ schema: 1, rules, world: { w: 1280, h: 720, gravity: 1 }, goal: { type: "dwell", object: "none", zone: { x: 0, y: 0, w: 1, h: 1 }, ms: 1e9 }, limit: 1e9, fixed, start, inventory: [] });
+  const play = (level, ms) => { const s = new Sim(level), log = []; s.onEvent = (n, d) => log.push(d && d.what ? n + ":" + d.what : n); s.run(); while (s.elapsed < ms && s.state === "running") s.step(STEP_MS); s.log = log; return s; };
+  const one = (s, type) => s.bodies.find(b => b.plugin.partType === type);
+  const floor = { type: "wall", x: 640, y: 400, w: 1200, h: 20 }, rope = { type: "rope", x: 325, y: 100, x2: 325, y2: 300 };
+  add("scissors wait for a push", () => ok(!play(world([{ type: "scissors", x: 300, y: 200 }, rope], []), 3000).log.includes("cut"), "cut by themselves"));
+  add("something on the handle snips the rope, once", () => ok(play(world([{ type: "scissors", x: 300, y: 200 }, rope], [{ type: "weight", x: 275, y: 60 }]), 3000).log.filter(n => n === "cut").length === 1, "no cut"));
+  add("old levels keep scissors that cut by themselves", () => ok(play(world([rope], [{ type: "scissors", x: 325, y: 180 }], 1), 1000).log.includes("cut"), "no cut"));
+  add("a magnet pulls steel, not rubber", () => { for (const steel of [true, false]) { const x = one(play(world([{ type: "magnet", x: 400, y: 200 }], [{ type: "ball", x: 300, y: 100, steel }]), 500), "ball").position.x; ok(steel ? x > 310 : Math.abs(x - 300) < 1, `steel ${steel}: ${x}`); } });
+  add("a fan does not blow backwards", () => ok(one(play(world([{ type: "fan", x: 300, y: 200, angle: 6 * D }, { ...floor, y: 230 }], [{ type: "ball", x: 220, y: 200 }]), 1000), "ball").position.x < 225, "pushed"));
+  add("a fan with a cord needs an outlet", () => { for (const near of [true, false]) { const x = one(play(world([{ type: "fan", x: 300, y: 200, angle: 6 * D, cord: true }, { ...floor, y: 230 }, { type: "outlet", x: near ? 300 : 900, y: 60 }], [{ type: "ball", x: 380, y: 200 }]), 1000), "ball").position.x; ok(near ? x > 450 : x < 385, `near ${near}: ${x}`); } });
+  add("an outlet takes one plug, the nearest", () => { const s = new Sim(world([{ type: "outlet", x: 300, y: 200 }], [{ type: "motor", x: 400, y: 200 }, { type: "motor", x: 180, y: 200 }])), c = cordsOf(s.bodies); ok(c.filter(q => q.outlet).length === 1 && c.find(q => q.outlet).machine.position.x === 400, "wrong plug"); });
+  add("walls stop light, glass does not", () => { for (const glass of [true, false]) { const s = new Sim(world([{ type: "laser", x: 100, y: 200, gate: "g" }, { type: "gate", id: "g", x: 900, y: 300 }, { type: "wall", x: 300, y: 200, w: 20, h: 100, glass }], [{ type: "crate", x: 500, y: 200 }])); s.aimLasers(); ok(one(s, "laser").plugin._blocked === glass, `glass ${glass}`); } });
+  add("sharp things pop balloons", () => ok(play(world([{ type: "saw", x: 300, y: 100 }], [{ type: "balloon", x: 300, y: 300 }]), 6000).log.includes("pop"), "no pop"));
+  add("the cat sleeps until it is bumped", () => { const s = play(world([floor], [{ type: "cat", x: 300, y: 372 }]), 3000); ok(!s.log.includes("wake"), "woke by itself"); ok(play(world([floor], [{ type: "cat", x: 300, y: 372 }, { type: "ball", x: 300, y: 250 }]), 2000).log.includes("wake"), "did not wake"); });
+  add("the mouse runs from the cat, even from cheese, and is never caught", () => { const s = play(world([floor, { type: "cheese", x: 260, y: 372 }], [{ type: "cat", x: 300, y: 372 }, { type: "mouse", x: 390, y: 378 }, { type: "ball", x: 300, y: 250 }]), 2500); ok(s.log.includes("cause:flee"), "stayed"); ok(one(s, "mouse").position.x - one(s, "cat").position.x > 45, "caught"); });
+  add("the mouse eats its cheese", () => { const s = play(world([floor, { type: "cheese", x: 420, y: 372 }], [{ type: "mouse", x: 300, y: 378 }]), 5000); ok(s.log.includes("eaten") && !one(s, "cheese"), "still there"); });
+  add("dynamite waits for a push", () => ok(!play(world([floor], [{ type: "tnt", x: 300, y: 370 }]), 4000).log.includes("explode"), "went off"));
+  add("turning clicks near 15° and is free between", () => { ok(Math.abs(settle(D + 0.05) - D) < 1e-9, "no click"); ok(Math.abs(settle(D * 1.5) - D) > 0.1, "not free"); });
+  add("a step turns smoothly and ends exactly on 15°", () => {
+    let a = 0, seen = 0; const t = new Turner({ part: () => ({ angle: a, bodies: [{ position: { x: 0, y: 0 }, vertices: [{ x: 50, y: 0 }] }] }), apply: v => { a = v; seen++; }, view: () => ({ transform: { scale: 1, ox: 200, oy: 200 }, css: 1 }), size: () => ({ w: 400, h: 400 }) });
+    t.step(1); t.step(1); for (let i = 0; i < 60; i++) t.update(16); ok(Math.abs(a - 2 * D) < 1e-9 && seen > 5, `${a} after ${seen}`);
+    t.hold(1); for (let i = 0; i < 60; i++) t.update(16); t.release(); ok(a > 5 * D, "holding does not turn on"); });
+  for (const type of PALETTE_TYPES) add(`the ${type} demo runs`, () => { ok(hasShow(type), "none"); const s = showOf(type), sim = play(s.level, s.seconds * 1000); ok(sim.state === "running" && s.cause && s.effect, sim.state); });
+  for (const l of [...OFFICIAL_LEVELS, ...PRACTICE_LEVELS, ...LAB_LEVELS]) add(`${l.id}: hints ask first`, () => { for (const h of l.stages ? l.stages.map(s => s.hint) : [l.hint]) ok(askOf(h), "no question"); for (const s of l.stages || []) ok(stageStep(s.kind).text, `no words for ${s.kind}`); for (const i of l.inventory) ok(i.type === "mirror" || i.type === "oneway" || i.type === "cheese" || i.type === "outlet" || didOf(i.type) || didOf(i.type, "flee"), `no words for ${i.type}`); });
+  return cases;
 }

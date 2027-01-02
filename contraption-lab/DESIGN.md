@@ -12,22 +12,25 @@ demo; **read it before touching levels, parts, or the engine.**
 | `index.html`, `style.css` | Shell: top bar, goal line, playfield, tray, Run/Clear, editor + browse screens |
 | `js/main.js` | Play screen: routing (`#/play/<id>`, `#/play/community/<id>`, `#/test`, `#/editor`, `#/browse`), tray, goal line + hints, result cards, trail, magnifier, keys, level menu, rAF loop (fixed-step via `Sim.advance`) |
 | `js/engine.js` | `Sim`: build/run/reset state machine, `addPlayerPart`, `placedAt` (real outlines), `movePlacedAt`, per-tick part effects, dwell win, `lostReason`, `STEP_MS` |
-| `js/parts.js` | `PARTS` registry (every part's `build()` + **defaults**), `PALETTE_TYPES` (the 42 tray-placeable types) |
+| `js/parts.js` | `PARTS` registry (every part's `build()` + **defaults**), `PALETTE_TYPES` (the 43 tray-placeable types) |
 | `js/level.js` | Schema v1, `validateLevel` (+ `LEVEL_LIMITS` payload caps), `buildWorld` |
 | `js/levels/official.js` | The 20 official levels (`OFFICIAL_LEVELS`, asserted to be exactly 20) and the 13 short ones that left the arc (`PRACTICE_LEVELS`) |
 | `js/levels/stages.js`, `js/levels/machines.js` | The stages (dominoes, mouse, rope, laser, …) and the 13 machines put together from them |
 | `js/workshop-art.js` | All parts, ropes, shadows and tray pictures of the default theme, "Inventor's Workshop" (id `toy`). A new part needs a painter here (`ART` + `layersOf`) as well as the shared art |
 | `js/theme.js` | Theme list (first = default). Only a theme the player picks is stored (`cl.look`) |
 | `js/camera.js` | What part of the world the field shows: all of it, or one stage; glides, or cuts under reduced motion |
-| `js/levels/lab.js` | 9 "Lab" levels (`LAB_LEVELS`), one small puzzle per special mechanic |
+| `js/levels/lab.js` | 12 "Lab" levels (`LAB_LEVELS`), one small puzzle per special mechanic |
 | `js/input.js` | `PlacementController`: drag from the tray, place, move, rotate, take back; keyboard ghost |
+| `js/power.js` | `cordsOf`: which machine is plugged into which outlet. Used by the engine and the drawing |
+| `js/turn.js` | `Turner`: the ring and knob around a selected part, press-and-hold, wheel, smooth steps; used by the play field and the editor |
+| `js/learn.js` | The "?" demo per part (`SHOWS`), the question a hint starts with (`ASKS`), the words for "What happened" (`DID`, `STAGE_PART`) |
 | `js/render.js`, `js/part-art.js`, `js/backdrop.js`, `js/sprites.js`, `js/part-icons.js`, `js/fx.js`, `js/sound.js` | Render-only. Nothing here may affect physics. `part-art.js` paints every part whose look must match its collision shape |
 | `js/editor.js`, `js/browse.js`, `js/cloud.js`, `js/auth-ui.js`, `js/progress.js` | Community editor, browse, optional PocketBase layer, local progress |
 | `tools/solve-verify.mjs`, `tools/solutions.mjs` | **The solvability verifier** and the documented solution per level |
 | `pb/pb_migrations/` | PocketBase schema (progress, level, rating, play). Deploy via root `sync-backends.sh` |
 | `sw.js` | Offline shell service worker (bump `CACHE` on any shell change; add new modules to `SHELL`) |
 
-## Parts (42 tray-placeable, `PALETTE_TYPES`)
+## Parts (43 tray-placeable, `PALETTE_TYPES`)
 
 `ball` (the goal object) and `goal` (visual marker; the win zone is `level.goal`) are in
 `PARTS` but not placeable by players. The editor additionally exposes `ball`.
@@ -36,10 +39,10 @@ demo; **read it before touching levels, parts, or the engine.**
 | --- | --- |
 | ramp | Static tilted plank (default −15°); bridges gaps |
 | wall | Static plank, friction 0.4; scenery/floors |
-| fan | Pushes bodies within `range` along its facing (angle − 90°) |
+| fan | Blows forwards (angle − 90°), up to `range`; still beside and behind it. `cord`: needs an outlet |
 | conveyor | Static belt; sets horizontal velocity of bodies on it (`surfaceSpeed` 3), to the right. Turned past 90° it pushes left if the player placed it or the level says `follow` (the editor does); older scenery belts always push right |
 | seesaw | Plank pinned at its center; tips under load |
-| balloon | Light body with constant upward lift |
+| balloon | Floats up; popped by the saw and the scissors |
 | domino | Tall thin dynamic block; topples |
 | bucket | U-shaped dynamic compound |
 | trampoline | Static pad, restitution 0.95 |
@@ -54,11 +57,11 @@ demo; **read it before touching levels, parts, or the engine.**
 | weight | Dense dynamic block (tips seesaws) |
 | rope | Chain of linked segments from a static anchor; cut by saw/scissors |
 | gears | Driver + follower discs, pinned, auto-spin; drag contacting bodies along the rim (chaotic on a ball) |
-| tnt | One-shot radial blast after `fuseMs` (1500) |
+| tnt | One-shot radial blast 0.7 s after something hits it; wakes cats, breaks `brittle` walls |
 | ice | Static near-frictionless plank |
-| sticky | Static high-friction, no-bounce plank |
+| sticky | Honey: slows whatever rolls over it until it stops |
 | bumper | Static disc, restitution 1.4 (bounce angle is very sensitive to contact offset) |
-| magnet | Pulls bodies within `range` toward it (`strength` 0.015) |
+| magnet | Pulls metal within `range` (`strength` 0.015): gear, weight, bucket, a ball with `steel` |
 | accelerator ("Booster") | Static pad; anything in its capture band is kicked along its facing (`boost` 9) |
 | vortex | Sensor; pulls + swirls bodies within `range` (`strength` 0.03) |
 | portal | Sensor pair sharing `link`; teleports to the partner's exit point, 500 ms cooldown |
@@ -67,15 +70,37 @@ demo; **read it before touching levels, parts, or the engine.**
 | saw | Static blade; destroys rope/domino/crate/bowlingpin/tnt within radius (never the ball) |
 | oneway | Sensor plate; passes bodies one way, soft-stops them the other |
 | zipline | Basket that rides a line between two anchors, carrying what's in it |
-| laser | Casts a beam that reflects off mirrors; a dynamic body blocking it opens its gate |
+| laser | Casts a beam that reflects off mirrors, passes `glass` walls and stops at anything else solid; a dynamic body in it opens its gate |
 | mirror | Static reflective plank (default 45°) |
-| cheese | Static lure for the mouse |
-| mouse | Walker that paces a ledge or homes toward cheese; presses buttons |
-| outlet | Powers any motor within `range` |
-| motor | Pinned disc; spins and drags like gears only while an outlet is in range |
-| cannon | One-shot: after `fuseMs` kicks whatever rests in the barrel along its facing |
+| cheese | The mouse smells it within 260, runs to it and eats it |
+| mouse | Walks up and down; runs to cheese, and away from a cat that is awake (that comes first). Pushes crates, presses buttons |
+| cat | Sleeps until something bumps it, a blast, or a mouse runs past within 110; then follows the mouse and never catches it |
+| outlet | Takes one plug: that of the nearest machine with a cord within `range` |
+| motor | Pinned disc with a cord; spins and drags like gears only when plugged in |
+| cannon | One-shot: fires 0.5 s after something lies in the barrel, along its facing |
 | vacuum | Fan's inverse: pulls bodies inside a cone toward it |
-| scissors | One-shot: snips the nearest rope segment in range |
+| scissors | Fixed to the wall: something landing on the handle (left half, solid) snaps them shut and cuts the rope between the blades (right half, a sensor) |
+
+## Rules 2: everything has a visible cause
+
+The game is meant to teach cause and effect, so nothing happens by itself. Built-in levels and
+new editor levels carry `rules: 2` (`Sim.strict`), which is what the table above describes.
+**A level without `rules` was published before this and keeps the old behaviour**: loose scissors
+that cut by themselves, magnets that pull everything, fans that blow all round, light through
+walls, timers on TNT and cannons, one outlet for every motor. Never change what the old branch
+does. `makePart(type, spec, rules)` builds the parts that differ (scissors, mouse, balloon).
+
+Scenery flags: `steel` (ball), `glass` and `brittle` (wall), `cord` (fan, saw, vacuum: dead until
+plugged in; without a cord they always run, so early levels stay simple).
+
+* **Cords** hang loose, point at an outlet that is just too far, or sit in the outlet; they follow
+  the part while it is dragged.
+* **"?"** on a tray tile, on the selected part and on the `?` key runs a small looping demo with a
+  cause → effect line. Every palette part needs one (`SHOWS`; tested).
+* **Hints** go question → answer → outline. The question comes from the first hinted part, or
+  `hint.ask`.
+* **"What happened"** on the win card: the engine calls `_tell(body, what)` the first time a part
+  does something (event `cause`); machines show one picture per stage.
 
 ## Levels
 
@@ -86,15 +111,15 @@ demo; **read it before touching levels, parts, or the engine.**
   the count; the "Next" button chains only within this arc. The ids are keys in saved
   progress and on the leaderboards: never rename or reuse them.
 * **Practice — 13** (`PRACTICE_LEVELS`), numbered P1–P13: the one-part puzzles of the first edition, under their old ids.
-* **Lab — 9** (`LAB_LEVELS`), numbered L1–L9, one puzzle per special mechanic. Not part of the arc.
+* **Lab — 12** (`LAB_LEVELS`), numbered L1–L12, one puzzle per special mechanic. Not part of the arc.
 * World is 1280×720, except for the machines (16:9, up to 2880×1620). Never hardcode it.
 * Each shipped level carries `goalText` (one line, always on screen) and `hint: { text, part }`:
-  the Hint button first shows the sentence, then outlines `part`, which must be one placement
+  the Hint button first asks a question, then shows the sentence, then outlines `part`, which must be one placement
   of the documented solution. Community levels have neither and show a generic line.
 * An `inventory` entry may carry `angle`: the angle the part arrives at from the tray.
 * Building blocks that keep a level honest: a crate in a doorway with a post above it (the ball
   fits under, the crate does not, and cannot be pushed through); a button in a slot only a rope
-  falls through; a mouse that turns round at its crate unless it smells cheese; portals as
+  falls through; a mouse that turns round at its crate unless it smells cheese or flees a cat; portals as
   scenery rather than in the tray (a free pair can carry the ball past everything).
 
 ## The machines (levels with `stages`)
@@ -158,9 +183,11 @@ A run ends as `won` or `lost` with `lostReason` `"fell"`, `"stuck"` (the ball ha
 
 Drag a tile onto the field, or click a tile and then the field. Press a placed part to select
 it; keep holding and slide to move it; slide it off the field, press ✕ or `Delete` to take it
-back. **A plain tap never removes anything.** Rotate with ⟲/⟳, `R`/`]` (+15°), `Shift+R`/`[`
-(−15°) or a two-finger twist. Without a pointer: Enter on a tile, arrows, Enter; `,` and `.` step
-through placed parts; Space runs. Positions snap to 20 px, angles to 15°; default angles in
+back. **A plain tap never removes anything.** Turn a part by dragging the knob on the ring around it,
+with the mouse wheel, a two-finger twist, or ⟲/⟳ and `R`/`]`, `Shift+R`/`[` (one tap = 15°, hold = keep
+turning). Round parts and animals do not turn (`NO_TURN`). Without a pointer: Enter on a tile, arrows, Enter; `,` and `.` step
+through placed parts; Space runs. Positions snap to 20 px; angles are free in whole degrees but click
+into place within 4° of every 15° (`turn.js settle`), so every documented solution is easy to hit; default angles in
 `parts.js` must stay on that grid. A part dragged by touch floats above the finger, and a
 magnifier appears when the field is small.
 
@@ -176,7 +203,7 @@ high (a phone held sideways). The field always keeps 16:9 and gets the space fir
 type; the engine treats both alike), `Tray` chooses what the player gets. Gates and buttons, and
 portal pairs, are linked as they are added (`linkUp`). `nextStep` says what is still missing; the
 same check guards Test and Publish. **Test is real play**: main.js runs `draft()` at `#/test`, and
-`markSolved` refuses a level that also works with no parts. Any edit clears the solved mark.
+The goal ball can be made steel. `markSolved` refuses a level that also works with no parts. Any edit clears the solved mark.
 Unfinished drafts are kept in `localStorage` (`cl.draft`).
 
 ## Adding a part — checklist
@@ -190,8 +217,9 @@ Unfinished drafts are kept in `localStorage` (`cl.draft`).
 4. `js/level.test.js` — a "builds" case (and an engine case if it has per-tick logic).
 5. A Lab level in `js/levels/lab.js` (with goal line and hint) + its solution in `tools/solutions.mjs`.
 6. `sw.js` — new asset paths in `SHELL`, bump `CACHE`.
-7. This file's parts table, and root `CLAUDE.md`'s part count if it changed.
-8. Run `node tools/solve-verify.mjs` and the Node/browser tests (below).
+7. `js/learn.js` — its "?" demo, hint question and "What happened" words.
+8. This file's parts table, and root `CLAUDE.md`'s part count if it changed.
+9. Run `node tools/solve-verify.mjs` and the Node/browser tests (below).
 
 ## Community level payload limits (`js/level.js LEVEL_LIMITS`)
 

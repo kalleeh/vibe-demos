@@ -53,6 +53,54 @@ const ART = {
     clipped(g, () => { g.fillStyle = "#fff6df"; g.fillRect(-r, -r * 0.36, 2 * r, r * 0.72); line(g, INK, 1.4, -r, -r * 0.36, r, -r * 0.36); line(g, INK, 1.4, -r, r * 0.36, r, r * 0.36); });
     star(g, r * 0.5); paint(g, "#2f86c9", 1.2);
   },
+  steelball(g, w) { // polished, with a dark horizon in the reflection
+    const r = w / 2 - 1.1; circle(g, 0, 0, r); paint(g, lin(g, 0, -r, 0, r, ["#ffffff", "#cfdae2", "#8796a3", "#3d4954", "#9fb0bd", "#dfe8ee"]), 0);
+    clipped(g, () => { g.fillStyle = "rgba(40,52,64,.55)"; g.beginPath(); g.ellipse(0, r * 0.18, r * 1.1, r * 0.2, 0, 0, TAU); g.fill(); }); star(g, r * 0.34); paint(g, "#5d6c79", 1);
+  },
+  glass(g, w, h) {
+    mid(g, w - 2, h - 2, 3); paint(g, "rgba(190,236,250,.42)", 0); clipped(g, () => spread(w + 20, 34, x => { line(g, "rgba(255,255,255,.85)", 3.4, x - 5, h / 2, x + h * 0.6 - 5, -h / 2); line(g, "rgba(255,255,255,.6)", 1.4, x + 3, h / 2, x + h * 0.6 + 3, -h / 2); }));
+    mid(g, w - 2, h - 2, 3); paint(g, null, 2, "#3c86a4"); for (const d of [-1, 1]) { box(g, d * (w / 2 - 4) - 4, -h / 2, 8, h, 2); paint(g, down(g, h, C.brass), 1.7); }
+  },
+  snips(g, w, h, shut) { // fixed to the wall at the pivot; handles left, blades right
+    box(g, -9, -19, 18, 38, 5); paint(g, lin(g, -9, 0, 9, 0, C.wood), 2); for (const y of [-14, 14]) screw(g, 0, y, 2.4);
+    const a = shut ? 0.05 : 0.26;
+    for (const d of [1, -1]) {
+      g.save(); g.rotate(d * a); g.beginPath(); g.moveTo(-6, -d * 4.5); g.lineTo(30, -d * 4); g.quadraticCurveTo(44, -d * 2, 46, d * 1.5); g.lineTo(-6, d * 4); g.closePath(); paint(g, lin(g, 0, -5, 0, 5, d > 0 ? C.steel : ["#dfe7ec", "#9fb0bc", "#697986"]), 2);
+      line(g, "rgba(255,255,255,.9)", 1.4, 2, -d * 2.2, 30, -d * 2); g.restore();
+      g.save(); g.rotate(d * a * 0.5); g.lineCap = "round"; line(g, INK, 10, -3, 0, -18, d * 5); line(g, C.red[1], 6, -3, 0, -18, d * 5);
+      g.beginPath(); g.ellipse(-32, d * 7.5, 13, 6.5, -d * 0.12, 0, TAU); paint(g, null, 8.4, INK); paint(g, null, 4.6, C.red[1]); g.beginPath(); g.ellipse(-32, d * 7.5, 13, 6.5, -d * 0.12, Math.PI * 1.1, Math.PI * 1.7); paint(g, null, 1.5, C.red[0]); g.restore();
+    }
+    circle(g, 0, 0, 5); paint(g, ball3(g, 0, 0, 5, C.brass), 1.8); line(g, INK, 1.2, -2.4, 1.6, 2.4, -1.6);
+  },
+  cat(g, w, h, st) { // faces right; paws on the body's lower edge. st: sleep, sit, run0, run1
+    const y = h / 2, fur = ["#ffc27a", "#f0913a", "#b85c1c"], cream = "#fff0d6", dark = "#a34d14";
+    const tail = (...q) => { for (const [lw, c] of [[10.5, INK], [7, fur[1]]]) { g.strokeStyle = c; g.lineWidth = lw; g.lineCap = "round"; g.beginPath(); g.moveTo(q[0], q[1]); g.bezierCurveTo(...q.slice(2)); g.stroke(); } };
+    const stripes = (xs, top, len) => { for (const x of xs) line(g, dark, 2.6, x, top, x + 2, top + len); };
+    const head = (x, q, asleep) => {
+      g.save(); g.translate(x, q);
+      for (const d of [-1, 1]) { poly(g, d * 12.5, -3, d * 11.5, -18, d * 2.5, -10.5); paint(g, fur[1], 2); poly(g, d * 10.5, -7, d * 10, -14, d * 5.5, -10); paint(g, "#f7a9a4", 0); }
+      g.beginPath(); g.ellipse(0, 0, 14.5, 12, 0, 0, TAU); paint(g, ball3(g, 0, 0, 14, fur), 2.1);
+      for (const k of [-4, 0, 4]) line(g, dark, 2, k, -11, k * 0.8, -6.5);
+      g.beginPath(); g.ellipse(0, 5, 7.5, 5, 0, 0, TAU); paint(g, cream, 0);
+      if (asleep) for (const d of [-1, 1]) { g.beginPath(); g.arc(d * 6, -1, 3, 0.15 * Math.PI, 0.85 * Math.PI); paint(g, null, 1.7); }
+      else for (const d of [-1, 1]) { g.beginPath(); g.ellipse(d * 6, -1.5, 3.6, 4, 0, 0, TAU); paint(g, "#d8f08a", 1.3); g.beginPath(); g.ellipse(d * 6 + 1, -1.2, 1.5, 3.2, 0, 0, TAU); paint(g, INK, 0); }
+      poly(g, -2.2, 2, 2.2, 2, 0, 4.4); paint(g, "#e7646a", 0.8); g.beginPath(); g.moveTo(-4, 6.4); g.quadraticCurveTo(-1.5, 8.4, 0, 5.4); g.quadraticCurveTo(1.5, 8.4, 4, 6.4); paint(g, null, 1.2);
+      for (const d of [-1, 1]) for (const k of [0, 3]) line(g, INK, 0.8, d * 8, 4 + k * 0.6, d * 18, 2.5 + k * 1.4);
+      g.restore();
+    };
+    if (st === "sleep") {
+      g.beginPath(); g.ellipse(-3, y - 13.5, 27, 13.5, 0, 0, TAU); paint(g, ball3(g, -6, y - 15, 27, fur), 2.2); stripes([-20, -11, -2], y - 25, 8);
+      tail(-25, y - 8, -34, y + 1, -12, y - 2, 8, y - 4.5); head(17, y - 12.5, true);
+    } else if (st === "sit") {
+      tail(-16, y - 5, -34, y - 2, -34, y - 20, -26, y - 24);
+      g.beginPath(); g.moveTo(-20, y - 1); g.bezierCurveTo(-26, y - 24, -4, y - 34, 8, y - 26); g.bezierCurveTo(16, y - 20, 15, y - 8, 14, y - 1); g.closePath(); paint(g, lin(g, -10, y - 30, 4, y, fur), 2.2); stripes([-15, -8], y - 20, 8);
+      g.beginPath(); g.ellipse(9, y - 12, 5, 9, 0, 0, TAU); paint(g, cream, 0); for (const x of [4, 13]) { g.beginPath(); g.ellipse(x, y - 2.5, 5, 3, 0, 0, TAU); paint(g, cream, 1.6); } head(11, y - 33, false);
+    } else {
+      const k = st === "run1" ? 1 : -1; tail(-22, y - 18, -32, y - 20, -32, y - 36, -40, y - 34 - k * 3);
+      for (const [x, d] of [[-17, -k * 7], [-9, k * 7], [12, -k * 7], [20, k * 7]]) { g.lineCap = "round"; line(g, INK, 9, x, y - 11, x + d, y - 3.5); line(g, fur[1], 5.6, x, y - 11, x + d, y - 3.5); circle(g, x + d, y - 3, 2.6); paint(g, cream, 0); }
+      g.beginPath(); g.ellipse(0, y - 17, 27, 10.5, -0.05, 0, TAU); paint(g, lin(g, 0, y - 28, 0, y - 6, fur), 2.2); stripes([-17, -9, -1], y - 27, 8); head(25, y - 25, false);
+    }
+  },
   ballGloss(g, w) {
     const r = w / 2 - 1.1, s = g.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r);
     s.addColorStop(0, "rgba(255,255,255,.45)"); s.addColorStop(0.5, "rgba(255,255,255,0)"); s.addColorStop(1, "rgba(60,10,20,.45)");
@@ -249,9 +297,10 @@ const ART = {
     mid(g, w - 2, h - 1.4, 4); paint(g, down(g, h, C.brass), 2); box(g, -w / 2 + 8, -h / 2 + 2.6, w - 16, h - 5.2, 1.5); paint(g, lin(g, -w / 2, 0, w / 2, 0, ["#d5f2fb", "#ffffff", "#9fd6ea", "#eafaff", "#a9dcee"]), 1.3);
     spread(w - 24, 34, x => line(g, "#fff", 2.2, x - 3, 3, x + 3, -3)); for (const d of [-1, 1]) screw(g, d * (w / 2 - 4.5), 0, 2);
   },
-  cheese(g) { // drawn a little larger than its body, which nothing can touch anyway
+  cheese(g, w, h, bites) { // drawn a little larger than its body, which nothing can touch anyway
     poly(g, -20, 2, 12, -14, 20, 1, 20, 14, -20, 14); g.lineJoin = "round"; paint(g, "#f3a91e", 0); poly(g, -20, 2, 12, -14, 20, 1); paint(g, "#ffe680", 1.6); poly(g, -20, 2, 20, 1, 20, 14, -20, 14); paint(g, lin(g, 0, 1, 0, 14, ["#ffd24d", "#f0a01c"]), 1.6);
     for (const [x, y, r] of [[-9, 8.5, 3], [3, 6, 2.1], [12, 9, 2.8]]) { circle(g, x, y, r); paint(g, "#c97d10", 1); } g.beginPath(); g.ellipse(7, -5, 3.4, 1.8, -0.2, 0, TAU); paint(g, "#e0a22a", 1); poly(g, -20, 2, 12, -14, 20, 1, 20, 14, -20, 14); paint(g, null, 2.2);
+    const n = Number(bites) || 0; g.globalCompositeOperation = "destination-out"; for (const [x, y, r] of [[19, -3, 8], [20, 9, 9], [6, -10, 9], [6, 6, 10]].slice(0, n)) { circle(g, x, y, r); g.fill(); } g.globalCompositeOperation = "source-over";
   },
   mouse(g, w, h, step) { // faces right; feet on the body's lower edge
     const y = h / 2, k = Number(step) ? 3 : -2;
@@ -298,11 +347,11 @@ const sizeOfTub = (body) => { // bucket and basket: bottom, left wall, right wal
   return { w: Math.hypot(l.position.x - r.position.x, l.position.y - r.position.y), h, ...c };
 };
 function layersOf(body, opts) {
-  const pl = body.plugin, type = pl.partType, a = body.angle || 0, { x, y } = body.position, moving = opts.running && !opts.reducedMotion, now = opts.now || 0;
+  const pl = body.plugin, type = pl.partType, a = body.angle || 0, { x, y } = body.position, moving = opts.running && !opts.reducedMotion && !(pl.cord && !pl._powered), now = opts.now || 0;
   const turn = moving ? now / 1000 : 0, d = (body.circleRadius || 0) * 2;
   const L = (name, w, h, o = {}) => ({ name, w, h, x, y, a, pad: 4, state: "", ...o });
   switch (type) {
-    case "ball": return [L("ball", d, d), L("ballGloss", d, d, { a: 0, flat: true })];
+    case "ball": return [L(pl.steel ? "steelball" : "ball", d, d), L("ballGloss", d, d, { a: 0, flat: true })];
     case "balloon": return [L("balloon", d, d, { a: 0, pad: 32 })];
     case "gear": return [L("gear", d, d)];
     case "gears": return [L("gear", d, d, { state: pl.role === "driver" ? "brass" : "blue" })];
@@ -315,6 +364,7 @@ function layersOf(body, opts) {
     case "bucket": case "zipline": { const s = sizeOfTub(body); return [L(type === "bucket" ? "bucket" : "basket", s.w, s.h, { x: s.x, y: s.y, pad: 44 })]; }
     case "fan": return [L("fan", 54, 54, { pad: 12 }), L("fanBlades", 54, 54, { a: a + (moving ? now / 60 : 0.3), flat: true }), L("fanGuard", 54, 54, { pad: 12, flat: true })];
     case "seesaw": { const s = bodyOwnSize(body); return [L("stand", 50, 50, { a: 0, pad: 18 }), L("seesaw", s.w, s.h)]; }
+    case "cat": return [L("cat", 60, 34, { pad: 40, a: 0, flip: pl.dir < 0, state: !pl._up ? "sleep" : pl._runs ? (moving && Math.floor(now / 120) % 2 ? "run1" : "run0") : "sit" })];
     case "mouse": return [L("mouse", pl.w || 34, pl.h || 20, { pad: 22, flip: pl.dir < 0, state: moving && Math.floor(now / 110) % 2 ? "1" : "0" })];
     case "cannon": { const c = Math.cos(a), s = Math.sin(a); return [L("cannon", 64, 30, { state: pl._spent ? "1" : "" }), L("wheel", 26, 26, { a: 0, x: x - c * 8, y: y - s * 8 + 9 })]; }
     case "gate": { const f = barFrame(body); return [L("gate", f.len, f.thick, { x: pl._solidX, y: pl._solidY, a: f.angle, state: linkColor(pl.id), open: pl._retracted })]; }
@@ -322,12 +372,12 @@ function layersOf(body, opts) {
     case "wedge": { const s = bodyOwnSize(body), c = Math.cos(-a), q = Math.sin(-a), pts = body.vertices.map(p => ({ x: (p.x - x) * c - (p.y - y) * q, y: (p.x - x) * q + (p.y - y) * c })); return [L("wedge", s.w, s.h, { pad: 50, pts })]; }
     case "wall": case "ramp": case "platform": case "pipe": case "ice": case "sticky": case "conveyor": case "trampoline": case "mirror": case "accelerator": {
       const upright = type === "wall" ? barFrame(body) : (({ w, h }) => ({ len: w, thick: h, angle: a }))(bodyOwnSize(body));
-      return [L(pl.brittle ? "bricks" : type, upright.len, upright.thick, { a: upright.angle, pad: type === "trampoline" ? 26 : type === "sticky" ? 12 : 4 })];
+      return [L(pl.brittle ? "bricks" : pl.glass ? "glass" : type, upright.len, upright.thick, { a: upright.angle, pad: type === "trampoline" ? 26 : type === "sticky" ? 12 : 4 })];
     }
     case "laser": return [L("laser", 26, 26, { pad: 8, state: pl._blocked ? "1" : "" })];
     case "tnt": { const s = bodyOwnSize(body); return [L("tnt", s.w, s.h, { pad: 26, state: pl._lit ? "1" : "" })]; }
-    case "scissors": return [L("scissors", 30, 30, { pad: 14, state: pl._spent ? "1" : "" })];
-    case "cheese": return [L("cheese", 30, 22, { pad: 14 })];
+    case "scissors": if (pl.wall) return [L("snips", 92, 34, { pad: 12, state: pl._shut ? "1" : "" })]; return [L("scissors", 30, 30, { pad: 14, state: pl._spent ? "1" : "" })];
+    case "cheese": return [L("cheese", 30, 22, { pad: 14, state: String(Math.min(4, Math.ceil((pl._eaten || 0) / 375))) })];
   }
   if (!ART[type]) return null;
   const s = bodyOwnSize(body); return [L(type, s.w, s.h, { pad: 6 })];
@@ -383,7 +433,12 @@ export function drawWorkshopPart(ctx, body, t, opts = {}) {
     const { w } = bodyOwnSize(body), dir = conveyorDir(body) * (Math.cos(body.angle) < 0 ? -1 : 1), step = 30, k = moving ? (now * 0.09) % step : 0;
     ctx.translate(c.x, c.y); ctx.rotate(body.angle); ctx.scale(s, s); ctx.beginPath(); ctx.rect(-w / 2 + 15, -9, w - 30, 18); ctx.clip(); ctx.lineCap = ctx.lineJoin = "round";
     for (let x = -w / 2 - step + dir * k; x < w / 2 + step; x += step) for (const [lw, col] of [[5.4, INK], [3, "#ffd23f"]]) line(ctx, col, lw, x - dir * 3, -4.6, x + dir * 3, 0, x - dir * 3, 4.6);
-  } else if (pl.partType === "fan") { // the wind
+  } else if (pl.partType === "cat" && !pl._up) { // fast asleep
+    ctx.translate(c.x, c.y); ctx.scale(s, s);
+    for (let i = 0; i < 3; i++) { const k = opts.reducedMotion ? i / 3 + 0.2 : (now / 2600 + i / 3) % 1; ctx.globalAlpha = Math.sin(k * Math.PI) * 0.9; ctx.lineWidth = 3; ctx.strokeStyle = "#fff6df"; ctx.lineJoin = "round"; for (const fill of [false, true]) (fill ? text : (g, str, x, y, size) => { g.font = `700 ${size}px "Fredoka", sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.strokeText(str, x, y); })(ctx, "z", (pl.dir < 0 ? -1 : 1) * (26 + k * 16), -14 - k * 34, 10 + k * 9, INK); }
+  } else if (pl.partType === "cat" && pl._up < 700 || pl.partType === "mouse" && pl._scared) { // startled
+    ctx.translate(c.x, c.y); ctx.scale(s, s); ctx.lineWidth = 3.4; ctx.strokeStyle = "#fff6df"; ctx.lineJoin = "round"; ctx.font = '700 24px "Fredoka", sans-serif'; ctx.textAlign = "center"; ctx.strokeText("!", 0, pl.partType === "cat" ? -48 : -24); text(ctx, "!", 0, pl.partType === "cat" ? -56 : -32, 24, C.red[1]);
+  } else if (pl.partType === "fan" && !(pl.cord && !pl._powered)) { // the wind
     const k = moving ? (now / 500) % 1 : 0.4; ctx.translate(c.x, c.y); ctx.rotate(body.angle || 0); ctx.scale(s, s); ctx.lineCap = "round"; ctx.globalAlpha = 0.75 * (1 - k * 0.6);
     for (const x of [-15, 0, 15]) { const y = -40 - k * 16 - (x ? 0 : 5); ctx.strokeStyle = "#4a9fd0"; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 3.5, y - 5, x, y - 9); ctx.quadraticCurveTo(x - 3.5, y - 13, x, y - 17); ctx.stroke(); }
   }
@@ -409,21 +464,58 @@ export function drawWorkshopRopes(ctx, bodies, t) {
   ctx.restore();
 }
 
+// The cord of a machine, with its plug in the outlet, stretched towards one that is too far
+// away, or hanging loose. `c` comes from power.js. The plug glides to a new place.
+const plugs = new Map();
+export function drawCord(ctx, c, t, opts = {}) {
+  const b = c.machine, pl = b.plugin, r = pl.partType === "motor" ? [0, (pl.radius || 30) * 0.85] : pl.partType === "fan" ? [0, 26] : [0, 24];
+  const a = pl.partType === "motor" ? 0 : b.angle || 0, from = { x: b.position.x - Math.sin(a) * r[1], y: b.position.y + Math.cos(a) * r[1] }, now = opts.now || 0;
+  let to, plugged = false;
+  if (c.outlet) { to = { x: c.outlet.position.x, y: c.outlet.position.y + 3 }; plugged = true; }
+  else if (c.near) { const dx = c.near.position.x - b.position.x, dy = c.near.position.y - b.position.y, d = Math.hypot(dx, dy) || 1, k = Math.min(d - 34, 200) / d; to = { x: b.position.x + dx * k, y: b.position.y + dy * k }; }
+  else to = { x: from.x + 24, y: from.y + 46 };
+  const key = `${Math.round(b.position.x)},${Math.round(b.position.y)}`, was = plugs.get(key);
+  if (was && !opts.reducedMotion && now > was.now && now - was.now < 400) { const k = 1 - Math.exp(-(now - was.now) / 70); to = { x: was.x + (to.x - was.x) * k, y: was.y + (to.y - was.y) * k }; }
+  if (!was || now !== was.now) { if (plugs.size > 60) plugs.clear(); plugs.set(key, { ...to, now }); }
+  const s = t.scale, d = Math.hypot(to.x - from.x, to.y - from.y), out = { x: to.x, y: to.y + 13 }, sag = c.near ? 6 : 24 + Math.max(0, 200 - d) * 0.28;
+  ctx.save(); const o = worldToScreen(0, 0, t); ctx.translate(o.x, o.y); ctx.scale(s, s); ctx.lineCap = "round"; ctx.lineJoin = "round";
+  const path = () => { ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.bezierCurveTo(from.x - Math.sin(a) * sag, from.y + Math.cos(a) * sag, out.x, out.y + sag, out.x, out.y - 2); };
+  for (const [lw, col] of [[7, INK], [4.2, plugged ? "#e8772e" : "#9a8f86"], [1.3, "rgba(255,255,255,.55)"]]) { path(); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.stroke(); }
+  if (plugged && opts.running) { path(); ctx.strokeStyle = "#ffe98f"; ctx.lineWidth = 3; ctx.setLineDash([5, 17]); ctx.lineDashOffset = opts.reducedMotion ? 0 : now * 0.07; ctx.stroke(); ctx.setLineDash([]); }
+  ctx.translate(to.x, to.y);
+  if (!plugged) for (const x of [-4.8, 4.8]) { box(ctx, x - 1.6, -13, 3.2, 9, 1); paint(ctx, C.steel[0], 1.4); }
+  box(ctx, -10, -6, 20, 15, 5); paint(ctx, lin(ctx, 0, -6, 0, 9, plugged ? ["#ffae74", "#e8772e", "#a64a13"] : C.steel), 2); box(ctx, -4, 8, 8, 6, 2); paint(ctx, plugged ? "#a64a13" : C.steel[2], 1.6);
+  ctx.restore();
+}
+
+// The ring around a selected part, with the knob that turns it. `g` comes from turn.js.
+export function drawTurnRing(ctx, g, t, accent) {
+  const c = worldToScreen(g.x, g.y, t), R = g.r * t.scale, u = t.scale * g.px; // u: one CSS pixel
+  ctx.save(); ctx.translate(c.x, c.y); ctx.lineCap = "round";
+  for (const [lw, col, al] of [[7, "#1b1410", 0.25], [3.4, accent, g.active ? 1 : 0.7]]) { ctx.globalAlpha = al; ctx.strokeStyle = col; ctx.lineWidth = lw * u; ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.stroke(); }
+  if (g.active) { ctx.globalAlpha = 0.9; const n = 24; for (let i = 0; i < n; i++) { const a = i / n * TAU + g.knob - g.angle, big = i % 6 === 0, q = (big ? 9 : 5) * u; ctx.lineWidth = (big ? 3 : 2) * u; ctx.beginPath(); ctx.moveTo(Math.cos(a) * (R - q), Math.sin(a) * (R - q)); ctx.lineTo(Math.cos(a) * R, Math.sin(a) * R); ctx.stroke(); } }
+  ctx.globalAlpha = 1; ctx.translate(Math.cos(g.knob) * R, Math.sin(g.knob) * R); ctx.rotate(g.knob); ctx.scale(u, u);
+  circle(ctx, 0, 0, g.active ? 16 : 14); paint(ctx, accent, 2.6, "#1b1410");
+  ctx.strokeStyle = "#1b1410"; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(0, -5.5); ctx.lineTo(0, 5.5); ctx.stroke();
+  for (const d of [-1, 1]) { ctx.beginPath(); ctx.moveTo(-3.6, d * 3.4); ctx.lineTo(0, d * 7); ctx.lineTo(3.6, d * 3.4); ctx.stroke(); }
+  ctx.restore();
+}
+
 // The same drawing for the tray, as a picture that fits a square of `px` CSS pixels.
 const ICON = { // type: [painters…], width, height of the drawing, turn
   ramp: [70, 16, -0.3], wall: [70, 24, 0], platform: [72, 18, 0], pipe: [70, 16, 0.5], ice: [70, 16, 0], sticky: [64, 18, 0], conveyor: [76, 18, 0], mirror: [70, 14, 0.78], accelerator: [66, 16, 0], oneway: [70, 16, 0],
   trampoline: [84, 18, 0], seesaw: [90, 16, -0.2], pinwheel: [74, 12, 0.6], gate: [70, 20, Math.PI / 2], button: [58, 14, 0], domino: [16, 66, 0], bowlingpin: [22, 66, 0], spring: [40, 56, 0], bucket: [72, 56, 0], zipline: [70, 34, 0], cannon: [64, 30, -0.4],
 };
-const ICON_LAYERS = { ball: ["ball", "ballGloss"], fan: ["fan", "fanBlades", "fanGuard"], seesaw: ["stand", "seesaw"], motor: ["motorCase", "motorWheel"], cannon: ["cannon", "wheel"], zipline: ["basket"], gears: ["gear"] };
+const ICON_LAYERS = { ball: ["ball", "ballGloss"], fan: ["fan", "fanBlades", "fanGuard"], seesaw: ["stand", "seesaw"], scissors: ["snips"], motor: ["motorCase", "motorWheel"], cannon: ["cannon", "wheel"], zipline: ["basket"], gears: ["gear"] };
 const icons = new Map();
 export function workshopIcon(type, px = 42) {
   const names = ICON_LAYERS[type] || [type]; if (type !== "rope" && !ART[names[0]]) return null;
   const size = px * 3;
   if (!icons.has(type + px)) {
-    const c = Object.assign(document.createElement("canvas"), { width: 400, height: 400 }), g = c.getContext("2d"), [w, h, turn] = ICON[type] || [{ ball: 36, cheese: 30, laser: 26, outlet: 26, mouse: 34, scissors: 30, crate: 56, weight: 50, tnt: 40, balloon: 44, saw: 48, bumper: 52, vacuum: 52, portal: 56 }[type] || 60, { cheese: 22, outlet: 34, mouse: 20 }[type] || 0, 0];
+    const c = Object.assign(document.createElement("canvas"), { width: 400, height: 400 }), g = c.getContext("2d"), [w, h, turn] = ICON[type] || [{ ball: 36, cheese: 30, laser: 26, outlet: 26, mouse: 34, scissors: 92, cat: 60, crate: 56, weight: 50, tnt: 40, balloon: 44, saw: 48, bumper: 52, vacuum: 52, portal: 56 }[type] || 60, { cheese: 22, outlet: 34, mouse: 20, scissors: 34, cat: 34 }[type] || 0, 0];
     g.translate(200, 200); g.scale(2.4, 2.4); g.lineJoin = "round";
     if (type === "rope") { for (const [q, col] of [[9, INK], [5, "#e6bf7c"]]) { g.strokeStyle = col; g.lineWidth = q; g.lineCap = "round"; g.beginPath(); g.moveTo(0, -24); g.bezierCurveTo(14, -8, -14, 6, 0, 24); g.stroke(); } }
-    else names.forEach(n => { g.save(); if (n !== "stand" && n !== "wheel") g.rotate(turn); else if (n === "wheel") g.translate(-7, 11); const pts = type === "wedge" ? [{ x: -30, y: 24 }, { x: 30, y: 24 }, { x: 30, y: -30 }] : null; ART[n](g, w, h || w, n === "gate" ? linkColor("g1") : n === "button" ? "#ff6b5e|0" : n === "mouse" ? "0" : type === "gear" || type === "gears" ? "brass" : "", pts); if (n === "conveyor") for (const x of [-15, 0, 15]) for (const [lw, col] of [[5.4, INK], [3, "#ffd23f"]]) line(g, col, lw, x - 3, -4.6, x + 3, 0, x - 3, 4.6); g.restore(); });
+    else names.forEach(n => { g.save(); if (n !== "stand" && n !== "wheel") g.rotate(turn); else if (n === "wheel") g.translate(-7, 11); const pts = type === "wedge" ? [{ x: -30, y: 24 }, { x: 30, y: 24 }, { x: 30, y: -30 }] : null; ART[n](g, w, h || w, n === "gate" ? linkColor("g1") : n === "button" ? "#ff6b5e|0" : n === "mouse" ? "0" : n === "cat" ? "sleep" : type === "gear" || type === "gears" ? "brass" : "", pts); if (n === "conveyor") for (const x of [-15, 0, 15]) for (const [lw, col] of [[5.4, INK], [3, "#ffd23f"]]) line(g, col, lw, x - 3, -4.6, x + 3, 0, x - 3, 4.6); g.restore(); });
     // crop to what was drawn
     const d = g.getImageData(0, 0, 400, 400).data; let x0 = 400, y0 = 400, x1 = 0, y1 = 0;
     for (let y = 0; y < 400; y += 2) for (let x = 0; x < 400; x += 2) if (d[(y * 400 + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }

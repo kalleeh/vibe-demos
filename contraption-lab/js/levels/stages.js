@@ -24,11 +24,14 @@ export const STAGES = {
     fixed: [wall(220, 150, 420), wall(20, 100, 20, 120), wall(430, 100, 20, 120), gate(i, 130, 115, 12, 50), button(o, 385, 133)],
     start: [{ type: "mouse", x: 80, y: 128 }, { type: "crate", x: 240, y: 122, w: 36, h: 36 }],
     solve: [{ type: "cheese", x: 380, y: 80 }], hint: "The mouse only runs for cheese. Hang it behind the crate, so the crate is pushed onto the button." }),
-  rope: (i, o) => ({ name: "Rope", w: 200, h: 280,
-    fixed: [{ type: "rope", x: 90, y: 70, x2: 90, y2: 190, segments: 6 }, button(o, 90, 243), wall(90, 260, 140), wall(26, 215, 12, 90), wall(154, 215, 12, 90), wall(46, 180, 50, 12), wall(134, 180, 50, 12), gate(i, 130, 30, 64, 12)],
-    start: [], solve: [{ type: "scissors", x: 120, y: 0 }], hint: "Put the scissors on the trapdoor. When it opens they fall past the rope and snip it." }),
+  rope: (i, o) => ({ name: "Rope", w: 200, h: 290,
+    fixed: [{ type: "rope", x: 100, y: 70, x2: 100, y2: 190, segments: 6 }, button(o, 100, 253), wall(100, 270, 140), wall(36, 225, 12, 90), wall(164, 225, 12, 90), wall(56, 190, 50, 12), wall(144, 190, 50, 12), gate(i, 56, 60, 64, 12)],
+    start: [{ type: "weight", x: 56, y: 28 }], solve: [{ type: "scissors", x: 80, y: 120 }], hint: "The weight has to fall on the red handles, and the rope has to hang between the blades." }),
+  cat: (i, o) => ({ name: "Cat", w: 640, h: 200,
+    ...mix(launch(i), [wall(415, 150, 420), wall(306, 60, 12, 70), gate(i, 345, 105, 12, 70), button(o, 575, 133), wall(618, 100, 12, 110)], [{ type: "mouse", x: 400, y: 128 }, { type: "crate", x: 475, y: 120, w: 36, h: 36 }]),
+    solve: [{ type: "cat", x: 280, y: 120 }], hint: "Put the sleeping cat in front of the little door. The wheel wakes it, and the mouse runs away with the crate." }),
   laser: (i, o) => ({ name: "Laser", w: 480, h: 270,
-    ...mix(launch(i), [wall(290, 150, 180), wall(380, 115, 12, 90), { type: "laser", x: 440, y: 250, angle: -Math.PI / 2, gate: o }]),
+    ...mix(launch(i), [wall(290, 150, 180), wall(380, 115, 12, 90, 0, { glass: true }), { type: "laser", x: 440, y: 250, angle: -Math.PI / 2, gate: o }]),
     solve: [{ type: "mirror", x: 440, y: 120 }], hint: "The beam has to hit the wheel once it has rolled down. Put a mirror above the lamp." }),
   tnt: (i, o) => ({ name: "Dynamite", w: 520, h: 260,
     ...mix(launch(i), [wall(290, 152, 180, 20, 0.06), wall(380, 112, 12, 110), wall(450, 90, 120, 14, 0, { brittle: true }), wall(394, 200, 12, 90), wall(516, 130, 12, 220), button(o, 455, 223), wall(455, 240, 130)],
@@ -42,10 +45,12 @@ export const STAGES = {
     solve: [{ type: "accelerator", x: 300, y: 180, angle: -4 * D }], hint: "A booster throws the ball the way it points. Tilt it up towards the shelf." }),
   motor: (i, o) => ({ name: "Motor", w: 880, h: 260,
     fixed: [wall(180, 150, 330, 24, 0.16), wall(8, 80, 12, 120), gate(i, 110, 98, 12, 90), wall(420, 177, 190, 24, 0.02), { type: "motor", x: 440, y: 95, spin: -5 }, wall(440, 42, 90, 16), wall(760, 240, 180), button(o, 780, 223), wall(856, 190, 12, 120)],
-    start: [ball(66, 100)], solve: [{ type: "outlet", x: 560, y: 100 }], hint: "The motor only turns with power. Hang the outlet close enough." }),
+    start: [ball(66, 100)], solve: [{ type: "outlet", x: 560, y: 100 }], hint: "The motor only turns with power. Hang the outlet where its plug reaches." }),
   fan: (i, o) => ({ name: "Fan", w: 560, h: 330,
-    ...mix(launchBall(i), [wall(290, 300, 200), wall(196, 220, 12, 160), wall(396, 230, 12, 140), wall(490, 230, 190), button(o, 530, 213), wall(580, 120, 12, 200)]),
-    solve: [{ type: "fan", x: 300, y: 300, angle: D }], hint: "A fan blows the ball up and over the wall. Turn it one step towards the wall." }),
+    ...mix(launchBall(i), [wall(290, 300, 200), wall(196, 220, 12, 160), wall(396, 230, 12, 140), wall(490, 230, 190, 20, 0.08), button(o, 530, 216), wall(580, 120, 12, 200)]),
+    solve: [{ type: "fan", x: 300, y: 280 }], hint: "A fan only blows forwards. Put it in the pit, pointing up, where the ball falls into the wind." }),
+  plug: (i, o) => { const s = STAGES.fan(i, o);
+    return { ...s, fixed: [...s.fixed, { ...s.solve[0], cord: true }], solve: [{ type: "outlet", x: 120, y: 260 }], hint: "This fan has a cord. Hang an outlet where its plug reaches." }; },
   seesaw: (i, o) => ({ name: "Seesaw", w: 360, h: 480,
     fixed: [gate(i, 120, 50, 70, 12), wall(200, 460, 280), wall(66, 420, 12, 90), wall(326, 410, 12, 90), { type: "seesaw", x: 200, y: 400, w: 220 }, button(o, 300, 250), wall(300, 180, 90, 12)],
     start: [ball(296, 370)], solve: [{ type: "weight", x: 120, y: 0 }], hint: "The weight has to fall on the empty end. Stand it on the trapdoor." }),
@@ -62,8 +67,8 @@ export const STAGES = {
     ...mix(launchBall(i), [{ type: "zipline", x: 396, y: 212, x2: 680, y2: 300, speed: 0.6, dump: true }, wall(690, 380, 220), button(o, 690, 363), wall(586, 340, 12, 80), wall(794, 340, 12, 80)]),
     solve: [{ type: "ramp", x: 280, y: 160, angle: D }], hint: "The basket leaves when the ball is in it. A ramp brings the ball there." }),
   magnet: (i, o) => ({ name: "Magnet", w: 560, h: 420,
-    ...mix(launchBall(i), [wall(480, 330, 190), button(o, 500, 313), wall(570, 250, 12, 180)]),
-    solve: [{ type: "magnet", x: 420, y: 180 }], hint: "The ball drops off the edge. A magnet pulls it across, but only when it is close enough." }),
+    ...mix({ ...launchBall(i), start: [{ ...ball(60, 80), steel: true }] }, [wall(480, 330, 190), button(o, 500, 313), wall(570, 250, 12, 180)]),
+    solve: [{ type: "magnet", x: 420, y: 180 }], hint: "The steel ball drops off the edge. A magnet pulls it across, but only when it is close enough." }),
   bumper: (i, o) => ({ name: "Bumper", w: 600, h: 420,
     ...mix(launchBall(i), [wall(480, 350, 220), button(o, 520, 333), wall(584, 250, 12, 220)]),
     solve: [{ type: "bumper", x: 240, y: 260 }], hint: "A bumper kicks the ball away from its own middle. Let the ball hit its right side." }),
@@ -84,7 +89,7 @@ Object.assign(STAGES, {
     start: [{ type: "mouse", x: 80, y: 139 }, { type: "crate", x: 440, y: 153, w: 36, h: 36 }],
     solve: [{ type: "platform", x: 260, y: 160 }, { type: "cheese", x: 560, y: 100 }], hint: "First a flat bridge over the hole, then cheese behind the crate." }),
   laser2: (i, o) => ({ name: "Laser", w: 520, h: 280,
-    ...mix(launch(i), [wall(290, 150, 180), wall(380, 115, 12, 90), { type: "laser", x: 200, y: 240, angle: 0, gate: o }]),
+    ...mix(launch(i), [wall(290, 150, 180), wall(380, 115, 12, 90, 0, { glass: true }), { type: "laser", x: 200, y: 240, angle: 0, gate: o }]),
     solve: [{ type: "mirror", x: 440, y: 240, angle: -3 * D }, { type: "mirror", x: 440, y: 120 }], hint: "The beam has to go round the corner twice to hit the wheel. That takes two mirrors, tilted opposite ways." }),
   belt2: (i, o) => ({ name: "Conveyor", w: 780, h: 210,
     ...mix(launchBall(i), [wall(660, 160, 200), button(o, 720, 143), wall(766, 120, 12, 100)]),
@@ -95,7 +100,7 @@ Object.assign(STAGES, {
 });
 
 // Mirror a part left-right inside a stage of width `w`.
-const POINTS = new Set(["accelerator", "cannon", "laser", "conveyor", "portal"]); // these look along their angle
+const POINTS = new Set(["accelerator", "cannon", "laser", "conveyor", "portal", "scissors"]); // these look along their angle
 const norm = (a) => { const k = Math.round(a / D); return ((k + 12 + 24) % 24 - 12) * D; };
 function mirror(p, w) {
   const q = { ...p, x: w - p.x };
@@ -105,7 +110,7 @@ function mirror(p, w) {
   if (p.type === "mirror" && p.angle == null) q.angle = -3 * D;
   if (p.type === "ramp" && p.angle == null) q.angle = D;
   if (p.spin) q.spin = -p.spin;
-  if (p.type === "mouse") q.dir = -1;
+  if (p.type === "mouse" || p.type === "cat") q.dir = -1;
   return q;
 }
 const move = (p, x, y) => ({ ...p, x: p.x + x, y: p.y + y, ...(p.x2 != null ? { x2: p.x2 + x, y2: p.y2 + y } : {}) });

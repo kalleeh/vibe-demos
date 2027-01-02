@@ -27,6 +27,7 @@ const finiteNum = (v) => typeof v === "number" && Number.isFinite(v);
 export function validateLevel(level) {
   if (!level || typeof level !== "object") return { ok:false, reason:"not an object" };
   if (level.schema !== SCHEMA_VERSION) return { ok:false, reason:`schema ${level.schema} != ${SCHEMA_VERSION}` };
+  if (level.rules != null && level.rules !== 1 && level.rules !== 2) return { ok:false, reason:`unknown rules ${level.rules}` };
   if (!level.world || !level.goal || !Array.isArray(level.inventory)) return { ok:false, reason:"missing world/goal/inventory" };
   const W = level.world.w, H = level.world.h;
   if (!finiteNum(W) || !finiteNum(H) || W <= 0 || H <= 0 || W > LEVEL_LIMITS.worldMax || H > LEVEL_LIMITS.worldMax) {
@@ -74,7 +75,7 @@ export const cloneLevel = (level) => structuredClone(level);
 
 export function serializeLevel(level) {
   // stable key order for deterministic round-trip
-  const order = ["schema","id","title","author","world","goal","fixed","start","inventory","par"];
+  const order = ["schema","rules","id","title","author","world","goal","fixed","start","inventory","par"];
   const ordered = {};
   for (const k of order) if (k in level) ordered[k] = level[k];
   return JSON.stringify(ordered);
@@ -100,7 +101,7 @@ export function buildWorld(level, M) {
   const bodies = [...walls];
   for (const grp of ["fixed","start"]) {
     for (const spec of (level[grp]||[])) {
-      const { bodies: bs, constraints } = makePart(spec.type, spec);
+      const { bodies: bs, constraints } = makePart(spec.type, spec, level.rules || 1);
       M.Composite.add(world, bs);
       if (constraints.length) M.Composite.add(world, constraints);
       bodies.push(...bs);

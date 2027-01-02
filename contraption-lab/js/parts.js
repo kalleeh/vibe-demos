@@ -7,12 +7,13 @@ export const PARTS = {
     label: "Ball", movable: false, fixedByDefault: false,
     // Low frictionAir + low surface friction so the ball actually ACCELERATES rolling down
     // a slope (Matter's defaults made it hit a low terminal speed and "never pick up speed").
-    build: (s, M) => ({ bodies: [cat(M,"ball",s.tag)(M.Bodies.circle(s.x, s.y, s.r||18, { restitution:0.45, friction:0.02, frictionAir:0.002, density:0.004 }))], constraints: [] }),
+    // `steel`: a shiny metal one, which magnets can pull.
+    build: (s, M) => { const b = cat(M,"ball",s.tag)(M.Bodies.circle(s.x, s.y, s.r||18, { restitution:0.45, friction:0.02, frictionAir:0.002, density:0.004 })); if (s.steel) b.plugin.steel = true; return { bodies: [b], constraints: [] }; },
   },
   wall: {
     label: "Wall", movable: true, fixedByDefault: true,
-    // `brittle`: a cracked wall that TNT blows away.
-    build: (s, M) => { const b = cat(M,"wall",s.tag)(M.Bodies.rectangle(s.x, s.y, s.w||120, s.h||24, { isStatic:true, angle:s.angle||0, friction:0.4 })); if (s.brittle) b.plugin.brittle = true; return { bodies: [b], constraints: [] }; },
+    // `brittle`: a cracked wall that TNT blows away. `glass`: light goes through it.
+    build: (s, M) => { const b = cat(M,"wall",s.tag)(M.Bodies.rectangle(s.x, s.y, s.w||120, s.h||24, { isStatic:true, angle:s.angle||0, friction:0.4 })); if (s.brittle) b.plugin.brittle = true; if (s.glass) b.plugin.glass = true; return { bodies: [b], constraints: [] }; },
   },
   ramp: {
     label: "Ramp", movable: true, fixedByDefault: true,
@@ -27,7 +28,8 @@ export const PARTS = {
   balloon: {
     label: "Balloon", movable: true, fixedByDefault: false,
     // negative-ish density + applied upward force handled by engine via plugin.lift
-    build: (s, M) => { const b = M.Bodies.circle(s.x, s.y, s.r||22, { density:0.0009, frictionAir:0.04, restitution:0.2 }); b.plugin = { partType:"balloon", tag:s.tag||null, lift:s.lift||0.0009 }; return { bodies:[b], constraints:[] }; },
+    // (with the old rules a balloon without its own lift slowly sinks)
+    build: (s, M, rules) => { const b = M.Bodies.circle(s.x, s.y, s.r||22, { density:0.0009, frictionAir:0.04, restitution:0.2 }); b.plugin = { partType:"balloon", tag:s.tag||null, lift:s.lift||(rules >= 2 ? 0.0021 : 0.0009) }; return { bodies:[b], constraints:[] }; },
   },
   bucket: {
     label: "Bucket", movable: true, fixedByDefault: false,
@@ -45,7 +47,7 @@ export const PARTS = {
   fan: {
     label: "Fan", movable: true, fixedByDefault: true,
     // engine reads plugin.force each tick to push overlapping bodies along angle
-    build: (s, M) => { const b = M.Bodies.rectangle(s.x, s.y, 54, 54, { isStatic:true, angle:s.angle||0 }); b.plugin = { partType:"fan", tag:s.tag||null, force:s.force||0.02, range:s.range||220 }; return { bodies:[b], constraints:[] }; },
+    build: (s, M) => { const b = M.Bodies.rectangle(s.x, s.y, 54, 54, { isStatic:true, angle:s.angle||0 }); b.plugin = { partType:"fan", tag:s.tag||null, force:s.force||0.02, range:s.range||220, cord:!!s.cord }; return { bodies:[b], constraints:[] }; },
   },
   conveyor: {
     label: "Conveyor", movable: true, fixedByDefault: true,
@@ -148,7 +150,7 @@ export const PARTS = {
     // an explicit allow-list of destructible part types (rope/domino/crate/
     // bowlingpin/tnt) within its radius and removes them; the ball, weight, gear,
     // pinwheel etc. are untouched by design.
-    build:(s,M)=>{ const r=s.r||24; const b=M.Bodies.circle(s.x,s.y,r,{isStatic:true}); b.plugin={partType:"saw",tag:s.tag||null,spin:s.spin??8,r}; return {bodies:[b],constraints:[]}; } },
+    build:(s,M)=>{ const r=s.r||24; const b=M.Bodies.circle(s.x,s.y,r,{isStatic:true}); b.plugin={partType:"saw",tag:s.tag||null,spin:s.spin??8,r,cord:!!s.cord}; return {bodies:[b],constraints:[]}; } },
   oneway: { label:"One-Way", movable:true, fixedByDefault:true,
     // A thin sensor plate: bodies moving with the plate's facing direction pass
     // freely; bodies moving against it get their along-normal velocity zeroed each
@@ -191,16 +193,22 @@ export const PARTS = {
     // grounded, reversing `dir` off a probe-box ahead or homing toward a
     // nearby `cheese` instead of pacing. w/h are stored for the engine's
     // ground/ahead probe boxes.
-    build:(s,M)=>{
+    build:(s,M,rules)=>{
       const w=s.w||34, h=s.h||20;
-      const b=M.Bodies.rectangle(s.x,s.y,w,h,{density:0.004,friction:0.6});
+      const b=M.Bodies.rectangle(s.x,s.y,w,h,rules>=2?{density:0.012,friction:0.6,inertia:Infinity}:{density:0.004,friction:0.6}); // new rules: always on its feet
       b.plugin={partType:"mouse",tag:s.tag||null,dir:s.dir??1,speed:s.speed??2,attractRange:s.attractRange??260,w,h};
       return {bodies:[b],constraints:[]};
     } },
+  cat: { label:"Cat", movable:true, fixedByDefault:false,
+    // Sleeps until something bumps it or a mouse runs past, then goes after the mouse (the
+    // engine drives it like the mouse). It never topples over.
+    build:(s,M)=>{
+      const w=60, h=34, b=M.Bodies.rectangle(s.x,s.y,w,h,{density:0.004,friction:0.6,inertia:Infinity});
+      b.plugin={partType:"cat",tag:s.tag||null,dir:s.dir??1,speed:2.5,w,h,_up:0};
+      return {bodies:[b],constraints:[]};
+    } },
   outlet: { label:"Outlet", movable:true, fixedByDefault:true,
-    // Powers any `motor` within range each tick — proximity-only, no wire part
-    // (matches the original series' fixed adjacency; no player-drawn wire ever
-    // existed there either).
+    // Machines with a cord plug themselves into it when it is near enough (power.js).
     build:(s,M)=>{ const b=M.Bodies.rectangle(s.x,s.y,26,34,{isStatic:true,isSensor:true}); b.plugin={partType:"outlet",tag:s.tag||null,range:s.range??220}; return {bodies:[b],constraints:[]}; } },
   motor: { label:"Motor", movable:true, fixedByDefault:false,
     // Same pinned-disc shape as gears (a constraint holds its center so it
@@ -223,17 +231,27 @@ export const PARTS = {
   vacuum: { label:"Vacuum", movable:true, fixedByDefault:true,
     // Fan's inverse: pulls bodies within a directional cone toward it instead
     // of pushing them away.
-    build:(s,M)=>{ const b=M.Bodies.circle(s.x,s.y,26,{isStatic:true,angle:s.angle||0}); b.plugin={partType:"vacuum",tag:s.tag||null,angle:s.angle||0,force:s.force??0.02,range:s.range??220,coneAngle:s.coneAngle??(Math.PI/3)}; return {bodies:[b],constraints:[]}; } },
+    build:(s,M)=>{ const b=M.Bodies.circle(s.x,s.y,26,{isStatic:true,angle:s.angle||0}); b.plugin={partType:"vacuum",tag:s.tag||null,angle:s.angle||0,force:s.force??0.02,range:s.range??220,coneAngle:s.coneAngle??(Math.PI/3),cord:!!s.cord}; return {bodies:[b],constraints:[]}; } },
   scissors: { label:"Scissors", movable:true, fixedByDefault:false,
-    // One-shot version of the saw: cuts the first rope segment it finds in
-    // range, once, then is spent (mirrors TNT's armed/_spent flag rather than
-    // the saw's continuous per-tick sweep).
-    build:(s,M)=>{
+    // A pair fixed to the wall: a solid handle on the left and open blades on the right that
+    // things pass between. Whatever lands on the handle snaps it shut (engine._tickScissors).
+    // Levels with the old rules have a small loose pair that cuts the nearest rope by itself.
+    build:(s,M,rules)=>{
+      if (rules >= 2) {
+        const handle=M.Bodies.rectangle(s.x-SCISSORS.half/2,s.y,SCISSORS.half,SCISSORS.h,{isStatic:true}), blades=M.Bodies.rectangle(s.x+SCISSORS.half/2,s.y,SCISSORS.half,SCISSORS.h,{isStatic:true,isSensor:true});
+        const b=M.Body.create({parts:[handle,blades],isStatic:true,friction:0.4});
+        if(s.angle) M.Body.setAngle(b,s.angle);
+        b.plugin={partType:"scissors",tag:s.tag||null,wall:true,_shut:false};
+        return {bodies:[b],constraints:[]};
+      }
       const b=cat(M,"scissors",s.tag)(M.Bodies.rectangle(s.x,s.y,30,30,{density:0.006,friction:0.5}));
       b.plugin={partType:"scissors",tag:s.tag||null,range:s.range??50,armed:true,_spent:false};
       return {bodies:[b],constraints:[]};
     } },
 };
+
+// Mounted scissors: length of each half and height of the handle.
+export const SCISSORS = { half: 46, h: 28 };
 
 // Which way a belt pushes (+1 right, −1 left). A belt the player turns round pushes the
 // other way; belts that are part of a level's scenery always push to the right unless
@@ -243,10 +261,11 @@ export const conveyorDir = (body) => {
   return (pl.surfaceSpeed < 0 ? -1 : 1) * ((pl.follow || pl.placed) && Math.cos(body.angle) < -0.01 ? -1 : 1);
 };
 
-export const PALETTE_TYPES = ["ramp","wall","fan","conveyor","seesaw","balloon","domino","bucket","trampoline","gear","crate","pipe","pinwheel","spring","wedge","platform","bowlingpin","weight","rope","gears","tnt","ice","sticky","bumper","magnet","accelerator","vortex","portal","button","gate","saw","oneway","zipline","laser","mirror","cheese","mouse","outlet","motor","cannon","vacuum","scissors"];
+export const PALETTE_TYPES = ["ramp","wall","fan","conveyor","seesaw","balloon","domino","bucket","trampoline","gear","crate","pipe","pinwheel","spring","wedge","platform","bowlingpin","weight","rope","gears","tnt","ice","sticky","bumper","magnet","accelerator","vortex","portal","button","gate","saw","oneway","zipline","laser","mirror","cheese","mouse","cat","outlet","motor","cannon","vacuum","scissors"];
 
-export function makePart(type, spec) {
+// `rules`: the level's rules version (see Sim). Parts made for a tray or an icon are new ones.
+export function makePart(type, spec, rules = 2) {
   const def = PARTS[type];
   if (!def) throw new Error("unknown part type: " + type);
-  return def.build(spec, Matter);
+  return def.build(spec, Matter, rules);
 }

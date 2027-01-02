@@ -39,6 +39,12 @@ export function sfxParams(name) {
     fuse: { type: "noise", freq: 0, dur: 0.45, gain: 0.35 },
     crumble: { type: "noise", freq: 0, dur: 0.22, gain: 0.8, layer: { type: "triangle", freq: 90, dur: 0.2 } },
     grand: [523, 659, 784, 1047, 784, 1047, 1319].map((freq, i) => ({ type: "sine", freq, dur: i < 6 ? 0.13 : 0.6, layer: { type: "triangle", freq: freq / 2, dur: i < 6 ? 0.13 : 0.6, gain: 0.6 } })),
+    snip: [{ type: "square", freq: 1500, dur: 0.03, gain: 0.5 }, { type: "square", freq: 2300, dur: 0.035, gain: 0.5 }],
+    plug: { type: "square", freq: 190, dur: 0.05, layer: { type: "triangle", freq: 1250, dur: 0.05, gain: 0.5 } },
+    wake: [{ type: "triangle", freq: 620, dur: 0.1, gain: 0.7 }, { type: "triangle", freq: 880, dur: 0.12, gain: 0.8 }, { type: "triangle", freq: 560, dur: 0.22, gain: 0.7 }],
+    squeak: [{ type: "sine", freq: 1900, dur: 0.05 }, { type: "sine", freq: 2500, dur: 0.07 }],
+    eaten: [0, 1, 2].map(() => ({ type: "triangle", freq: 420, dur: 0.07, gain: 0.7 })),
+    pop: { type: "noise", freq: 0, dur: 0.07, layer: { type: "triangle", freq: 700, dur: 0.05 } },
     cut: { type: "square", freq: 900, dur: 0.04, vary: 0.15 },
     "cannon-fire": { type: "noise", freq: 0, dur: 0.16, layer: { type: "triangle", freq: 140, dur: 0.14, gain: 0.6 } },
   };

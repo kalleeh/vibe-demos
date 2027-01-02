@@ -2,11 +2,17 @@
 
 import { buildWorld } from "./level.js";
 import { makePart, conveyorDir } from "./parts.js";
+import { cordsOf } from "./power.js";
 import { aabbOverlap, reflect, raySegmentIntersect, rayCircleIntersect, pointInCone, pickPart } from "./geom.js";
 
 // Types the saw is allowed to destroy — an explicit allow-list, never the ball
 // (or weight/gear/pinwheel/etc.), so it's a puzzle tool, not a hazard.
 const SAW_CUTTABLE = new Set(["rope", "domino", "crate", "bowlingpin", "tnt"]);
+// What a magnet pulls: things made of iron or steel.
+const isMetal = (b) => !!b.plugin && (b.plugin.steel || ["gear", "weight", "bucket"].includes(b.plugin.partType));
+
+// Parts that do their job just by being touched.
+const TOUCHED = new Set(["ramp", "wall", "platform", "pipe", "ice", "sticky", "wedge", "spring", "trampoline", "bumper", "seesaw", "pinwheel", "domino", "bucket", "weight", "crate", "gear", "gears", "bowlingpin", "balloon"]);
 
 // AABB (top-left form) of a body's current bounds — used by the mouse's manual
 // ground/blocked-ahead probes, which need plain rect overlap checks rather than
@@ -23,7 +29,9 @@ const rectOf = (b) => ({ x: b.bounds.min.x, y: b.bounds.min.y, w: b.bounds.max.x
 // a way where rotation is meaningful (rope is a fixed-only fixture; gears'
 // two discs already auto-spin, angle doesn't change the mechanic).
 const MULTI_BODY_TYPES = new Set(["rope", "gears"]);
-export function isRotatable(type) { return !MULTI_BODY_TYPES.has(type); }
+// Round parts, animals and the like look and work the same whichever way they are turned.
+const NO_TURN = new Set(["cat", "mouse", "outlet", "cheese", "balloon", "bumper", "vortex", "saw", "gear"]);
+export function isRotatable(type) { return !MULTI_BODY_TYPES.has(type) && !NO_TURN.has(type); }
 
 export function portalExit(toPortal) {
   // exit just outside the destination portal along its exit angle
@@ -87,6 +95,10 @@ function nearBox(a, b, gap) {
 export class Sim {
   constructor(level) {
     this.level = level;
+    // Rules 2: everything has a visible cause (scissors need a push, magnets pull only metal,
+    // light stops at walls, …). Levels without the number were made for the older rules and
+    // keep them, so published levels still work.
+    this.strict = (level.rules || 1) >= 2;
     this.placed = [];  // player-added specs {type,x,y,angle}
     this._specBodies = new Map();  // spec -> spawned bodies, kept in sync by _spawn/_build (rotate gesture support)
     this.onEvent = null;  // optional callback for sound/render events
@@ -123,11 +135,18 @@ export class Sim {
     this.elapsed = 0;
     this.dwell = 0;
     this.stageDone = (this.level.stages || []).map(() => false);
+    this._told = new Set();
+    this._plugIn();
+  }
+
+  // Put every cord into its outlet. Machines and outlets stay where they are during a run.
+  _plugIn() {
+    for (const c of cordsOf(this.bodies, !this.strict)) { c.machine.plugin._powered = !!c.outlet; c.machine.plugin._outlet = c.outlet; }
   }
 
   _spawn(spec, staticDuringBuild) {
     const m = M();
-    const { bodies, constraints } = makePart(spec.type, spec);
+    const { bodies, constraints } = makePart(spec.type, spec, this.level.rules || 1);
 
     // Mark these as player-placed
     bodies.forEach(b => {
@@ -151,7 +170,9 @@ export class Sim {
   addPlayerPart(type, x, y, angle = 0) {
     const spec = { type, x, y, angle };
     this.placed.push(spec);
-    return this._spawn(spec, true);
+    const bodies = this._spawn(spec, true);
+    this._plugIn();
+    return bodies;
   }
 
   // Bodies currently spawned for a placed spec (selection highlight), or [].
@@ -230,7 +251,7 @@ export class Sim {
     this._tickTNT(dtMs);
     this._tickSaw();
     this._tickCannon(dtMs);
-    this._tickScissors();
+    if (this.strict) this._tickSnips(); else this._tickScissors();
     m.Engine.update(this.engine, Math.min(dtMs, 1000 / 30));
     this.elapsed += dtMs;
     this._tickStages();
@@ -323,9 +344,9 @@ export class Sim {
     const busy = moved || this.bodies.some(b => {
       const pl = b.plugin || {};
       if (b === ball || pl.partType === "gears" || pl.partType === "motor") return false; // turn in place for ever
-      if (pl.partType === "mouse") { mouse = true; return false; }
+      if (pl.partType === "mouse" || pl.partType === "cat") { mouse = true; return false; }
       if (pl.armed && pl.partType !== "scissors") return !this._waits(b) || !!pl._lit;
-      if (pl.partType === "zipline") return pl.t < 1 && (!this.level.patient || !!pl._loaded);
+      if (pl.partType === "zipline") return pl.t < 1 && (!this._calm || !!pl._loaded);
       return !b.isStatic && Math.hypot(b.velocity.x, b.velocity.y) > 0.2;
     });
     if (busy) { this._still = { x: p.x, y: p.y, since: this.elapsed }; return false; }
@@ -352,7 +373,7 @@ export class Sim {
       if (pl._lit && pl.fuseMs > 0) seen.since = this.elapsed;
       if (!moves || (q && Math.hypot(p.x - q.x, p.y - q.y) <= STUCK_R)) continue;
       seen.at.set(b.id, { x: p.x, y: p.y });
-      if (pl.partType === "mouse") seen.mouse = this.elapsed; else seen.since = this.elapsed;
+      if (pl.partType === "mouse" || pl.partType === "cat") seen.mouse = this.elapsed; else seen.since = this.elapsed;
     }
     if (this.dwell > 0) seen.since = this.elapsed;
     this._still = seen;
@@ -360,12 +381,28 @@ export class Sim {
     return quiet > STUCK_MS && (this.elapsed - seen.mouse > STUCK_MS || quiet > 6000);
   }
 
-  // In a `patient` level nothing burns down on its own: a cannon fires a moment after
+  // With rules 2, and in a `patient` level, nothing burns down on its own: a cannon fires a moment after
   // something lies in its barrel, TNT is lit by the first thing that hits it, and a zipline
   // basket leaves when it is loaded. Elsewhere every fuse starts with the run.
-  _waits(b) { return !!this.level.patient && (b.plugin.partType === "cannon" || b.plugin.partType === "tnt"); }
+  get _calm() { return this.strict || !!this.level.patient; }
+  _waits(b) { return this._calm && (b.plugin.partType === "cannon" || b.plugin.partType === "tnt"); }
 
   _emit(name, data) { try { if (this.onEvent) this.onEvent(name, data); } catch { /* sound/fx must not break physics */ } }
+
+  // Part `b` did something for the first time in this run: one link in the chain of causes
+  // that is shown after a win (main.js).
+  _tell(b, what = "") {
+    const key = b.id + what; if (this._told.has(key)) return;
+    this._told.add(key);
+    if (b.plugin._outlet && b.plugin._outlet.plugin.placed) this._tell(b.plugin._outlet);
+    this._emit("cause", { type: b.plugin.partType, what, x: b.position.x, y: b.position.y, placed: !!b.plugin.placed });
+  }
+  // Nothing solid between two bodies?
+  _sees(a, b) { return !M().Query.ray(this.bodies.filter(o => o.isStatic && !o.isSensor && !o.plugin?.glass), a.position, b.position).length; }
+  _grounded(f, w) {
+    const probe = { x: f.position.x - w / 2, y: f.bounds.max.y - 1, w, h: 6 };
+    return this.bodies.some(b => b !== f && b.isStatic && !(this.strict && b.isSensor) && aabbOverlap(probe, rectOf(b)));
+  }
 
   _applyForces(dtMs) {
     const m = M();
@@ -392,9 +429,10 @@ export class Sim {
         const x1 = pl.x1, y1 = pl.y1, x2 = pl.x2, y2 = pl.y2;
         const lineAngle = Math.atan2(y2 - y1, x2 - x1);
         const prevT = pl.t || 0;
-        if (this.level.patient && !pl._loaded) {
+        if (this._calm && !pl._loaded) {
           pl._loaded = this.bodies.some(b => !b.isStatic && Math.abs(b.position.x - f.position.x) < 30 && Math.abs(b.position.y - y1) < 17);
           if (!pl._loaded) continue;
+          this._tell(f);
         }
         const advance = (dtMs / 1000) * (pl.speed || 0.15) * (0.3 + Math.abs(Math.sin(lineAngle)));
         pl.t = Math.min(1, prevT + advance);
@@ -417,10 +455,11 @@ export class Sim {
         const range = pl.range || 200, strength = pl.strength || 0.02, pol = pl.polarity || 1;
         for (const b of this.bodies) {
           if (b.isStatic || b === f) continue;
+          if (this.strict && pl.partType === "magnet" && !isMetal(b)) continue;
           const dx = f.position.x - b.position.x, dy = f.position.y - b.position.y;
           const dist = Math.hypot(dx, dy);
           if (dist < range && dist > 1) {
-            if (b.plugin?.tag && !pl._caught) { pl._caught = true; this._emit("pull", { x: f.position.x, y: f.position.y }); }
+            if (b.plugin?.tag && !pl._caught) { pl._caught = true; this._emit("pull", { x: f.position.x, y: f.position.y }); this._tell(f); }
             const falloff = 1 - dist / range;
             const mag = strength * falloff * pol;
             let fx = (dx / dist) * mag, fy = (dy / dist) * mag;
@@ -442,7 +481,7 @@ export class Sim {
             // kick along the pad facing + a small lift, replacing current velocity
             m.Body.setVelocity(b, { x: ca * boost, y: sa * boost - 2 });
             if (!(this.elapsed - pl._boostAt < 400)) this._emit("boost", { x: b.position.x, y: b.position.y });
-            pl._boostAt = this.elapsed;
+            pl._boostAt = this.elapsed; this._tell(f);
           }
         }
       }
@@ -455,7 +494,7 @@ export class Sim {
           if (into < 0.5 || dist > f.circleRadius + (b.circleRadius || 20) + 3 + into) continue;
           const up = into + Math.max(10, Math.min(14, into * 1.2));
           m.Body.setVelocity(b, { x: b.velocity.x + dx / dist * up, y: b.velocity.y + dy / dist * up });
-          this._emit("bounce", { speed: into + 6, x: b.position.x, y: b.position.y, idA: f.id, idB: b.id });
+          this._emit("bounce", { speed: into + 6, x: b.position.x, y: b.position.y, idA: f.id, idB: b.id }); this._tell(f);
         }
       }
       else if (pl.partType === "trampoline" && this.level.patient) {
@@ -470,7 +509,7 @@ export class Sim {
           if (Math.abs(along) > 62 || off < 0 || off > reach || into < 2) continue;
           const up = Math.max(8, Math.min(16, into)) + into;
           m.Body.setVelocity(b, { x: b.velocity.x + nx * up, y: b.velocity.y + ny * up });
-          this._emit("bounce", { speed: into + 3, x: b.position.x, y: b.position.y, idA: f.id, idB: b.id });
+          this._emit("bounce", { speed: into + 3, x: b.position.x, y: b.position.y, idA: f.id, idB: b.id }); this._tell(f);
         }
       }
       else if (pl.partType === "portal") {
@@ -484,7 +523,7 @@ export class Sim {
           if (Math.hypot(dx, dy) < (pl.r || 28)) {
             const exit = portalExit(partner);
             this._emit("portal", { x: f.position.x, y: f.position.y, x2: exit.x, y2: exit.y });
-            m.Body.setPosition(b, exit);
+            m.Body.setPosition(b, exit); this._tell(f);
             partner.plugin._cool = PORTAL_COOL_MS;  // stop immediate re-entry on the other side
             pl._cool = PORTAL_COOL_MS;
             break;
@@ -493,7 +532,7 @@ export class Sim {
       }
       else if (pl.partType === "button") {
         const open = this._awake(pl.gate) && gateOpen(f, this.bodies);
-        if (open && !pl._pressed) this._emit("button", { x: f.position.x, y: f.position.y });
+        if (open && !pl._pressed) { this._emit("button", { x: f.position.x, y: f.position.y }); const r = this.bodies.find(b => !b.isStatic && b.plugin?.partType === "rope" && nearBox(b, f, 30)); if (r) this._told.has("rope") || (this._told.add("rope"), this._tell(r)); this._tell(f); }
         pl._pressed = open;
         for (const gate of this._gatesOf(pl.gate)) {
           const gp = gate.plugin;
@@ -505,6 +544,7 @@ export class Sim {
       }
       else if (pl.partType === "fan") {
         // Push bodies in fan's facing direction
+        if (pl.cord && !pl._powered) continue;
         const dir = {
           x: Math.cos(f.angle - Math.PI / 2),
           y: Math.sin(f.angle - Math.PI / 2),
@@ -516,7 +556,11 @@ export class Sim {
           const dy = b.position.y - f.position.y;
           const distSq = dx * dx + dy * dy;
 
+          // The wind leaves the front and spreads a little; beside and behind it is still.
+          const ahead = dx * dir.x + dy * dir.y, beside = Math.abs(dx * -dir.y + dy * dir.x);
+          if (this.strict && (ahead < 0 || beside > 45 + ahead * 0.35)) continue;
           if (distSq < (pl.range || 220) ** 2) {
+            if (b.plugin?.partType !== "rope") this._tell(f);
             m.Body.applyForce(b, b.position, {
               x: dir.x * pl.force,
               y: dir.y * pl.force,
@@ -540,6 +584,7 @@ export class Sim {
           const above = b.position.y < f.position.y;
 
           if (nearY && nearX && above) {
+            this._tell(f);
             m.Body.setVelocity(b, {
               x: conveyorDir(f) * Math.abs(pl.surfaceSpeed || 3),
               y: b.velocity.y,
@@ -570,16 +615,31 @@ export class Sim {
               y: b.velocity.y - velNormal * ca,
             });
           }
+          // and hold it there: its weight must not push it through bit by bit
+          const pull = this.engine.gravity.y * this.engine.gravity.scale * ca;
+          if (this.strict && velNormal <= 0.01 && pull < 0) {
+            m.Body.applyForce(b, b.position, { x: sa * pull * b.mass, y: -ca * pull * b.mass });
+          }
+        }
+      }
+      else if (pl.partType === "sticky" && this.strict) {
+        // Honey holds on to whatever rolls over it.
+        for (const b of this.bodies) {
+          if (b.isStatic || !nearBox(b, f, 2) || !m.Query.collides(f, [b]).length) continue;
+          m.Body.setVelocity(b, { x: b.velocity.x * 0.9, y: b.velocity.y });
+          m.Body.setAngularVelocity(b, b.angularVelocity * 0.9); this._tell(f);
         }
       }
       else if (pl.partType === "laser") {
         const blocked = this._castLaser(f) && this._awake(pl.gate);
         for (const gate of this._gatesOf(pl.gate)) {
           const gp = gate.plugin;
-          if (blocked && !gp._retracted) { this._emit("button", { x: f.position.x, y: f.position.y }); m.Body.setPosition(gate, { x: gp._solidX, y: gp._solidY - 10000 }); gp._retracted = true; }
+          if (blocked && !gp._retracted) { this._emit("button", { x: f.position.x, y: f.position.y }); this._tell(f); m.Body.setPosition(gate, { x: gp._solidX, y: gp._solidY - 10000 }); gp._retracted = true; }
           else if (!blocked && gp._retracted && !this.level.patient) { m.Body.setPosition(gate, { x: gp._solidX, y: gp._solidY }); gp._retracted = false; }
         }
       }
+      else if (pl.partType === "mouse" && this.strict) this._walkMouse(f, pl, dtMs);
+      else if (pl.partType === "cat") this._walkCat(f, pl, dtMs);
       else if (pl.partType === "mouse") {
         // Kinematic-feeling walker: grounded check via a probe rect just below its
         // feet (against STATIC bodies only — resting on a dynamic crate isn't
@@ -618,12 +678,10 @@ export class Sim {
         }
       }
       else if (pl.partType === "motor") {
-        // Dead until an outlet is in range; once powered, reuses gears' exact
-        // tangential-drag-on-contact math (shared tangentialDrag helper), just gated.
-        const outletInRange = this.bodies.some(o => o.plugin && o.plugin.partType === "outlet" &&
-          Math.hypot(o.position.x - f.position.x, o.position.y - f.position.y) < (o.plugin.range || 220));
-        pl._powered = outletInRange;
-        if (outletInRange) {
+        // Dead until it is plugged in (_plugIn); once powered, reuses gears' exact
+        // tangential-drag-on-contact math (shared tangentialDrag helper).
+        if (pl._powered) {
+          if (this.bodies.some(b => !b.isStatic && b !== f && nearBox(b, f, 4))) this._tell(f);
           if (typeof pl.spin === "number") m.Body.setAngularVelocity(f, pl.spin);
           tangentialDrag(m, f, this.bodies, pl.radius || 30, pl.surface || 0, pl.spin >= 0 ? 1 : -1);
         }
@@ -632,6 +690,7 @@ export class Sim {
         // Fan's inverse: same facing-direction convention (f.angle - PI/2) as fan,
         // but pulls bodies within a directional cone toward it instead of a plain
         // omnidirectional push-away.
+        if (pl.cord && !pl._powered) continue;
         const faceAngle = f.angle - Math.PI / 2;
         const coneHalf = pl.coneAngle || Math.PI / 3;
         const range = pl.range || 220, mag = pl.force || 0.02;
@@ -640,7 +699,7 @@ export class Sim {
           const dx = b.position.x - f.position.x, dy = b.position.y - f.position.y;
           const dist = Math.hypot(dx, dy);
           if (dist < range && dist > 1 && pointInCone(b.position.x, b.position.y, f.position.x, f.position.y, faceAngle, coneHalf)) {
-            m.Body.applyForce(b, b.position, { x: -(dx / dist) * mag, y: -(dy / dist) * mag });
+            m.Body.applyForce(b, b.position, { x: -(dx / dist) * mag, y: -(dy / dist) * mag }); this._tell(f);
           }
         }
       }
@@ -669,7 +728,8 @@ export class Sim {
     // either hits a non-mirror DYNAMIC body (a trip — the beam is "blocked" and
     // the linked gate opens) or exits the level bounds untouched. Static level
     // geometry (walls, ramps, platforms) is intentionally transparent to the
-    // beam — only things the player can place/move can trip it.
+    // beam — only things the player can place/move can trip it. With rules 2 light
+    // behaves like light: anything solid stops it, except glass.
     const angle = f.angle || pl.angle || 0;
     let origin = { x: f.position.x, y: f.position.y };
     let dir = { x: Math.cos(angle), y: Math.sin(angle) };
@@ -686,15 +746,17 @@ export class Sim {
       for (const b of this.bodies) {
         if (b === f) continue;
         const isMirror = b.plugin && b.plugin.partType === "mirror";
-        if (!isMirror && b.isStatic) continue; // only mirrors + dynamic bodies interact with the beam
+        const solid = this.strict && b.isStatic && !b.isSensor && !b.plugin?.glass && b.plugin?.partType !== "boundary" && b.plugin?.partType !== "zipline";
+        if (!isMirror && b.isStatic && !solid) continue;
+        const kind = isMirror ? "mirror" : b.isStatic ? "wall" : "body";
         if (b.circleRadius) {
           const hit = rayCircleIntersect(origin, dir, b.position, b.circleRadius);
-          if (hit && (!best || hit.t < best.t)) { best = hit; bestKind = isMirror ? "mirror" : "body"; }
+          if (hit && (!best || hit.t < best.t)) { best = hit; bestKind = kind; }
         } else if (b.vertices) {
           const vs = b.vertices;
           for (let i = 0; i < vs.length; i++) {
             const hit = raySegmentIntersect(origin, dir, vs[i], vs[(i + 1) % vs.length]);
-            if (hit && (!best || hit.t < best.t)) { best = hit; bestKind = isMirror ? "mirror" : "body"; }
+            if (hit && (!best || hit.t < best.t)) { best = hit; bestKind = kind; }
           }
         }
       }
@@ -749,7 +811,8 @@ export class Sim {
             this._emit("crumble", { x: b.position.x, y: b.position.y });
           }
           // Fire explode event (position+radius are render-only; physics ignores them)
-          this._emit("explode", { x: t.position.x, y: t.position.y, radius });
+          this._emit("explode", { x: t.position.x, y: t.position.y, radius }); this._tell(t);
+          for (const b of this.bodies) if (b.plugin?.partType === "cat" && Math.hypot(b.position.x - t.position.x, b.position.y - t.position.y) < 320) this._wakeCat(b);
           t.plugin.armed = false;
           t.plugin._spent = true;
           m.Composite.remove(this.world, t);
@@ -772,19 +835,17 @@ export class Sim {
       const saws = this.bodies.filter(b => b.plugin && b.plugin.partType === "saw");
       for (const s of saws) {
         try {
+          if (s.plugin.cord && !s.plugin._powered) continue;
           const r = s.plugin.r || 24;
           for (let i = this.bodies.length - 1; i >= 0; i--) {
             const b = this.bodies[i];
             if (b === s || b.isStatic) continue;
-            if (!b.plugin || !SAW_CUTTABLE.has(b.plugin.partType)) continue;
+            const pops = this.strict && b.plugin?.partType === "balloon";
+            if (!pops && (!b.plugin || !SAW_CUTTABLE.has(b.plugin.partType))) continue;
             const dx = b.position.x - s.position.x, dy = b.position.y - s.position.y;
             const reach = r + (b.circleRadius || Math.max(b.bounds.max.x - b.bounds.min.x, b.bounds.max.y - b.bounds.min.y) / 2);
-            if (Math.hypot(dx, dy) > reach) continue;
-            const danglers = m.Composite.allConstraints(this.world).filter(c => c.bodyA === b || c.bodyB === b);
-            for (const c of danglers) m.Composite.remove(this.world, c);
-            m.Composite.remove(this.world, b);
-            this.bodies.splice(i, 1);
-            this._emit("cut", { x: b.position.x, y: b.position.y });
+            if (Math.hypot(dx, dy) > reach + (pops ? 3 : 0)) continue; // a balloon only ever touches the rim
+            this._cut(b, pops ? "pop" : "cut"); this._tell(s);
           }
         } catch (_inner) { /* one bad blade must not stop the others */ }
       }
@@ -816,7 +877,7 @@ export class Sim {
             if (b.isStatic || b === c) continue;
             if (inCaptureBand(c, ca, sa, b, halfLen, this.level.patient)) {
               const boost = c.plugin.boost || 18;
-              m.Body.setVelocity(b, { x: ca * boost, y: sa * boost - 2 });
+              m.Body.setVelocity(b, { x: ca * boost, y: sa * boost - 2 }); this._tell(c);
               break; // one shot, one target
             }
           }
@@ -828,12 +889,95 @@ export class Sim {
     } catch (_e) { /* never throw into the loop */ }
   }
 
-  // One-shot scissors: on first tick, look for the nearest `rope` body within
+  // Take a body out of the world, with every joint that held it.
+  _cut(b, how = "cut") {
+    const m = M();
+    for (const c of m.Composite.allConstraints(this.world).filter(c => c.bodyA === b || c.bodyB === b)) m.Composite.remove(this.world, c);
+    m.Composite.remove(this.world, b);
+    const i = this.bodies.indexOf(b); if (i >= 0) this.bodies.splice(i, 1);
+    this._emit(how, { x: b.position.x, y: b.position.y });
+  }
+
+  // Scissors on the wall: whatever presses the handle snaps them shut, once per press, and
+  // that cuts the rope between the blades. A balloon pops as soon as it touches the blades.
+  _tickSnips() {
+    const m = M();
+    for (const s of this.bodies.filter(b => b.plugin?.partType === "scissors" && b.plugin.wall)) {
+      const [, handle, blades] = s.parts, pl = s.plugin, loose = this.bodies.filter(b => !b.isStatic);
+      const between = (type) => loose.filter(b => b.plugin?.partType === type && m.Query.collides(blades, [b]).length);
+      for (const b of between("balloon")) { this._cut(b, "pop"); this._tell(s, "pop"); }
+      const hand = loose.find(b => b.plugin?.partType !== "rope" && m.Query.collides(handle, [b]).length), pressed = !!hand;
+      if (pressed && !pl._shut) {
+        const ropes = between("rope").sort((a, b) => Math.hypot(a.position.x - blades.position.x, a.position.y - blades.position.y) - Math.hypot(b.position.x - blades.position.x, b.position.y - blades.position.y));
+        this._emit("snip", { x: blades.position.x, y: blades.position.y });
+        if (ropes.length) { this._cut(ropes[0]); this._tell(hand); this._tell(s); }
+      }
+      pl._shut = pressed;
+    }
+  }
+
+  // ---- cat and mouse (rules 2) ----
+  // The mouse runs from a cat that is awake, else to cheese it smells (after a sniff), and
+  // eats it when it gets there; otherwise it walks up and down.
+  _walkMouse(f, pl, dtMs) {
+    const m = M(), w = pl.w || 34, h = pl.h || 20;
+    if (!this._grounded(f, w)) return;
+    const go = (dir, speed) => { pl.dir = dir; m.Body.setVelocity(f, { x: dir * speed, y: f.velocity.y }); };
+    const level = (b, dx, dy) => Math.abs(b.position.x - f.position.x) < dx && Math.abs(b.position.y - f.position.y) < dy;
+    const cat = this.bodies.find(b => b.plugin?.partType === "cat" && b.plugin._up > 0 && level(b, 320, 60) && this._sees(f, b));
+    pl._scared = !!cat; pl._eating = false;
+    if (cat) { this._tell(f, "flee"); go(f.position.x >= cat.position.x ? 1 : -1, (pl.speed || 2) * 1.7); return; }
+    let cheese = null, best = pl.attractRange || 260;
+    for (const b of this.bodies) {
+      const d = Math.abs(b.position.x - f.position.x);
+      if (b.plugin?.partType === "cheese" && d < best && Math.abs(b.position.y - f.position.y) < 160) { best = d; cheese = b; }
+    }
+    if (cheese) {
+      const dir = cheese.position.x >= f.position.x ? 1 : -1;
+      pl._nose = (pl._nose || 0) + dtMs;
+      if (pl._nose < 450) { pl.dir = dir; m.Body.setVelocity(f, { x: 0, y: f.velocity.y }); return; } // sniff
+      this._tell(f, "cheese");
+      if (!level(cheese, 26, 60)) { go(dir, pl.speed || 2); return; }
+      pl._eating = true; m.Body.setVelocity(f, { x: 0, y: f.velocity.y });
+      cheese.plugin._eaten = (cheese.plugin._eaten || 0) + dtMs;
+      if (cheese.plugin._eaten > 1500) { this._cut(cheese, "eaten"); pl._nose = 0; }
+      return;
+    }
+    pl._nose = 0;
+    let dir = pl.dir || 1;
+    const ahead = { x: f.position.x + dir * (w / 2 + 8) - w / 2, y: f.position.y - h / 2, w, h: h - 3 }; // not the floor itself
+    if (this.bodies.some(b => b !== f && !["cheese", "mouse"].includes(b.plugin?.partType) && !b.isSensor && aabbOverlap(ahead, rectOf(b)))) dir = -dir;
+    go(dir, pl.speed || 2);
+  }
+  _wakeCat(f) {
+    if (f.plugin._up) return;
+    f.plugin._up = 1; this._emit("wake", { x: f.position.x, y: f.position.y }); this._tell(f);
+  }
+  // `_up`: how long it has been awake (ms, 0 = asleep). It stretches first, then goes after the
+  // nearest mouse it can see, and never quite catches it.
+  _walkCat(f, pl, dtMs) {
+    const m = M(), mice = this.bodies.filter(b => b.plugin?.partType === "mouse" && Math.abs(b.position.y - f.position.y) < 60);
+    if (!pl._up) {
+      const bumped = this.bodies.find(b => !b.isStatic && b !== f && !["mouse", "rope"].includes(b.plugin?.partType) && Math.hypot(b.velocity.x, b.velocity.y) > 0.8 && nearBox(b, f, 3));
+      if (bumped) this._tell(bumped);
+      if (bumped || mice.some(b => Math.abs(b.velocity.x) > 0.5 && Math.abs(b.position.x - f.position.x) < 110 && this._sees(f, b))) this._wakeCat(f);
+      return;
+    }
+    pl._up += dtMs; pl._runs = false;
+    if (pl._up < 350 || !this._grounded(f, pl.w)) return;
+    let mouse = null, best = 420;
+    for (const b of mice) { const d = Math.abs(b.position.x - f.position.x); if (d < best && this._sees(f, b)) { best = d; mouse = b; } }
+    if (!mouse) return;
+    pl.dir = mouse.position.x >= f.position.x ? 1 : -1;
+    pl._runs = best > 70;
+    m.Body.setVelocity(f, { x: pl._runs ? pl.dir * pl.speed : 0, y: f.velocity.y });
+  }
+
+  // One-shot scissors (old rules): on first tick, look for the nearest `rope` body within
   // range and cut it exactly once (identical constraint-cleanup step to
   // _tickSaw), then spend itself — narrower scope than the saw's full
   // allow-list, matching "snip a rope" rather than "destroy anything".
   _tickScissors() {
-    const m = M();
     try {
       const armed = this.bodies.filter(b => b.plugin && b.plugin.partType === "scissors" && b.plugin.armed);
       for (const sc of armed) {
@@ -847,12 +991,7 @@ export class Sim {
             if (d < bestD) { bestD = d; target = b; }
           }
           if (!target) continue;
-          const danglers = m.Composite.allConstraints(this.world).filter(c => c.bodyA === target || c.bodyB === target);
-          for (const c of danglers) m.Composite.remove(this.world, c);
-          m.Composite.remove(this.world, target);
-          const bi = this.bodies.indexOf(target);
-          if (bi >= 0) this.bodies.splice(bi, 1);
-          this._emit("cut", { x: target.position.x, y: target.position.y });
+          this._cut(target);
           sc.plugin.armed = false;
           sc.plugin._spent = true;
         } catch (_inner) { /* one bad pair of scissors must not stop the others */ }
@@ -878,6 +1017,12 @@ export class Sim {
         this._collisionHandler = (event) => {
           try {
             if (!this.onEvent || this.state !== "running") return;
+            for (const { bodyA, bodyB } of event.pairs) {
+              for (const [a, b] of [[bodyA, bodyB], [bodyB, bodyA]]) {
+                const p = a.parent || a, type = p.plugin?.partType;
+                if ((p.plugin?.placed || ["seesaw", "trampoline", "bumper", "spring", "domino"].includes(type)) && TOUCHED.has(type) && !b.isStatic && type !== (b.parent || b).plugin?.partType) this._tell(p);
+              }
+            }
             for (const pair of event.pairs) {
               const { bodyA, bodyB } = pair;
               if (!bodyA || !bodyB) continue;

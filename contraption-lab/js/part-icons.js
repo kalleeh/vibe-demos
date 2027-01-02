@@ -92,7 +92,7 @@ export const hasIcon = (type) => !!ART[type];
 
 // Put the tray picture of a part into `el`, in the look of the current theme.
 export function fillIcon(el, type) {
-  const own = document.documentElement.dataset.theme === "toy" && workshopIcon(type);
+  const own = (document.documentElement.dataset.theme === "toy" || type === "cat" || type === "scissors") && workshopIcon(type);
   if (own) el.replaceChildren(own); else if (ART[type]) el.innerHTML = iconSVG(type); else return false;
   return true;
 }

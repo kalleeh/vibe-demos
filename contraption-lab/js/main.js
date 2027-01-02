@@ -8,6 +8,7 @@ import { tokens, applyTheme, pickTheme, loadTheme, THEMES } from "./theme.js";
 import { clearWorkshopPictures } from "./workshop-art.js";
 import { PARTS, makePart } from "./parts.js";
 import { PlacementController, trayAngle } from "./input.js";
+import { holdButton } from "./turn.js";
 import { recordSolve, isSolved, getProgress } from "./progress.js";
 import { init as cloudInit, cloud, user as cloudUser, pushProgress, pullProgress, leaderboard } from "./cloud.js";
 import { mountAccountUI, setIndicator } from "./auth-ui.js";
@@ -15,6 +16,8 @@ import { preloadSprites, resolveSprite } from "./sprites.js";
 import { fillIcon } from "./part-icons.js";
 import { sfx, setMuted, isMuted } from "./sound.js";
 import { Fx, impactIntensity } from "./fx.js";
+import { hasShow, showOf, askOf, didOf, stageStep } from "./learn.js";
+import { cordsOf } from "./power.js";
 
 // optional self-test
 if (new URLSearchParams(location.search).has("test")) {
@@ -29,7 +32,7 @@ if (new URLSearchParams(location.search).has("test")) {
                  ...(await m.trackCCases()), ...(await m.trackCEngineCases()), ...(await editorMod.editorCases()),
                  ...(await soundMod.soundCases()), ...(await fxMod.fxCases()), ...(await m.newPartsCases()), ...(await m.newPartsDCases()),
                  ...(await m.newPartsECases()),
-                 ...(await m.geomRayCases()), ...(await m.buttonGateCases()), ...(await m.portalCases()), ...(await m.playCases()) ]);
+                 ...(await m.geomRayCases()), ...(await m.buttonGateCases()), ...(await m.portalCases()), ...(await m.playCases()), ...(await m.causeCases()) ]);
   });
 }
 
@@ -47,7 +50,9 @@ let transform, sim, controller, selected = null, remaining = {}, current = null;
 let mode = "official";        // "official" | "lab" | "community" | "test" (a draft from the editor)
 let trail = [], lastTrail = null; // ball path of the running try / of the last failed one
 let fails = 0;                // failed tries since the level was opened
-let hintStep = 0;             // 0 = none, 1 = the sentence, 2 = sentence + outline
+let hintStep = 0;             // 0 = none, 1 = a question, 2 = the answer, 3 = the answer + outline
+let chain = [];               // what caused what in this run: [{type, what}], for the win card
+let plugged = -1;             // cords that are in an outlet (-1: not counted yet), for the click
 // Levels made of stages (the big machines): which stage is looked at (-1 = all of them), where
 // the last try stopped, whether the view follows the chain, and a second look at a win.
 let viewStage = -1, stoppedAt = -1, follow = true, replaying = false, lastWin = null, timers = [];
@@ -104,6 +109,7 @@ function buildPalette() {
     const name = document.createElement("span"); name.className = "ptname"; name.textContent = labelOf(inv.type);
     const badge = document.createElement("span"); badge.className = "ptbadge"; badge.textContent = `×${left}`;
     b.append(thumb, name, badge);
+    if (hasShow(inv.type)) { const q = document.createElement("span"); q.className = "ptq"; q.textContent = "?"; q.title = "How does it work?"; b.append(q); }
     wireTile(b, inv.type);
     pal.appendChild(b);
   }
@@ -120,10 +126,10 @@ function trayScroll(e) {
 }
 // A tile works both ways: click it and then the field, or drag it straight out.
 function wireTile(b, type) {
-  let start = null, dragging = false, scroll = null;
+  let start = null, dragging = false, scroll = null, asked = false; // asked: pressed on the "?"
   b.addEventListener("pointerdown", (e) => {
     if (b.disabled || sim.state !== "build" || (e.pointerType === "mouse" && e.button !== 0)) return;
-    start = { x: e.clientX, y: e.clientY }; dragging = false; scroll = null;
+    start = { x: e.clientX, y: e.clientY }; dragging = false; scroll = null; asked = !!e.target.closest(".ptq");
     try { b.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
   });
   b.addEventListener("pointermove", (e) => {
@@ -141,6 +147,7 @@ function wireTile(b, type) {
   b.addEventListener("pointercancel", () => { start = null; if (dragging) { controller.ghost = null; controller.focus = null; } dragging = false; });
   b.addEventListener("click", (e) => {
     if (dragging || scroll) { dragging = false; scroll = null; return; }
+    if (asked || e.target.closest(".ptq")) { asked = false; openTry(type); return; }
     setSelected(type);
     if (controller) controller.select(-1);
     if (e.detail === 0) { canvas.focus(); controller.nudge(0, 0); say(`${labelOf(type)} chosen. Arrow keys move it, Enter places it.`); } // chosen with the keyboard
@@ -149,7 +156,7 @@ function wireTile(b, type) {
 
 // ---------------------------------------------------------------- goal line, hints, guide
 const stagesOf = (level = current) => (level && level.stages) || [];
-const sameTurn = (a, b, type) => { const c = Math.cos((a || 0) - (b || 0)); return (["platform", "mirror", "trampoline"].includes(type) ? Math.abs(c) : c) > 0.999; };
+const sameTurn = (a, b, type) => { const c = Math.cos((a || 0) - (b || 0)); return (["platform", "mirror", "trampoline"].includes(type) ? Math.abs(c) : c) > 0.99; };
 const isPlaced = (h) => sim.placed.some(p => p.type === h.type && Math.hypot(p.x - h.x, p.y - h.y) <= 45 && sameTurn(p.angle, h.angle ?? trayAngle(current, h.type), h.type));
 // The stage a hint is about: the one looked at, else where the chain stopped, else the first
 // one that still misses a part.
@@ -178,29 +185,33 @@ function syncGuide() {
   if (lesson && h) {
     tip = true;
     if (!sim.placed.length) { msg = "Drag the ramp onto the glowing outline."; pulse = "tile"; }
-    else if (!hintPlaced()) msg = "Almost: slide the ramp onto the outline. The round arrows turn it.";
+    else if (!hintPlaced()) msg = "Almost: slide the ramp onto the outline. The round handle turns it.";
     else { msg = "Now press Run and watch the ball."; pulse = "run"; }
   } else if (sim.state === "running" && stagesOf().length) { const i = sim.stageIndex(); msg = `Stage ${i + 1} of ${stagesOf().length}: ${stagesOf()[i].name}`; }
-  else if (hintStep && h) { msg = stagesOf().length ? `Stage ${hintStage() + 1}: ${h.text}` : h.text; tip = true; }
+  else if (hintStep && h) { const t = hintLine(h); msg = stagesOf().length ? `Stage ${hintStage() + 1}: ${t}` : t; tip = true; }
   else if (viewStage >= 0) msg = `Stage ${viewStage + 1} of ${stagesOf().length}: ${stagesOf()[viewStage].name}. ${stagesOf()[viewStage].hint.parts.every(isPlaced) ? "Ready." : "Something is missing here."}`;
   if (text.textContent !== msg) text.textContent = msg;
   text.classList.toggle("tip", tip);
   for (const c of $("palette").children) c.classList.toggle("pulse", pulse === "tile");
   $("runBtn").classList.toggle("pulse", pulse === "run");
   $("hintBtn").hidden = !h || lesson || (isFirstLesson() && !fails) || (sim.state !== "build" && stagesOf().length > 0);
-  $("hintBtnLabel").textContent = hintStep === 0 ? "Hint" : hintStep === 1 && h && h.parts.length ? "Show me" : "Hide";
+  $("hintBtnLabel").textContent = ["Hint", "Tell me", "Show me", "Hide"][hintStep === 2 && !(h && h.parts.length) ? 3 : hintStep];
 }
 function hintGhosts() {
   const h = hintOf(current);
-  if (!h || sim.state !== "build" || !(hintStep === 2 || isFirstLesson())) return [];
+  if (!h || sim.state !== "build" || !(hintStep === 3 || isFirstLesson())) return [];
   return h.parts.filter(p => !isPlaced(p)).map(ghostOf).filter(Boolean);
 }
+// A hint starts with a question, so there is something to work out before the answer.
+const hintLine = (h) => (hintStep === 1 && askOf(h)) || h.text;
+const lastHint = (h) => (h && h.parts.length ? 3 : 2);
+const moreHint = (h) => Math.min(lastHint(h), hintStep + (hintStep === 0 && !askOf(h) ? 2 : 1));
 function nextHint(steps) {
   hintStep = steps;
   if (hintStep && stagesOf().length) showStage(hintStage(), true); // look at the stage the hint is about
   syncGuide();
 }
-$("hintBtn").onclick = () => { const h = hintOf(current); nextHint((hintStep + 1) % (h && h.parts.length ? 3 : 2)); };
+$("hintBtn").onclick = () => { const h = hintOf(current); nextHint(hintStep >= lastHint(h) ? 0 : moreHint(h)); };
 
 // ---------------------------------------------------------------- stages and the view
 // On a small field a big machine is too small to work on, so each stage can be looked at on
@@ -263,7 +274,7 @@ function loadLevel(level, asMode) {
   current = level; mode = asMode;
   selected = null; trail = []; lastTrail = null; fails = 0; hintStep = 0; undoClear = null;
   viewStage = -1; stoppedAt = -1; follow = true; replaying = false; lastWin = null; cancelTimers();
-  sim = new Sim(level);
+  sim = new Sim(level); plugged = -1;
   sim.onEvent = handleSimEvent; // drives both sound and visual fx
   fx.clear();
   if (controller) controller.setSim(sim); else controller = makeController();
@@ -287,14 +298,17 @@ function syncPartCtl(spec = controller && controller.selectedSpec, leaving = fal
   $("palette").parentElement.classList.toggle("dropzone", !!leaving);
   if (ctl.hidden || !transform) return;
   const rotatable = isRotatable(spec.type);
-  $("rotL").disabled = $("rotR").disabled = !rotatable;
+  $("rotL").hidden = $("rotR").hidden = !rotatable;
+  $("partTry").hidden = !hasShow(spec.type);
   const css = canvas.clientWidth / canvas.width || 1;
   let lo = Infinity, hi = -Infinity, x = 0, n = 0;
   for (const b of sim.bodiesOf(spec)) { lo = Math.min(lo, b.bounds.min.y); hi = Math.max(hi, b.bounds.max.y); x += b.position.x; n++; }
   const toCss = (wy) => worldToScreen(0, wy, transform).y * css;
-  const H = 44, W = 76, gap = 14;
+  const H = 44, W = ctl.offsetWidth / 2 + 4, gap = 14;
   let top = toCss(hi) + gap;
   if (top + H > canvas.clientHeight - 4) top = toCss(lo) - gap - H;
+  const ring = controller.turner.ring();                 // keep clear of the turning ring, which never changes size
+  if (ring) top = ring.below ? ring.cy + ring.R + gap : ring.cy - ring.R - gap - H;
   ctl.style.top = `${Math.max(4, Math.min(canvas.clientHeight - H - 4, top))}px`;
   ctl.style.left = `${Math.max(W, Math.min(canvas.clientWidth - W, worldToScreen(x / (n || 1), 0, transform).x * css))}px`;
 }
@@ -310,7 +324,7 @@ function syncButtons() {
   $("resetBtn").disabled = running || (!undo && !sim.placed.length);
 }
 function startRun() {
-  controller.select(-1); hideBanner(); cancelTimers();
+  controller.select(-1); hideBanner(); cancelTimers(); chain = [];
   trail = []; stoppedAt = -1; follow = true; sim.run(); sfx("run");
   aim(); syncStageBar(); syncButtons(); syncPartCtl(); syncGuide();
 }
@@ -330,6 +344,11 @@ $("resetBtn").onclick = clearParts;
 
 // Every physics event drives sound AND visuals. fx is render-only.
 function handleSimEvent(name, data = {}) {
+  if (name === "cause") {
+    if (data.what === "flee") sfx("squeak");
+    if (!chain.some(c => c.type === data.type && c.what === data.what)) chain.push({ type: data.type, what: data.what });
+    return;
+  }
   sfx(name);
   const tk = tokens(), accent = tk.accent || "#ffd166";
   const spark = (x, y, o) => { if (typeof x === "number") fx.burst(x, y, { color: accent, spread: Math.PI * 2, ...o }); };
@@ -344,6 +363,10 @@ function handleSimEvent(name, data = {}) {
     fx.addTrauma(0.85);
     spark(data.x, data.y, { count: 36, speed: 460, size: 3.2, life: 620, gravity: 600 });
     spark(data.x, data.y, { count: 18, color: "#ffd166", speed: 300, size: 2.4, life: 460, gravity: 500 });
+  } else if (name === "pop") {
+    spark(data.x, data.y, { count: 16, color: "#ff6b5e", speed: 300, size: 3, life: 380, gravity: 500 });
+  } else if (name === "eaten") {
+    spark(data.x, data.y, { count: 8, color: "#ffd24d", speed: 90, size: 2.4, life: 420, gravity: 500 });
   } else if (name === "cut") {
     fx.addTrauma(0.18); spark(data.x, data.y, { count: 10, color: "#eef3f7", speed: 220, size: 1.8, life: 260, gravity: 300 });
   } else if (name === "cannon-fire") {
@@ -373,6 +396,7 @@ function makeController() {
     getSelectedType: () => selected,
     remaining: (t) => remaining[t] ?? 0,
     trayAngle: (t) => trayAngle(current, t),
+    onTurn: () => sfx("turn"),
     magnet: (t) => { const h = isFirstLesson() && hintGhosts().length && hintOf(current); return h && h.part.type === t ? h.part : null; },
     onPlaced: (type) => {
       edited(); buildPalette(); sfx("place");
@@ -403,7 +427,7 @@ fx.setReducedMotion(reducedMotion);
 if (window.matchMedia) {
   try { window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", e => { reducedMotion = e.matches; fx.setReducedMotion(reducedMotion); }); } catch {}
 }
-const ghostOf = (g) => { try { return { bodies: makePart(g.type, { x: g.x, y: g.y, angle: g.angle ?? trayAngle(current, g.type) }).bodies, valid: g.valid }; } catch { return null; } };
+const ghostOf = (g) => { try { return { bodies: makePart(g.type, { x: g.x, y: g.y, angle: g.angle ?? trayAngle(current, g.type) }, current.rules || 1).bodies, valid: g.valid }; } catch { return null; } };
 function viewOptions(nowTs) {
   const running = sim.state === "running";
   const selSpec = sim.state === "build" ? controller.selectedSpec : null;
@@ -413,6 +437,7 @@ function viewOptions(nowTs) {
     dpr: camera.size.dpr,
     stageView: { active: running ? sim.activeStages() : viewStage >= 0 ? [viewStage] : [], stopped: stoppedAt },
     trail: running ? null : lastTrail,
+    ring: running ? null : controller.ring,
     selectedBodies: selSpec ? sim.bodiesOf(selSpec) : null,
     themeId: document.documentElement.dataset.theme,
     now: typeof nowTs === "number" ? nowTs : performance.now(),
@@ -424,8 +449,15 @@ function draw(nowTs){
   if (!sim || !transform) return;
   if (sim.state === "build") sim.aimLasers();
   const opts = viewOptions(nowTs);
+  if (sim.state === "build") listenForPlugs(opts.ghost);
   drawWorld(ctx, sim, transform, tokens(), opts);
   drawLoupe(opts);
+}
+// The click of a plug that finds its outlet while parts are moved about.
+function listenForPlugs(ghost) {
+  const n = cordsOf([...sim.bodies, ...(ghost ? ghost.bodies : [])], !sim.strict).filter(c => c.outlet).length;
+  if (plugged >= 0 && n > plugged) sfx("plug");
+  plugged = n;
 }
 // Magnifier for small screens: the spot under the finger, enlarged, in the far corner.
 const loupe = $("loupe"), loupeCtx = loupe.getContext("2d");
@@ -437,7 +469,7 @@ function drawLoupe(opts) {
   if (!show) return;
   const k = LOUPE_SCALE * (loupe.width / 140), r = canvas.getBoundingClientRect();
   loupe.style.left = f.clientX - r.left < r.width / 2 ? `${r.width - 146}px` : "6px";
-  drawWorld(loupeCtx, sim, { scale: k, ox: loupe.width / 2 - f.x * k, oy: loupe.height / 2 - f.y * k }, tokens(), { ...opts, fx: null, loupe: true });
+  drawWorld(loupeCtx, sim, { scale: k, ox: loupe.width / 2 - f.x * k, oy: loupe.height / 2 - f.y * k }, tokens(), { ...opts, fx: null, ring: null, loupe: true });
 }
 
 let last = 0;
@@ -446,6 +478,7 @@ function tick(ts){
   requestAnimationFrame(tick);
   if (!sim || !onPlayScreen()) return; // editor/browse draw for themselves
   fx.update(dt);
+  if (sim.state === "build") controller.turner.update(dt, reducedMotion);
   if (camera.update(dt, reducedMotion)) { transform = camera.transform; if (sim.state === "build") syncPartCtl(); }
   // Physics steps at a FIXED rate whatever the display does (see Sim.advance).
   if (sim.state === "running") {
@@ -464,10 +497,26 @@ function recordTrail() {
 
 // ---------------------------------------------------------------- results
 function hideBanner() { $("banner").hidden = true; }
-// Result card. `lines` = [class, text] pairs, `buttons` = [label, action, isMain].
+// What caused what: one picture per link, in the order it happened.
+function chainSteps() {
+  const st = stagesOf();
+  const steps = st.length ? st.map(s => stageStep(s.kind)) : chain.map(c => ({ type: c.type, text: didOf(c.type, c.what) })).filter(c => c.text).slice(0, 8);
+  return steps.length ? [...steps, { type: null, text: "The ball is home" }] : [];
+}
+function chainList(steps) {
+  const wrap = document.createElement("div"), h = document.createElement("div"), ol = document.createElement("ol");
+  h.className = "chainttl"; h.textContent = "What happened"; ol.className = "chain"; ol.tabIndex = 0; ol.setAttribute("aria-label", "What happened");
+  steps.forEach((s, i) => {
+    const li = document.createElement("li"), pic = document.createElement("span"), t = document.createElement("span"); li.style.setProperty("--i", i); pic.className = "pic";
+    if (s.type) fillIcon(pic, s.type); else { pic.classList.add("star"); pic.textContent = "★"; }
+    pic.setAttribute("aria-hidden", "true"); t.textContent = s.text; li.append(pic, t); ol.append(li);
+  });
+  wrap.append(h, ol); return wrap;
+}
+// Result card. `lines` = [class, text] pairs or ready-made elements, `buttons` = [label, action, isMain].
 function showCard(lines, buttons = []) {
   const card = document.createElement("div"); card.className = "bannercard";
-  for (const [cls, text] of lines) { const d = document.createElement("div"); d.className = cls; d.textContent = text; card.append(d); }
+  for (const l of lines) { if (l instanceof Node) { card.append(l); continue; } const [cls, text] = l, d = document.createElement("div"); d.className = cls; d.textContent = text; card.append(d); }
   if (buttons.length) {
     const row = document.createElement("div"); row.className = "bannerbtns";
     for (const [label, fn, main] of buttons) { const b = document.createElement("button"); b.type = "button"; b.textContent = label; if (main) b.className = "go"; b.onclick = fn; row.append(b); }
@@ -508,6 +557,7 @@ function onWin(){
   if (mode !== "community") lines.push(["banner-stars", starGlyphs(stars)]);
   lines.push(["small", stats]);
   if (stars < 3 && current.par) lines.push(["small", `Use ${current.par.parts} part${current.par.parts === 1 ? "" : "s"} for three stars.`]);
+  const steps = chainSteps(); if (steps.length) lines.push(chainList(steps));
   const next = mode === "official" ? nextOfficialLevel(current) : null;
   if (next) lastWin = () => showCard(lines, [...extra, again, [`Next: ${next.title} →`, () => openLevel(next), true]]);
   else {
@@ -532,7 +582,7 @@ function onLost(){
     viewStage = bigMachine() ? stoppedAt : -1; aim(); syncStageBar();
   }
   const buttons = [["Try again", backToBuild, true]], h = hintOf(current);
-  if (fails >= 2 && h && hintStep < 2 && !isFirstLesson()) buttons.unshift(["Give me a hint", () => { const n = Math.min(h.parts.length ? 2 : 1, hintStep + 1); backToBuild(); nextHint(n); }]);
+  if (fails >= 2 && h && hintStep < lastHint(h) && !isFirstLesson()) buttons.unshift(["Give me a hint", () => { const n = moreHint(h); backToBuild(); nextHint(n); }]);
   showCard([["big lose", big], ["small", small]], buttons);
   syncGuide();
 }
@@ -547,8 +597,35 @@ function flashScreen(){
 }
 
 // ---------------------------------------------------------------- buttons and keys
-$("rotL").onclick = () => { if (controller.rotateSelected(-1)) sfx("turn"); };
-$("rotR").onclick = () => { if (controller.rotateSelected(1)) sfx("turn"); };
+const letGo = () => controller && controller.turner.release();
+holdButton($("rotL"), (hold) => controller.rotateSelected(-1, hold), letGo);
+holdButton($("rotR"), (hold) => controller.rotateSelected(1, hold), letGo);
+$("partTry").onclick = () => { const s = controller.selectedSpec; if (s) openTry(s.type); };
+window.addEventListener("keyup", (e) => { if (["r", "R", "[", "]"].includes(e.key)) letGo(); });
+window.addEventListener("blur", letGo);
+
+// "?": a tiny field where the part does its thing, over and over.
+let tryShow = null;
+function openTry(type) {
+  const s = showOf(type), dlg = $("tryDlg"), c = $("tryCanvas");
+  $("tryTitle").textContent = labelOf(type); $("tryCause").textContent = s.cause; $("tryEffect").textContent = s.effect;
+  c.setAttribute("aria-label", `${s.cause}, so ${s.effect}.`);
+  const build = () => { const q = new Sim(s.level); q.goalZone = null; return q; };
+  const show = tryShow = { sim: build(), hold: 700, last: 0 };
+  if (!dlg.open) dlg.showModal();
+  const { transform: t } = resizeCanvas(c, s.level.world), g = c.getContext("2d");
+  const frame = (now) => {
+    if (tryShow !== show || !dlg.open) return;
+    const dt = show.last ? Math.min(50, now - show.last) : 16; show.last = now;
+    if (show.sim.state === "build") { show.sim.aimLasers(); if ((show.hold -= dt) <= 0) show.sim.run(); } // a moment to look first
+    else { show.sim.advance(dt); if (show.sim.elapsed > s.seconds * 1000) { show.sim = build(); show.hold = 900; } }
+    drawWorld(g, show.sim, t, tokens(), { themeId: document.documentElement.dataset.theme, now, running: show.sim.state === "running", reducedMotion });
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+$("tryDlg").addEventListener("close", () => { tryShow = null; });
+$("tryDlg").addEventListener("click", (e) => { if (e.target === $("tryDlg")) $("tryDlg").close(); });
 $("delPart").onclick = () => controller.deleteSelected();
 $("backToEditorBtn").onclick = () => { location.hash = "#/editor"; };
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -566,8 +643,9 @@ window.addEventListener("keydown", (e) => {
     const s = controller.selectedSpec || controller.ghost; say(`${s.x}, ${s.y}`);
   }
   else if (e.key === "Enter" && !onButton) { if (!controller.placeGhost()) return; }
-  else if (e.key === "r" || e.key === "]") { if (controller.rotateSelected(1)) sfx("turn"); }
-  else if (e.key === "R" || e.key === "[") { if (controller.rotateSelected(-1)) sfx("turn"); }
+  else if (e.key === "r" || e.key === "]") { if (!e.repeat) controller.rotateSelected(1, true); }
+  else if (e.key === "R" || e.key === "[") { if (!e.repeat) controller.rotateSelected(-1, true); }
+  else if (e.key === "?") { const t = controller.selectedSpec?.type || selected; if (t && hasShow(t)) openTry(t); }
   else if (e.key === "." || e.key === ",") {
     const n = sim.placed.length; if (!n) return;
     controller.select((controller.selectedIdx + (e.key === "." ? 1 : -1) + n) % n);

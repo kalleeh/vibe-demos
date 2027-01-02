@@ -43,14 +43,14 @@ export function machine(id, title, goalText, { order: plan0, rows, side = null, 
     }
     for (const p of s.start) start.push(p.type === "ball" && n === last ? { ...p, tag: "ball" } : p);
     for (const p of s.solve) { solve.push({ type: p.type, x: p.x, y: p.y, angle: p.angle }); counts[p.type] = (counts[p.type] || 0) + 1; }
-    stages.push({ name: s.name, x: s.x, y: s.y, w: s.w, h: s.h, after: group[n], when: n === last ? { goal: true } : { gate: `g${n + 1}` },
+    stages.push({ name: s.name, kind: name, x: s.x, y: s.y, w: s.w, h: s.h, after: group[n], when: n === last ? { goal: true } : { gate: `g${n + 1}` },
       hint: { text: s.hint, parts: s.solve.map(p => ({ type: p.type, x: p.x, y: p.y, ...(p.angle != null ? { angle: p.angle } : {}) })) } });
   });
   fixed.push({ type: "goal", x: zone.x, y: zone.y, w: 90, h: 90 });
   const par = solve.length;
   for (const [t, c] of Object.entries(spares)) counts[t] = (counts[t] || 0) + c;
   const inventory = Object.entries(counts).sort(([a], [b]) => a.localeCompare(b)).map(([type, count]) => ({ type, count })); // not in solving order
-  return { schema: 1, id, title, author: "official", patient: true, limit, world: { w, h, gravity: 1 },
+  return { schema: 1, rules: 2, id, title, author: "official", patient: true, limit, world: { w, h, gravity: 1 },
     goal: { type: "dwell", object: "ball", zone, ms: 400 }, fixed, start, inventory, par: { parts: par }, goalText, stages,
     hint: { text: stages[0].hint.text, part: stages[0].hint.parts[0] } };
 }
@@ -75,12 +75,12 @@ export const MACHINES = [
   machine("machine-16", "Night Shift", "The ball waits for two stages at once. Two parts are left over.",
     { order: ["dominoes2", "motor", ["rope", "saw"], "magnet"], rows: ["1 2", "<3 4 5"], spares: { ramp: 1, fan: 1 } }),
   machine("machine-17", "Cable Car", "Seven stages. The ball leaves by zipline. Two parts are left over.",
-    { order: ["mouse", "tnt", "belt", ["rope", "laser"], "fan", "zipline"], rows: ["1 2 3", "<5 4 6", "7"], spares: { bumper: 1, weight: 1 } }),
+    { order: ["mouse", "tnt", "belt", ["rope", "laser"], "plug", "zipline"], rows: ["1 2 3", "<5 4 6", "7"], spares: { bumper: 1, weight: 1 } }),
   machine("machine-18", "The Works", "Eight stages. Two parts are left over.",
-    { order: ["dominoes", "rope", ["motor", "balloon"], "mouse", "tnt", "saw", "bumper"], rows: ["1 2 3", "<4 5 6", "7 8"], spares: { mirror: 1, trampoline: 1 } }),
+    { order: ["dominoes", "rope", ["motor", "balloon"], "cat", "tnt", "saw", "bumper"], rows: ["1 2 3", "<4 5 6", "7 8"], spares: { mirror: 1, trampoline: 1 } }),
   machine("machine-19", "Round the Corner", "Seven stages and nine missing parts. Two more are left over.",
     { order: ["laser2", "seesaw", ["belt", "tnt"], "portals", "cannon", "trampoline"], rows: ["1 2 4", "3 5", "<7"], side: { ids: [6], right: true }, spares: { magnet: 1, ramp: 1 } }),
   machine("machine-20", "The Grand Machine", "Twelve stages, from the first domino to the last ride. Two parts are left over.",
-    { order: ["dominoes2", "mouse", "rope", ["laser", "seesaw"], "tnt", "balloon", "saw", "cannon", "belt", "motor", "zipline"],
+    { order: ["dominoes2", "cat", "rope", ["laser", "seesaw"], "tnt", "balloon", "saw", "cannon", "belt", "motor", "zipline"],
       rows: ["1 2 3 4", "<5 6 7 8", "<11 12"], side: { ids: [9, 10], right: true, flip: [10] }, spares: { ramp: 1, bumper: 1 }, limit: 120000 }),
 ];
