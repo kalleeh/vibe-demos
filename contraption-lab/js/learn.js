@@ -49,6 +49,13 @@ const SHOWS = {
   cheese: ["The mouse smells cheese", "it runs there and eats it", [wall(240, 220, 440), p("cheese", 360, 200)], [p("mouse", 130, 200)], 6],
   mouse: ["The mouse smells cheese", "it pushes the crate along", [wall(240, 220, 440), p("cheese", 400, 165)], [p("mouse", 150, 200), p("crate", 260, 190, { w: 36, h: 36 })], 6],
   cat: ["The ball bumps the sleeping cat", "it wakes up and the mouse runs", [wall(240, 220, 480), wall(50, 130, 110, 12, 0.3)], [ball(20, 80), p("cat", 180, 195), p("mouse", 320, 202)], 5],
+  dog: ["The ball wakes the dog", "it runs, and the cat runs away from it", [wall(240, 220, 480), wall(50, 120, 110, 12, 0.3)], [ball(20, 70), p("dog", 150, 195), p("cat", 300, 195)], 5],
+  bone: ["The dog smells a bone", "it runs there and pushes the crate", [wall(240, 220, 480), wall(50, 120, 110, 12, 0.3), p("bone", 420, 160)], [ball(20, 70), p("dog", 150, 195), p("crate", 290, 190, { w: 36, h: 36 })], 5],
+  candle: ["The flame touches the rope", "the rope burns through", [p("candle", 210, 128), p("rope", 245, 20, { x2: 245, y2: 190 }), wall(240, 250, 440)], [], 4],
+  pulley: ["The heavy weight goes down", "the ball goes up", [p("pulley", 240, 40), wall(240, 262, 440, 12)], [p("weight", 176, 130), ball(304, 160)], 4],
+  jack: ["Something bumps the box", "the lid springs open and throws it", [p("jack", 200, 205, { angle: D }), wall(240, 242, 440)], [ball(200, 30)], 4],
+  switch: ["A weight lands on the switch", "the fan gets power", [p("fan", 90, 165, { angle: 6 * D, cord: true }), p("switch", 210, 120), wall(240, 210, 440)], [p("weight", 210, 25), ball(170, 180)], 4.5],
+  lamp: ["The lamp gets power", "its light wakes the cat", [p("lamp", 120, 70), p("switch", 290, 140), wall(240, 220, 440)], [p("weight", 290, 25), p("cat", 120, 195)], 5],
   outlet: ["The plug is in the outlet", "the fan turns", [p("fan", 90, 165, { angle: 6 * D, cord: true }), p("outlet", 180, 70), wall(240, 210, 440)], [ball(170, 180)], 4],
   motor: ["The wheel has power", "it shoots the ball away", [p("motor", 130, 120, { spin: -5 }), p("outlet", 240, 60), wall(110, 190, 200, 16, 0.12), wall(390, 240, 180)], [ball(50, 150)], 4],
 };
@@ -67,6 +74,8 @@ const ASKS = {
   trampoline: "Where does the ball land? How could it get up again?", outlet: "What is missing for the machine to run? Look at its plug.", cheese: "What does a mouse like best?",
   cat: "Who is the mouse afraid of? Which way would it run?", cannon: "What makes a cannon fire? Where should it point?", mirror: "How can light go round a corner?",
   scissors: "What could press the handles? What should be between the blades?", tnt: "What could break the wall? What sets it off?", oneway: "How can the ball get in, but not out?",
+  candle: "What holds the weight up? What can go through a rope without touching it?", pulley: "What goes up when something heavy goes down?", jack: "What jumps out when you bump it?",
+  switch: "The machine has a plug but no power. What could turn it on, and who presses it?", lamp: "What wakes you up in the morning?", dog: "Who is the cat afraid of?", bone: "What does a dog like best?",
   vacuum: "How could you pull the crate closer?", platform: "What could make a bridge?",
 };
 // A level can ask its own question (`hint.ask`).
@@ -80,7 +89,8 @@ const DID = {
   domino: "The dominoes fell", bowlingpin: "The pin fell over", crate: "The crate landed", weight: "The weight dropped", bucket: "The bucket caught it", balloon: "The balloon rose",
   fan: "The fan blew", vacuum: "The vacuum pulled", conveyor: "The belt carried it", accelerator: "The booster shot it", cannon: "The cannon fired", magnet: "The magnet pulled", vortex: "The vortex pulled",
   portal: "The portal moved it", button: "The button opened the gate", laser: "The light opened the gate", mirror: "The mirror turned the light", zipline: "The basket rode off", saw: "The saw cut it", tnt: "The dynamite blew up", scissors: "The scissors snipped", "scissors:pop": "The blades popped the balloon",
-  "mouse:flee": "The mouse ran away", "mouse:cheese": "The mouse smelled cheese", cat: "The cat woke up", motor: "The motor turned the wheel", outlet: "The fan got power",
+  "mouse:flee": "The mouse ran away", "mouse:cheese": "The mouse smelled cheese", cat: "The cat woke up", "cat:flee": "The cat ran away", dog: "The dog woke up", "dog:bone": "The dog smelled the bone", candle: "The flame burned it", pulley: "The pulley lifted it", jack: "The jack-in-the-box jumped", switch: "The switch turned on the power", lamp: "The light came on",
+  motor: "The motor turned the wheel", outlet: "The fan got power",
 };
 export const didOf = (type, what = "") => DID[what ? `${type}:${what}` : type] || null;
 // The part that stands for each kind of stage of a big machine.

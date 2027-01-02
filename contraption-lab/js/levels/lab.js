@@ -2,6 +2,11 @@
 // like the official levels by tools/solve-verify.mjs, but kept in their own list so
 // OFFICIAL_LEVELS stays exactly 20 (asserted by level.test.js).
 import { lvl, goalAt, D } from "./official.js";
+import { solo } from "./machines.js";
+
+// A shelf with something on it that has to press the button; then the gate lets the ball go.
+const shelf = (...more) => [ {type:"wall",x:230,y:240,w:420,h:20}, {type:"wall",x:30,y:200,w:20,h:100}, {type:"wall",x:430,y:200,w:20,h:100}, {type:"button",x:395,y:223,w:60,gate:"g1"},
+  {type:"wall",x:560,y:490,w:960,h:28,angle:0.12}, {type:"gate",x:560,y:400,w:24,h:150,id:"g1"}, {type:"wall",x:1240,y:560,w:24,h:280}, {type:"wall",x:1120,y:680,w:280,h:24}, {type:"goal",x:1080,y:600}, ...more ];
 
 // The crate-in-a-doorway, the fenced button and the button slot that only a rope can
 // drop through are all there so a level cannot solve itself and no other part can stand
@@ -175,4 +180,42 @@ export const LAB_LEVELS = [
     [ {type:"ball",x:240,y:540,tag:"ball"} ],
     [ {type:"outlet",count:1} ], {parts:1},
     { goal:"The fan is not plugged in. Give it power.", hint:{ text:"Bring the outlet close enough for the plug to reach it.", part:{type:"outlet",x:100,y:500} } }),
+
+  lvl("demo-candle-01","Burn Through", goalAt(1080,600,180,140),
+    [ {type:"wall",x:550,y:500,w:900,h:28,angle:0.12},
+      {type:"gate",x:700,y:420,w:24,h:150,id:"g1"},
+      {type:"wall",x:1260,y:560,w:28,h:280},
+      {type:"button",x:400,y:303,w:60,gate:"g1"},
+      {type:"wall",x:400,y:320,w:130,h:20},
+      {type:"wall",x:341,y:280,w:12,h:70},
+      {type:"wall",x:459,y:280,w:12,h:70},
+      {type:"wall",x:364,y:240,w:46,h:14},
+      {type:"wall",x:436,y:240,w:46,h:14},
+      {type:"rope",x:400,y:60,x2:400,y2:220,segments:8},
+      {type:"wall",x:1120,y:680,w:280,h:24},
+      {type:"goal",x:1080,y:600} ],
+    [ {type:"ball",x:150,y:400,tag:"ball"} ],
+    [ {type:"candle",count:1} ], {parts:1},
+    { goal:"Drop the rope onto the button.", hint:{ text:"A flame burns through a rope. Put the candle right beside it.", part:{type:"candle",x:380,y:180} } }),
+
+  solo("demo-pulley-01","Up You Go","Lift the ball up to the shelf.","pulley"),
+  solo("demo-jack-01","Surprise!","Throw the ball up to the shelf.","jack"),
+  solo("demo-switch-01","Switch It On","The fan needs power, and someone has to press the switch.","switch"),
+
+  // The dog wakes when the ball bumps it, and the cat pushes the crate as it runs.
+  lvl("demo-dog-01","Cat and Dog", goalAt(1080,600,180,140), shelf({type:"wall",x:170,y:70,w:160,h:16,angle:-0.3}),
+    [ {type:"ball",x:160,y:390,tag:"ball"}, {type:"ball",x:200,y:30}, {type:"cat",x:210,y:212}, {type:"crate",x:285,y:210,w:36,h:36} ],
+    [ {type:"dog",count:1} ], {parts:1},
+    { goal:"Make the sleeping cat run to the right.", hint:{ text:"A cat runs away from a dog. Put the dog on the left, where the falling ball wakes it.", part:{type:"dog",x:80,y:200} } }),
+
+  lvl("demo-bone-01","Good Dog", goalAt(1080,600,180,140), shelf({type:"wall",x:170,y:70,w:160,h:16,angle:-0.3}),
+    [ {type:"ball",x:160,y:390,tag:"ball"}, {type:"ball",x:200,y:30}, {type:"dog",x:90,y:210}, {type:"crate",x:240,y:210,w:36,h:36} ],
+    [ {type:"bone",count:1} ], {parts:1},
+    { goal:"Make the dog push the crate onto the button.", hint:{ text:"The dog runs to a bone it can smell. Hang it on the far side of the crate.", part:{type:"bone",x:380,y:180} } }),
+
+  // Wheel → switch → lamp → dog → bone → crate → button → gate.
+  lvl("demo-lamp-01","Lights On", goalAt(1080,600,180,140), shelf({type:"lamp",x:80,y:90}, {type:"bone",x:380,y:180}, {type:"wall",x:420,y:60,w:200,h:16,angle:-0.25}, {type:"wall",x:270,y:166,w:140,h:12}, {type:"wall",x:204,y:150,w:10,h:24}, {type:"wall",x:336,y:150,w:10,h:24}),
+    [ {type:"ball",x:160,y:390,tag:"ball"}, {type:"gear",x:480,y:20,r:18}, {type:"dog",x:85,y:210}, {type:"crate",x:240,y:210,w:36,h:36} ],
+    [ {type:"switch",count:1} ], {parts:1},
+    { goal:"It is dark, and the dog is asleep. Turn on the lamp.", hint:{ ask:"What could press a switch? Where does the wheel fall?", text:"Put the switch on the little shelf under the end of the slope, so the wheel lands on it.", part:{type:"switch",x:280,y:140} } }),
 ];

@@ -101,6 +101,84 @@ const ART = {
       g.beginPath(); g.ellipse(0, y - 17, 27, 10.5, -0.05, 0, TAU); paint(g, lin(g, 0, y - 28, 0, y - 6, fur), 2.2); stripes([-17, -9, -1], y - 27, 8); head(25, y - 25, false);
     }
   },
+  dog(g, w, h, st) { // faces right; paws on the body's lower edge. st: sleep, sit, happy, run0, run1
+    const y = h / 2, fur = ["#f7ead2", "#dcbf94", "#a8845a"], ear = ["#a8683c", "#7d4524", "#522a14"];
+    const tail = (...q) => { for (const [lw, c] of [[10, INK], [6.4, fur[1]]]) { g.strokeStyle = c; g.lineWidth = lw; g.lineCap = "round"; g.beginPath(); g.moveTo(q[0], q[1]); g.quadraticCurveTo(...q.slice(2)); g.stroke(); } };
+    const spot = (x, q, a, b) => { g.beginPath(); g.ellipse(x, q, a, b, 0.2, 0, TAU); g.fillStyle = ear[0]; g.fill(); };
+    const head = (x, q, asleep, happy) => {
+      g.save(); g.translate(x, q);
+      g.beginPath(); g.ellipse(0, 0, 14, 13, 0, 0, TAU); paint(g, ball3(g, 0, 0, 15, fur), 2.2);
+      g.beginPath(); g.ellipse(11, 5, 10.5, 7, 0.05, 0, TAU); paint(g, "#fff7e6", 2); g.beginPath(); g.ellipse(19.5, 2, 3.8, 3, 0, 0, TAU); paint(g, INK, 0); circle(g, 18.6, 1, 0.9); paint(g, "#fff", 0);
+      if (happy) { g.beginPath(); g.ellipse(11, 12.5, 3.4, 5, 0.1, 0, TAU); paint(g, "#f27f86", 1.4); }
+      g.beginPath(); g.moveTo(18, 6); g.quadraticCurveTo(14, 11, 7, 8.5); paint(g, null, 1.5);
+      if (asleep) { g.beginPath(); g.arc(4.5, -3, 3.2, 0.1 * Math.PI, 0.9 * Math.PI); paint(g, null, 1.8); }
+      else { circle(g, 4.5, -3.5, 3.9); paint(g, "#fff", 1.3); circle(g, 5.6, -3.2, 2.2); paint(g, INK, 0); circle(g, 6.2, -4, 0.7); paint(g, "#fff", 0); }
+      g.beginPath(); g.moveTo(-5, -11); g.bezierCurveTo(-17, -12, -18, 6, -11, 9); g.bezierCurveTo(-4, 9, -3, -4, -5, -11); g.closePath(); paint(g, lin(g, -12, -10, -4, 8, ear), 2);
+      g.restore();
+    };
+    const collar = (x, q, a) => { g.save(); g.translate(x, q); g.rotate(a); box(g, -3.4, -10.5, 6.8, 21, 3); paint(g, lin(g, 0, -10, 0, 10, C.red), 1.8); circle(g, 0, 11, 3.2); paint(g, ball3(g, 0, 11, 3.2, C.brass), 1.3); g.restore(); };
+    if (st === "sleep") {
+      tail(-28, y - 9, -42, y - 2, -36, y - 4);
+      g.beginPath(); g.ellipse(-5, y - 13.5, 30, 13.5, 0, 0, TAU); paint(g, ball3(g, -8, y - 16, 30, fur), 2.2); spot(-17, y - 20, 8, 4.6);
+      g.beginPath(); g.ellipse(22, y - 3.4, 11, 3.6, 0, 0, TAU); paint(g, fur[0], 1.8); collar(13, y - 13, 0.25); head(21, y - 14, true);
+    } else if (st === "sit" || st === "happy") {
+      tail(-20, y - 6, -36, y - 8, -34, y - (st === "happy" ? 27 : 20));
+      g.beginPath(); g.moveTo(-24, y - 1); g.bezierCurveTo(-29, y - 22, -10, y - 36, 4, y - 36); g.bezierCurveTo(18, y - 32, 15, y - 10, 15, y - 1); g.closePath(); paint(g, lin(g, -10, y - 36, 4, y, fur), 2.2); spot(-13, y - 20, 8, 5);
+      for (const x of [-10, 5, 13]) { g.beginPath(); g.ellipse(x, y - 2.8, 6.4, 3.4, 0, 0, TAU); paint(g, "#fff7e6", 1.7); } collar(6, y - 32, 1.5); head(9, y - 45, false, st === "happy");
+    } else {
+      const k = st === "run1" ? 1 : -1; tail(-28, y - 24, -40, y - 28, -42, y - 40 - k * 3);
+      for (const [x, d] of [[-22, -k * 8], [-13, k * 8], [13, -k * 8], [22, k * 8]]) { g.lineCap = "round"; line(g, INK, 10, x, y - 14, x + d, y - 4); line(g, fur[1], 6.2, x, y - 14, x + d, y - 4); circle(g, x + d, y - 3.6, 3); paint(g, "#fff7e6", 0); }
+      g.beginPath(); g.ellipse(-2, y - 21, 31, 11.5, -0.06, 0, TAU); paint(g, lin(g, 0, y - 33, 0, y - 8, fur), 2.2); spot(-14, y - 26, 8, 4.4); collar(23, y - 29, 0.6); head(29, y - 37, false, true);
+    }
+  },
+  bone(g) { // on its string, with a little smell
+    for (const [lw, c] of [[3, INK], [1.4, "#e6bf7c"]]) line(g, c, lw, 0, -5, 0, -20); circle(g, 0, -21, 3.2); paint(g, ball3(g, 0, -21, 3.2, C.brass), 1.4);
+    const shape = (grow) => { g.beginPath(); g.rect(-13 - grow, -4.2 - grow, 26 + 2 * grow, 8.4 + 2 * grow); for (const d of [-1, 1]) for (const k of [-1, 1]) { g.moveTo(d * 14 + 6 + grow, k * 4.8); g.arc(d * 14, k * 4.8, 6 + grow, 0, TAU); } };
+    shape(2); g.fillStyle = INK; g.fill(); shape(0); g.fillStyle = lin(g, 0, -10, 0, 10, ["#ffffff", "#f7ecd2", "#d9c199"]); g.fill(); gloss(g, -11, -2.8, 20, 2, 0.9);
+  },
+  candle(g, w, h, lit) { // only the wax; the flame is painted live in drawWorkshopPart
+    const y = h / 2; g.beginPath(); g.ellipse(0, y - 3.5, 15, 4.5, 0, 0, TAU); paint(g, down(g, h, C.brass), 2); circle(g, -15.5, y - 5, 4); paint(g, null, 2.4, INK); paint(g, null, 1, C.brass[0]);
+    box(g, -8, -y + 2, 16, h - 7, 3); paint(g, lin(g, -8, 0, 8, 0, ["#fffaf0", "#ffe9c9", "#d9b98d"]), 2.1);
+    g.beginPath(); g.moveTo(-8, -y + 5); g.lineTo(-8, -y + 14); g.quadraticCurveTo(-5.5, -y + 20, -3.5, -y + 13); g.quadraticCurveTo(-1, -y + 9, 1, -y + 17); g.quadraticCurveTo(3.5, -y + 22, 5, -y + 12); g.lineTo(8, -y + 9); g.lineTo(8, -y + 5); g.quadraticCurveTo(0, -y, -8, -y + 5); paint(g, "#fffdf6", 1.3);
+    line(g, INK, 2.4, 0, -y + 3, 0.6, -y - 4); if (!lit) { g.globalAlpha = 0.6; g.lineCap = "round"; g.strokeStyle = "#a89c94"; g.lineWidth = 2; g.beginPath(); g.moveTo(1, -y - 7); g.bezierCurveTo(6, -y - 12, -4, -y - 16, 2, -y - 22); g.stroke(); g.globalAlpha = 1; }
+  },
+  flame(g, w, h) {
+    g.beginPath(); g.moveTo(0, -12); g.bezierCurveTo(3, -5, 7.5, -1, 7, 5); g.bezierCurveTo(6.4, 12, -6.4, 12, -7, 5); g.bezierCurveTo(-7.5, -1, -3, -4, 0, -12); g.closePath(); paint(g, lin(g, 0, -12, 0, 11, ["#ff7a2b", "#ffb52e", "#ffd84d"]), 1.8, "#b8401a");
+    g.beginPath(); g.moveTo(0, -2); g.quadraticCurveTo(4.5, 4, 0, 9); g.quadraticCurveTo(-4.5, 4, 0, -2); paint(g, "#fff8d2", 0);
+  },
+  pulleyHook(g) { box(g, -5, -34, 10, 34, 3); paint(g, lin(g, -5, 0, 5, 0, C.steel), 2); box(g, -15, -38, 30, 8, 3); paint(g, down(g, 30, C.iron), 2); for (const d of [-1, 1]) screw(g, d * 10, -34, 2); },
+  pulleyWheel(g, w) {
+    const r = w / 2 - 1; circle(g, 0, 0, r); paint(g, ball3(g, 0, 0, r, C.red), 2.3); circle(g, 0, 0, r * 0.78); paint(g, null, 2.6, C.red[2]); circle(g, 0, 0, r * 0.7); paint(g, ball3(g, 0, 0, r, C.wood), 1.6);
+    spokes(g, r, 4, () => { circle(g, r * 0.42, 0, 3); paint(g, "#5b2f16", 1); }); circle(g, 0, 0, 4); paint(g, ball3(g, 0, 0, 4, C.brass), 1.5);
+  },
+  pulleyPan(g, w, h) { box(g, -w / 2, -h / 2, w, h, 4); paint(g, down(g, h, C.wood), 2.2); for (const d of [-1, 1]) { box(g, d * (w / 2 - 5) - 4, -h / 2 - 1.5, 8, h + 3, 2.5); paint(g, down(g, h, C.brass), 1.6); } },
+  jack(g, w, h, sprung) {
+    const x = w / 2 - 1, y = h / 2 - 1;
+    if (sprung) { // the clown on a spring, above the open box
+      g.lineCap = "round"; for (const [lw, c] of [[6, INK], [3, C.steel[1]]]) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); for (let i = 0; i <= 5; i++) g[i ? "lineTo" : "moveTo"](i % 2 ? 9 : -9, -y - i * 5.4); g.stroke(); }
+      g.save(); g.translate(0, -y - 42);
+      for (const d of [-1, 1]) { g.beginPath(); g.moveTo(0, -12); g.quadraticCurveTo(d * 10, -27, d * 23, -15); g.quadraticCurveTo(d * 17, -11, d * 12, -2); g.closePath(); paint(g, d < 0 ? C.red[1] : C.blue[1], 2); circle(g, d * 23, -14, 3.6); paint(g, ball3(g, d * 23, -14, 3.6, C.brass), 1.4); }
+      for (let i = -2; i <= 2; i++) { circle(g, i * 6, 12.5 - Math.abs(i), 4.6); paint(g, i % 2 ? C.yellow[0] : C.red[0], 1.5); }
+      circle(g, 0, 0, 12.5); paint(g, ball3(g, 0, 0, 13, ["#fff3e2", "#ffdcb8", "#e0a87c"]), 2.1);
+      for (const d of [-1, 1]) { g.beginPath(); g.ellipse(d * 4.6, -3, 2, 2.9, 0, 0, TAU); paint(g, INK, 0); circle(g, d * 8, 3.4, 2.4); paint(g, "rgba(240,90,80,.55)", 0); } circle(g, 0, 1, 3); paint(g, ball3(g, 0, 1, 3, C.red), 1.2); g.beginPath(); g.arc(0, 3, 6, 0.15 * Math.PI, 0.85 * Math.PI); paint(g, null, 1.8);
+      g.restore(); g.save(); g.translate(-x, -y + 2); g.rotate(-1.9); box(g, 0, -3, 2 * x, 7, 2.5); paint(g, down(g, 8, C.yellow), 2); g.restore();
+    }
+    box(g, -x, -y + 3, 2 * x, 2 * y - 3, 4); paint(g, down(g, h, C.blue), 2.3); box(g, -x + 6, -y + 11, 2 * x - 12, 2 * y - 17, 3); paint(g, down(g, h, C.cream), 1.5); g.save(); g.translate(0, 4); star(g, 12.5); paint(g, C.red[1], 1.8); g.restore();
+    if (sprung) { box(g, -x, -y, 2 * x, 7, 2); paint(g, "#1f2f4a", 2); } else { box(g, -x - 0.5, -y, 2 * x + 1, 8.5, 3); paint(g, down(g, h, C.yellow), 2.1); }
+    line(g, INK, 5, x, 6, x + 7, 6, x + 7, 15); line(g, C.steel[1], 2.2, x, 6, x + 7, 6, x + 7, 15); circle(g, x + 7, 16, 3.6); paint(g, ball3(g, x + 7, 16, 3.6, C.red), 1.5);
+  },
+  switch(g, w, h, on) { // outlet with a big button on top
+    const y = h / 2, sink = on ? 5 : 0; box(g, -17, -y - 1 + sink, 34, 13, 5); paint(g, lin(g, 0, -y, 0, -y + 12, on ? C.green : C.red), 2.1); gloss(g, -12, -y + 1.2 + sink, 24, 2.4, 0.6);
+    box(g, -w / 2, -y + 9, w, h - 9, 5); paint(g, down(g, h, C.cream), 2.2); box(g, -w / 2 + 3.5, -y + 12.5, w - 7, h - 16, 3); paint(g, null, 1, C.cream[2]);
+    for (const x of [-4.8, 4.8]) { box(g, x - 1.7, -3, 3.4, 8, 1.5); paint(g, INK, 0); } g.beginPath(); g.arc(0, 8.5, 3.2, 0, Math.PI); g.closePath(); paint(g, INK, 0);
+    circle(g, 19, 4, 3.6); paint(g, on ? "#6fe06b" : "#7a6a60", 1.4); for (const q of [-4, 12]) screw(g, -20, q, 2);
+  },
+  lamp(g, w, h, on) { // hangs from its hook; the cone of light is painted live
+    line(g, INK, 5, 0, -h / 2 - 12, 0, -h / 2 + 4); line(g, C.brass[1], 2.2, 0, -h / 2 - 12, 0, -h / 2 + 4); circle(g, 0, -h / 2 - 13, 3.8); paint(g, ball3(g, 0, -h / 2 - 13, 3.8, C.brass), 1.6);
+    circle(g, 0, h / 2 - 5, 8); paint(g, on ? ball3(g, 0, h / 2 - 5, 9, ["#ffffff", "#fff3a0", "#ffd23f"]) : ball3(g, 0, h / 2 - 5, 9, ["#f4f6f7", "#cfd6da", "#98a2a8"]), 1.8);
+    g.beginPath(); g.moveTo(-9, -h / 2 + 2); g.lineTo(9, -h / 2 + 2); g.quadraticCurveTo(12, 0, w / 2, h / 2 - 5); g.lineTo(-w / 2, h / 2 - 5); g.quadraticCurveTo(-12, 0, -9, -h / 2 + 2); g.closePath(); paint(g, lin(g, -w / 2, 0, w / 2, 0, C.green), 2.3);
+    box(g, -w / 2 - 1, h / 2 - 8, w + 2, 5, 2.5); paint(g, C.green[2], 1.6); gloss(g, -12, -h / 2 + 7, 4, 12, 0.5);
+  },
   ballGloss(g, w) {
     const r = w / 2 - 1.1, s = g.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r);
     s.addColorStop(0, "rgba(255,255,255,.45)"); s.addColorStop(0.5, "rgba(255,255,255,0)"); s.addColorStop(1, "rgba(60,10,20,.45)");
@@ -340,6 +418,9 @@ const ART = {
   },
 };
 
+// Parts that have no other drawing: every theme uses this one.
+export const WORKSHOP_ONLY = new Set(["cat", "dog", "bone", "candle", "pulley", "jack", "switch", "lamp"]);
+
 // ---- which pictures a part is made of ----
 const sizeOfTub = (body) => { // bucket and basket: bottom, left wall, right wall
   const [, , l, r] = body.parts, c = { x: (l.position.x + r.position.x) / 2, y: (l.position.y + r.position.y) / 2 };
@@ -365,6 +446,13 @@ function layersOf(body, opts) {
     case "fan": return [L("fan", 54, 54, { pad: 12 }), L("fanBlades", 54, 54, { a: a + (moving ? now / 60 : 0.3), flat: true }), L("fanGuard", 54, 54, { pad: 12, flat: true })];
     case "seesaw": { const s = bodyOwnSize(body); return [L("stand", 50, 50, { a: 0, pad: 18 }), L("seesaw", s.w, s.h)]; }
     case "cat": return [L("cat", 60, 34, { pad: 40, a: 0, flip: pl.dir < 0, state: !pl._up ? "sleep" : pl._runs ? (moving && Math.floor(now / 120) % 2 ? "run1" : "run0") : "sit" })];
+    case "dog": return [L("dog", 70, 38, { pad: 46, a: 0, flip: pl.dir < 0, state: !pl._up ? "sleep" : pl._runs ? (moving && Math.floor(now / 120) % 2 ? "run1" : "run0") : pl._happy ? "happy" : "sit" })];
+    case "bone": return [L("bone", 38, 16, { pad: 18 })];
+    case "candle": return [L("candle", 22, 44, { pad: 26, state: pl._lit ? "1" : "" })];
+    case "pulley": return pl.role === "wheel" ? [L("pulleyHook", 30, 40, { a: 0, pad: 24 }), L("pulleyWheel", 44, 44, { a: (pl._off || 0) / 22 })] : [L("pulleyPan", bodyOwnSize(body).w, 10, { pad: 5 })];
+    case "jack": return [L("jack", 60, 50, { pad: 64, state: pl._sprung ? "1" : "" })];
+    case "switch": return [L("switch", 56, 40, { pad: 6, state: pl._on ? "1" : "" })];
+    case "lamp": return [L("lamp", 50, 32, { pad: 20, state: pl._powered ? "1" : "" })];
     case "mouse": return [L("mouse", pl.w || 34, pl.h || 20, { pad: 22, flip: pl.dir < 0, state: moving && Math.floor(now / 110) % 2 ? "1" : "0" })];
     case "cannon": { const c = Math.cos(a), s = Math.sin(a); return [L("cannon", 64, 30, { state: pl._spent ? "1" : "" }), L("wheel", 26, 26, { a: 0, x: x - c * 8, y: y - s * 8 + 9 })]; }
     case "gate": { const f = barFrame(body); return [L("gate", f.len, f.thick, { x: pl._solidX, y: pl._solidY, a: f.angle, state: linkColor(pl.id), open: pl._retracted })]; }
@@ -424,6 +512,15 @@ export function drawWorkshopPart(ctx, body, t, opts = {}) {
     for (const [lw, c] of [[5, INK], [2.4, "#c9b48c"]]) { ctx.strokeStyle = c; ctx.lineWidth = Math.max(1, lw * s); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
     for (const p of [a, b]) { ctx.beginPath(); ctx.arc(p.x, p.y, 7 * s, 0, TAU); ctx.fillStyle = C.brass[1]; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1, 2 * s); ctx.stroke(); }
   }
+  if (pl.partType === "pulley" && pl.role === "wheel") { // one rope over the wheel, split to both ends of each tray
+    const o = worldToScreen(0, 0, t), y = body.position.y; ctx.save(); ctx.translate(o.x, o.y); ctx.scale(t.scale, t.scale); ctx.lineCap = ctx.lineJoin = "round";
+    for (const [lw, c] of [[5, INK], [2.6, "#e6bf7c"]]) { ctx.strokeStyle = c; ctx.lineWidth = lw; (pl._pans || []).forEach((p, i) => { const d = i ? 1 : -1, px = p.position.x, py = p.position.y, w = bodyOwnSize(p).w / 2 - 5, q = Math.cos(p.angle) * w, u = Math.sin(p.angle) * w; ctx.beginPath(); ctx.moveTo(body.position.x, y - 21); ctx.quadraticCurveTo(body.position.x + d * 19, y - 20, body.position.x + d * 22, y - 4); for (const e of [-1, 1]) { ctx.moveTo(body.position.x + d * 22, y - 4); ctx.lineTo(px + e * q, py + e * u - 4); } ctx.stroke(); }); }
+    ctx.restore();
+  }
+  if (pl.partType === "lamp" && pl._powered) { // its light
+    const c = worldToScreen(body.position.x, body.position.y + 12, t); ctx.save(); ctx.translate(c.x, c.y); ctx.scale(t.scale, t.scale);
+    ctx.fillStyle = lin(ctx, 0, 0, 0, pl.range, ["rgba(255,233,130,.62)", "rgba(255,233,130,.28)", "rgba(255,233,130,0)"]); poly(ctx, -22, 0, 22, 0, 40 + pl.range * 0.5, pl.range, -40 - pl.range * 0.5, pl.range); ctx.fill(); ctx.restore();
+  }
   for (const l of layers) {
     if (l.open) { ctx.globalAlpha = 0.28; put(ctx, l, t); ctx.globalAlpha = 1; } else put(ctx, l, t);
     if (opts.flash > 0) { ctx.globalAlpha = opts.flash * 0.55; put(ctx, l, t, "#ffffff"); ctx.globalAlpha = 1; }
@@ -433,11 +530,15 @@ export function drawWorkshopPart(ctx, body, t, opts = {}) {
     const { w } = bodyOwnSize(body), dir = conveyorDir(body) * (Math.cos(body.angle) < 0 ? -1 : 1), step = 30, k = moving ? (now * 0.09) % step : 0;
     ctx.translate(c.x, c.y); ctx.rotate(body.angle); ctx.scale(s, s); ctx.beginPath(); ctx.rect(-w / 2 + 15, -9, w - 30, 18); ctx.clip(); ctx.lineCap = ctx.lineJoin = "round";
     for (let x = -w / 2 - step + dir * k; x < w / 2 + step; x += step) for (const [lw, col] of [[5.4, INK], [3, "#ffd23f"]]) line(ctx, col, lw, x - dir * 3, -4.6, x + dir * 3, 0, x - dir * 3, 4.6);
-  } else if (pl.partType === "cat" && !pl._up) { // fast asleep
+  } else if (pl.partType === "candle" && pl._lit) { // a flame that flickers
+    const k = moving || (!opts.running && !opts.reducedMotion) ? Math.sin(now / 90) * 0.06 + Math.sin(now / 37) * 0.04 : 0, r = 42 * (1 + k); ctx.translate(c.x, c.y); ctx.rotate(0); ctx.scale(s, s);
+    const q = ctx.createRadialGradient(0, -35, 2, 0, -35, r); q.addColorStop(0, "rgba(255,210,90,.6)"); q.addColorStop(1, "rgba(255,190,60,0)"); ctx.fillStyle = q; circle(ctx, 0, -35, r); ctx.fill();
+    ctx.translate(0, -26); ctx.scale(1.05 - k, 1.05 + k * 2); ctx.transform(1, 0, k * 1.5, 1, 0, 0); ctx.translate(0, -10); ART.flame(ctx);
+  } else if (["cat", "dog"].includes(pl.partType) && !pl._up) { // fast asleep
     ctx.translate(c.x, c.y); ctx.scale(s, s);
-    for (let i = 0; i < 3; i++) { const k = opts.reducedMotion ? i / 3 + 0.2 : (now / 2600 + i / 3) % 1; ctx.globalAlpha = Math.sin(k * Math.PI) * 0.9; ctx.lineWidth = 3; ctx.strokeStyle = "#fff6df"; ctx.lineJoin = "round"; for (const fill of [false, true]) (fill ? text : (g, str, x, y, size) => { g.font = `700 ${size}px "Fredoka", sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.strokeText(str, x, y); })(ctx, "z", (pl.dir < 0 ? -1 : 1) * (26 + k * 16), -14 - k * 34, 10 + k * 9, INK); }
-  } else if (pl.partType === "cat" && pl._up < 700 || pl.partType === "mouse" && pl._scared) { // startled
-    ctx.translate(c.x, c.y); ctx.scale(s, s); ctx.lineWidth = 3.4; ctx.strokeStyle = "#fff6df"; ctx.lineJoin = "round"; ctx.font = '700 24px "Fredoka", sans-serif'; ctx.textAlign = "center"; ctx.strokeText("!", 0, pl.partType === "cat" ? -48 : -24); text(ctx, "!", 0, pl.partType === "cat" ? -56 : -32, 24, C.red[1]);
+    for (let i = 0; i < 3; i++) { const k = opts.reducedMotion ? i / 3 + 0.2 : (now / 2600 + i / 3) % 1; ctx.globalAlpha = Math.sin(k * Math.PI) * 0.9; ctx.lineWidth = 3; ctx.strokeStyle = "#fff6df"; ctx.lineJoin = "round"; for (const fill of [false, true]) (fill ? text : (g, str, x, y, size) => { g.font = `700 ${size}px "Fredoka", sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.strokeText(str, x, y); })(ctx, "z", (pl.dir < 0 ? -1 : 1) * ((pl.partType === "dog" ? 34 : 26) + k * 16), -14 - k * 34, 10 + k * 9, INK); }
+  } else if (["cat", "dog"].includes(pl.partType) && pl._up < 700 || ["cat", "mouse"].includes(pl.partType) && pl._scared) { // startled
+    ctx.translate(c.x, c.y); ctx.scale(s, s); ctx.lineWidth = 3.4; ctx.strokeStyle = "#fff6df"; ctx.lineJoin = "round"; ctx.font = '700 24px "Fredoka", sans-serif'; ctx.textAlign = "center"; const top = { cat: -56, dog: -68, mouse: -32 }[pl.partType]; ctx.textBaseline = "middle"; ctx.strokeText("!", 0, top); text(ctx, "!", 0, top, 24, C.red[1]);
   } else if (pl.partType === "fan" && !(pl.cord && !pl._powered)) { // the wind
     const k = moving ? (now / 500) % 1 : 0.4; ctx.translate(c.x, c.y); ctx.rotate(body.angle || 0); ctx.scale(s, s); ctx.lineCap = "round"; ctx.globalAlpha = 0.75 * (1 - k * 0.6);
     for (const x of [-15, 0, 15]) { const y = -40 - k * 16 - (x ? 0 : 5); ctx.strokeStyle = "#4a9fd0"; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 3.5, y - 5, x, y - 9); ctx.quadraticCurveTo(x - 3.5, y - 13, x, y - 17); ctx.stroke(); }
@@ -468,10 +569,10 @@ export function drawWorkshopRopes(ctx, bodies, t) {
 // away, or hanging loose. `c` comes from power.js. The plug glides to a new place.
 const plugs = new Map();
 export function drawCord(ctx, c, t, opts = {}) {
-  const b = c.machine, pl = b.plugin, r = pl.partType === "motor" ? [0, (pl.radius || 30) * 0.85] : pl.partType === "fan" ? [0, 26] : [0, 24];
-  const a = pl.partType === "motor" ? 0 : b.angle || 0, from = { x: b.position.x - Math.sin(a) * r[1], y: b.position.y + Math.cos(a) * r[1] }, now = opts.now || 0;
+  const b = c.machine, pl = b.plugin, r = pl.partType === "motor" ? [0, (pl.radius || 30) * 0.85] : pl.partType === "fan" ? [0, 26] : pl.partType === "lamp" ? [0, -28] : [0, 24];
+  const a = ["motor", "lamp"].includes(pl.partType) ? 0 : b.angle || 0, from = { x: b.position.x - Math.sin(a) * r[1], y: b.position.y + Math.cos(a) * r[1] }, now = opts.now || 0;
   let to, plugged = false;
-  if (c.outlet) { to = { x: c.outlet.position.x, y: c.outlet.position.y + 3 }; plugged = true; }
+  if (c.outlet) { to = { x: c.outlet.position.x, y: c.outlet.position.y + (c.outlet.plugin.partType === "switch" ? 6 : 3) }; plugged = true; }
   else if (c.near) { const dx = c.near.position.x - b.position.x, dy = c.near.position.y - b.position.y, d = Math.hypot(dx, dy) || 1, k = Math.min(d - 34, 200) / d; to = { x: b.position.x + dx * k, y: b.position.y + dy * k }; }
   else to = { x: from.x + 24, y: from.y + 46 };
   const key = `${Math.round(b.position.x)},${Math.round(b.position.y)}`, was = plugs.get(key);
@@ -481,7 +582,7 @@ export function drawCord(ctx, c, t, opts = {}) {
   ctx.save(); const o = worldToScreen(0, 0, t); ctx.translate(o.x, o.y); ctx.scale(s, s); ctx.lineCap = "round"; ctx.lineJoin = "round";
   const path = () => { ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.bezierCurveTo(from.x - Math.sin(a) * sag, from.y + Math.cos(a) * sag, out.x, out.y + sag, out.x, out.y - 2); };
   for (const [lw, col] of [[7, INK], [4.2, plugged ? "#e8772e" : "#9a8f86"], [1.3, "rgba(255,255,255,.55)"]]) { path(); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.stroke(); }
-  if (plugged && opts.running) { path(); ctx.strokeStyle = "#ffe98f"; ctx.lineWidth = 3; ctx.setLineDash([5, 17]); ctx.lineDashOffset = opts.reducedMotion ? 0 : now * 0.07; ctx.stroke(); ctx.setLineDash([]); }
+  if (plugged && opts.running && pl._powered) { path(); ctx.strokeStyle = "#ffe98f"; ctx.lineWidth = 3; ctx.setLineDash([5, 17]); ctx.lineDashOffset = opts.reducedMotion ? 0 : now * 0.07; ctx.stroke(); ctx.setLineDash([]); }
   ctx.translate(to.x, to.y);
   if (!plugged) for (const x of [-4.8, 4.8]) { box(ctx, x - 1.6, -13, 3.2, 9, 1); paint(ctx, C.steel[0], 1.4); }
   box(ctx, -10, -6, 20, 15, 5); paint(ctx, lin(ctx, 0, -6, 0, 9, plugged ? ["#ffae74", "#e8772e", "#a64a13"] : C.steel), 2); box(ctx, -4, 8, 8, 6, 2); paint(ctx, plugged ? "#a64a13" : C.steel[2], 1.6);
@@ -506,16 +607,16 @@ const ICON = { // type: [painters…], width, height of the drawing, turn
   ramp: [70, 16, -0.3], wall: [70, 24, 0], platform: [72, 18, 0], pipe: [70, 16, 0.5], ice: [70, 16, 0], sticky: [64, 18, 0], conveyor: [76, 18, 0], mirror: [70, 14, 0.78], accelerator: [66, 16, 0], oneway: [70, 16, 0],
   trampoline: [84, 18, 0], seesaw: [90, 16, -0.2], pinwheel: [74, 12, 0.6], gate: [70, 20, Math.PI / 2], button: [58, 14, 0], domino: [16, 66, 0], bowlingpin: [22, 66, 0], spring: [40, 56, 0], bucket: [72, 56, 0], zipline: [70, 34, 0], cannon: [64, 30, -0.4],
 };
-const ICON_LAYERS = { ball: ["ball", "ballGloss"], fan: ["fan", "fanBlades", "fanGuard"], seesaw: ["stand", "seesaw"], scissors: ["snips"], motor: ["motorCase", "motorWheel"], cannon: ["cannon", "wheel"], zipline: ["basket"], gears: ["gear"] };
+const ICON_LAYERS = { ball: ["ball", "ballGloss"], fan: ["fan", "fanBlades", "fanGuard"], seesaw: ["stand", "seesaw"], scissors: ["snips"], motor: ["motorCase", "motorWheel"], cannon: ["cannon", "wheel"], zipline: ["basket"], gears: ["gear"], candle: ["candle", "flame"], pulley: ["pulleyHook", "pulleyWheel", "pulleyPan"] };
 const icons = new Map();
 export function workshopIcon(type, px = 42) {
   const names = ICON_LAYERS[type] || [type]; if (type !== "rope" && !ART[names[0]]) return null;
   const size = px * 3;
   if (!icons.has(type + px)) {
-    const c = Object.assign(document.createElement("canvas"), { width: 400, height: 400 }), g = c.getContext("2d"), [w, h, turn] = ICON[type] || [{ ball: 36, cheese: 30, laser: 26, outlet: 26, mouse: 34, scissors: 92, cat: 60, crate: 56, weight: 50, tnt: 40, balloon: 44, saw: 48, bumper: 52, vacuum: 52, portal: 56 }[type] || 60, { cheese: 22, outlet: 34, mouse: 20, scissors: 34, cat: 34 }[type] || 0, 0];
+    const c = Object.assign(document.createElement("canvas"), { width: 400, height: 400 }), g = c.getContext("2d"), [w, h, turn] = ICON[type] || [{ ball: 36, cheese: 30, laser: 26, outlet: 26, mouse: 34, scissors: 92, cat: 60, crate: 56, weight: 50, tnt: 40, balloon: 44, saw: 48, bumper: 52, vacuum: 52, portal: 56, dog: 70, bone: 38, candle: 22, pulley: 44, jack: 60, switch: 56, lamp: 50 }[type] || 60, { cheese: 22, outlet: 34, mouse: 20, scissors: 34, cat: 34, dog: 38, bone: 16, candle: 44, pulley: 44, jack: 50, switch: 40, lamp: 32 }[type] || 0, 0];
     g.translate(200, 200); g.scale(2.4, 2.4); g.lineJoin = "round";
     if (type === "rope") { for (const [q, col] of [[9, INK], [5, "#e6bf7c"]]) { g.strokeStyle = col; g.lineWidth = q; g.lineCap = "round"; g.beginPath(); g.moveTo(0, -24); g.bezierCurveTo(14, -8, -14, 6, 0, 24); g.stroke(); } }
-    else names.forEach(n => { g.save(); if (n !== "stand" && n !== "wheel") g.rotate(turn); else if (n === "wheel") g.translate(-7, 11); const pts = type === "wedge" ? [{ x: -30, y: 24 }, { x: 30, y: 24 }, { x: 30, y: -30 }] : null; ART[n](g, w, h || w, n === "gate" ? linkColor("g1") : n === "button" ? "#ff6b5e|0" : n === "mouse" ? "0" : n === "cat" ? "sleep" : type === "gear" || type === "gears" ? "brass" : "", pts); if (n === "conveyor") for (const x of [-15, 0, 15]) for (const [lw, col] of [[5.4, INK], [3, "#ffd23f"]]) line(g, col, lw, x - 3, -4.6, x + 3, 0, x - 3, 4.6); g.restore(); });
+    else names.forEach(n => { g.save(); if (n !== "stand" && n !== "wheel") g.rotate(turn); else if (n === "wheel") g.translate(-7, 11); if (n === "flame") g.translate(0, -36); if (n === "jack") g.translate(0, 26); if (n === "pulleyPan") { for (const [lw, c] of [[5, INK], [2.6, "#e6bf7c"]]) line(g, c, lw, 21, 0, 21, 36); g.translate(21, 40); } const pts = type === "wedge" ? [{ x: -30, y: 24 }, { x: 30, y: 24 }, { x: 30, y: -30 }] : null; ART[n](g, n === "pulleyPan" ? 46 : w, n === "pulleyPan" ? 10 : h || w, n === "gate" ? linkColor("g1") : n === "button" ? "#ff6b5e|0" : n === "mouse" ? "0" : n === "cat" || n === "dog" ? "sleep" : n === "candle" || n === "lamp" || n === "jack" ? "1" : type === "gear" || type === "gears" ? "brass" : "", pts); if (n === "conveyor") for (const x of [-15, 0, 15]) for (const [lw, col] of [[5.4, INK], [3, "#ffd23f"]]) line(g, col, lw, x - 3, -4.6, x + 3, 0, x - 3, 4.6); g.restore(); });
     // crop to what was drawn
     const d = g.getImageData(0, 0, 400, 400).data; let x0 = 400, y0 = 400, x1 = 0, y1 = 0;
     for (let y = 0; y < 400; y += 2) for (let x = 0; x < 400; x += 2) if (d[(y * 400 + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }

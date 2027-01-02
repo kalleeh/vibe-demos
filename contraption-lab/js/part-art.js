@@ -354,6 +354,6 @@ export function drawPartArt(ctx, body, t, opts = {}) {
 // Reach of a part's effect (world units), shown while it is selected or being placed.
 export function effectRange(body) {
   const pl = body.plugin || {};
-  return ["magnet", "vortex", "fan", "vacuum", "outlet", "scissors"].includes(pl.partType) ? pl.range
+  return ["magnet", "vortex", "fan", "vacuum", "outlet", "switch", "scissors"].includes(pl.partType) ? pl.range
     : pl.partType === "tnt" ? pl.radius : 0;
 }

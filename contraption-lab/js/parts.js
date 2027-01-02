@@ -207,6 +207,38 @@ export const PARTS = {
       b.plugin={partType:"cat",tag:s.tag||null,dir:s.dir??1,speed:2.5,w,h,_up:0};
       return {bodies:[b],constraints:[]};
     } },
+  dog: { label:"Dog", movable:true, fixedByDefault:false,
+    // Sleeps until it is bumped or hears a loud noise, then runs to a bone it smells, or else
+    // after a cat.
+    build:(s,M)=>{
+      const w=70, h=38, b=M.Bodies.rectangle(s.x,s.y,w,h,{density:0.006,friction:0.6,inertia:Infinity});
+      b.plugin={partType:"dog",tag:s.tag||null,dir:s.dir??1,speed:2.8,w,h,_up:0};
+      return {bodies:[b],constraints:[]};
+    } },
+  bone: { label:"Bone", movable:true, fixedByDefault:true,
+    build:(s,M)=>({ bodies:[cat(M,"bone",s.tag)(M.Bodies.rectangle(s.x,s.y,38,16,{isStatic:true,isSensor:true}))], constraints:[] }) },
+  candle: { label:"Candle", movable:true, fixedByDefault:true,
+    // `out`: not burning yet. The flame (engine._tickCandles) is above the body.
+    build:(s,M)=>{ const b=M.Bodies.rectangle(s.x,s.y,22,44,{isStatic:true}); b.plugin={partType:"candle",tag:s.tag||null,_lit:!s.out}; return {bodies:[b],constraints:[]}; } },
+  pulley: { label:"Pulley", movable:true, fixedByDefault:true,
+    // A wheel with two trays on one rope: the heavier tray goes down, the other one up. The
+    // engine moves the trays (_tickPulley), like the basket of the zipline.
+    build:(s,M)=>{
+      const wheel=M.Bodies.circle(s.x,s.y,22,{isStatic:true,isSensor:true});
+      const pans=[-1,1].map(d=>M.Bodies.rectangle(s.x+d*PULLEY.side,s.y+PULLEY.hang,PULLEY.pan,10,{isStatic:true,friction:0.8}));
+      pans.forEach(p=>{ p.plugin={partType:"pulley",tag:s.tag||null,role:"pan"}; });
+      wheel.plugin={partType:"pulley",tag:s.tag||null,role:"wheel",_pans:pans,_off:0,_v:0};
+      return {bodies:[wheel,...pans],constraints:[]};
+    } },
+  jack: { label:"Jack-in-box", movable:true, fixedByDefault:true,
+    // Something that bumps the box springs the lid, which throws what lies on top.
+    build:(s,M)=>{ const b=M.Bodies.rectangle(s.x,s.y,60,50,{isStatic:true,angle:s.angle||0,restitution:0}); b.plugin={partType:"jack",tag:s.tag||null,_wait:null,_sprung:false}; return {bodies:[b],constraints:[]}; } },
+  switch: { label:"Switch", movable:true, fixedByDefault:true,
+    // An outlet with a big button on top: no power until something has landed on it.
+    build:(s,M)=>{ const b=M.Bodies.rectangle(s.x,s.y,56,40,{isStatic:true,friction:0.5}); b.plugin={partType:"switch",tag:s.tag||null,range:s.range??220,_on:false}; return {bodies:[b],constraints:[]}; } },
+  lamp: { label:"Lamp", movable:true, fixedByDefault:true,
+    // Needs power; its light wakes animals that sleep under it.
+    build:(s,M)=>{ const b=M.Bodies.rectangle(s.x,s.y,50,32,{isStatic:true}); b.plugin={partType:"lamp",tag:s.tag||null,range:230,_powered:false}; return {bodies:[b],constraints:[]}; } },
   outlet: { label:"Outlet", movable:true, fixedByDefault:true,
     // Machines with a cord plug themselves into it when it is near enough (power.js).
     build:(s,M)=>{ const b=M.Bodies.rectangle(s.x,s.y,26,34,{isStatic:true,isSensor:true}); b.plugin={partType:"outlet",tag:s.tag||null,range:s.range??220}; return {bodies:[b],constraints:[]}; } },
@@ -250,6 +282,8 @@ export const PARTS = {
     } },
 };
 
+// Pulley: trays at ±side, hanging this far below the wheel, and how far each can travel.
+export const PULLEY = { side: 64, hang: 150, pan: 84, travel: 70 };
 // Mounted scissors: length of each half and height of the handle.
 export const SCISSORS = { half: 46, h: 28 };
 
@@ -261,7 +295,7 @@ export const conveyorDir = (body) => {
   return (pl.surfaceSpeed < 0 ? -1 : 1) * ((pl.follow || pl.placed) && Math.cos(body.angle) < -0.01 ? -1 : 1);
 };
 
-export const PALETTE_TYPES = ["ramp","wall","fan","conveyor","seesaw","balloon","domino","bucket","trampoline","gear","crate","pipe","pinwheel","spring","wedge","platform","bowlingpin","weight","rope","gears","tnt","ice","sticky","bumper","magnet","accelerator","vortex","portal","button","gate","saw","oneway","zipline","laser","mirror","cheese","mouse","cat","outlet","motor","cannon","vacuum","scissors"];
+export const PALETTE_TYPES = ["ramp","wall","fan","conveyor","seesaw","balloon","domino","bucket","trampoline","gear","crate","pipe","pinwheel","spring","wedge","platform","bowlingpin","weight","rope","gears","tnt","ice","sticky","bumper","magnet","accelerator","vortex","portal","button","gate","saw","oneway","zipline","laser","mirror","cheese","mouse","cat","dog","bone","outlet","switch","lamp","motor","cannon","vacuum","scissors","candle","pulley","jack"];
 
 // `rules`: the level's rules version (see Sim). Parts made for a tray or an icon are new ones.
 export function makePart(type, spec, rules = 2) {

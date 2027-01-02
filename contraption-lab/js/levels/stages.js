@@ -30,6 +30,20 @@ export const STAGES = {
   cat: (i, o) => ({ name: "Cat", w: 640, h: 200,
     ...mix(launch(i), [wall(415, 150, 420), wall(306, 60, 12, 70), gate(i, 345, 105, 12, 70), button(o, 575, 133), wall(618, 100, 12, 110)], [{ type: "mouse", x: 400, y: 128 }, { type: "crate", x: 475, y: 120, w: 36, h: 36 }]),
     solve: [{ type: "cat", x: 280, y: 120 }], hint: "Put the sleeping cat in front of the little door. The wheel wakes it, and the mouse runs away with the crate." }),
+  candle: (i, o) => ({ name: "Candle", w: 200, h: 290,
+    fixed: [{ type: "rope", x: 104, y: 50, x2: 104, y2: 190, segments: 7 }, button(o, 104, 253), wall(104, 270, 140), wall(40, 225, 12, 90), wall(168, 225, 12, 90), wall(60, 190, 50, 12), wall(148, 190, 50, 12), gate(i, 84, 90, 12, 110)],
+    start: [], solve: [{ type: "candle", x: 60, y: 140 }], hint: "A flame burns through a rope. Put the candle next to it, behind the little door." }),
+  pulley: (i, o) => ({ name: "Pulley", w: 620, h: 330,
+    ...mix(launch(i), [gate(i, 384, 72, 60, 12), wall(524, 215, 180), button(o, 565, 198), wall(614, 140, 12, 160)], [ball(384, 47)]),
+    solve: [{ type: "pulley", x: 320, y: 80 }], hint: "The heavy wheel pulls one tray down, and the ball on the other tray goes up." }),
+  jack: (i, o) => { const s = STAGES.fan(i, o);
+    return { ...s, name: "Jack-in-the-box", solve: [{ type: "jack", x: 260, y: 260, angle: D }], hint: "The box springs open when the ball lands on it. Tilt it a little towards the shelf." }; },
+  switch: (i, o) => { const s = STAGES.fan(i, o);
+    return { ...s, name: "Switch", fixed: [...s.fixed, { ...s.solve[0], cord: true }, gate(i, 90, 200, 64, 12)], start: [...s.start, { type: "weight", x: 90, y: 168 }],
+      solve: [{ type: "switch", x: 100, y: 280 }], hint: "The fan needs power. Put the switch where the weight lands on it, close enough for the plug." }; },
+  dog: (i, o) => ({ name: "Dog", w: 640, h: 200,
+    ...mix(launch(i), [wall(415, 150, 420), wall(306, 60, 12, 70), gate(i, 345, 105, 12, 70), button(o, 575, 133), wall(618, 100, 12, 110)], [{ type: "cat", x: 400, y: 122 }, { type: "crate", x: 475, y: 120, w: 36, h: 36 }]),
+    solve: [{ type: "dog", x: 280, y: 120 }], hint: "A cat runs away from a dog. Put the dog where the wheel bumps it awake." }),
   laser: (i, o) => ({ name: "Laser", w: 480, h: 270,
     ...mix(launch(i), [wall(290, 150, 180), wall(380, 115, 12, 90, 0, { glass: true }), { type: "laser", x: 440, y: 250, angle: -Math.PI / 2, gate: o }]),
     solve: [{ type: "mirror", x: 440, y: 120 }], hint: "The beam has to hit the wheel once it has rolled down. Put a mirror above the lamp." }),
@@ -110,7 +124,7 @@ function mirror(p, w) {
   if (p.type === "mirror" && p.angle == null) q.angle = -3 * D;
   if (p.type === "ramp" && p.angle == null) q.angle = D;
   if (p.spin) q.spin = -p.spin;
-  if (p.type === "mouse" || p.type === "cat") q.dir = -1;
+  if (["mouse", "cat", "dog"].includes(p.type)) q.dir = -1;
   return q;
 }
 const move = (p, x, y) => ({ ...p, x: p.x + x, y: p.y + y, ...(p.x2 != null ? { x2: p.x2 + x, y2: p.y2 + y } : {}) });

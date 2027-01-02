@@ -1,13 +1,14 @@
 // Core simulation: build/run/reset state machine, player part placement, dwell win.
 
 import { buildWorld } from "./level.js";
-import { makePart, conveyorDir } from "./parts.js";
-import { cordsOf } from "./power.js";
+import { makePart, conveyorDir, PULLEY } from "./parts.js";
+import { cordsOf, isLive } from "./power.js";
 import { aabbOverlap, reflect, raySegmentIntersect, rayCircleIntersect, pointInCone, pickPart } from "./geom.js";
 
 // Types the saw is allowed to destroy — an explicit allow-list, never the ball
 // (or weight/gear/pinwheel/etc.), so it's a puzzle tool, not a hazard.
 const SAW_CUTTABLE = new Set(["rope", "domino", "crate", "bowlingpin", "tnt"]);
+const isAnimal = (b) => ["mouse", "cat", "dog"].includes(b.plugin?.partType);
 // What a magnet pulls: things made of iron or steel.
 const isMetal = (b) => !!b.plugin && (b.plugin.steel || ["gear", "weight", "bucket"].includes(b.plugin.partType));
 
@@ -28,9 +29,9 @@ const rectOf = (b) => ({ x: b.bounds.min.x, y: b.bounds.min.y, w: b.bounds.max.x
 // offset (e.g. gears' driver/follower gap), and neither is tray-placeable in
 // a way where rotation is meaningful (rope is a fixed-only fixture; gears'
 // two discs already auto-spin, angle doesn't change the mechanic).
-const MULTI_BODY_TYPES = new Set(["rope", "gears"]);
+const MULTI_BODY_TYPES = new Set(["rope", "gears", "pulley"]);
 // Round parts, animals and the like look and work the same whichever way they are turned.
-const NO_TURN = new Set(["cat", "mouse", "outlet", "cheese", "balloon", "bumper", "vortex", "saw", "gear"]);
+const NO_TURN = new Set(["cat", "mouse", "dog", "bone", "candle", "switch", "lamp", "outlet", "cheese", "balloon", "bumper", "vortex", "saw", "gear"]);
 export function isRotatable(type) { return !MULTI_BODY_TYPES.has(type) && !NO_TURN.has(type); }
 
 export function portalExit(toPortal) {
@@ -48,6 +49,7 @@ export function gateOpen(buttonBody, bodies) {
   return false;
 }
 
+const FLAME = 46; // how far from the middle of a flame things catch fire
 export const MAX_RUN_MS = 30000; // unless the level sets its own `limit`
 // Fixed physics timestep. The sim ALWAYS steps at exactly this dt (see Sim.advance);
 // rendering may run at any frame rate, but the physics result must not depend on it.
@@ -141,7 +143,7 @@ export class Sim {
 
   // Put every cord into its outlet. Machines and outlets stay where they are during a run.
   _plugIn() {
-    for (const c of cordsOf(this.bodies, !this.strict)) { c.machine.plugin._powered = !!c.outlet; c.machine.plugin._outlet = c.outlet; }
+    for (const c of cordsOf(this.bodies, !this.strict)) { c.machine.plugin._powered = isLive(c.outlet); c.machine.plugin._outlet = c.outlet; }
   }
 
   _spawn(spec, staticDuringBuild) {
@@ -251,7 +253,7 @@ export class Sim {
     this._tickTNT(dtMs);
     this._tickSaw();
     this._tickCannon(dtMs);
-    if (this.strict) this._tickSnips(); else this._tickScissors();
+    if (this.strict) { this._tickSnips(); this._tickCandles(dtMs); this._tickBoxes(dtMs); } else this._tickScissors();
     m.Engine.update(this.engine, Math.min(dtMs, 1000 / 30));
     this.elapsed += dtMs;
     this._tickStages();
@@ -344,7 +346,8 @@ export class Sim {
     const busy = moved || this.bodies.some(b => {
       const pl = b.plugin || {};
       if (b === ball || pl.partType === "gears" || pl.partType === "motor") return false; // turn in place for ever
-      if (pl.partType === "mouse" || pl.partType === "cat") { mouse = true; return false; }
+      if (isAnimal(b)) { mouse = true; return false; }
+      if (pl._moving) return true;
       if (pl.armed && pl.partType !== "scissors") return !this._waits(b) || !!pl._lit;
       if (pl.partType === "zipline") return pl.t < 1 && (!this._calm || !!pl._loaded);
       return !b.isStatic && Math.hypot(b.velocity.x, b.velocity.y) > 0.2;
@@ -370,10 +373,10 @@ export class Sim {
       if (!here.some(s => Math.abs(b.position.x - s.x) < s.w / 2 + 40 && Math.abs(b.position.y - s.y) < s.h / 2 + 40)) continue;
       const pl = b.plugin || {}, p = b.position, q = seen.at.get(b.id);
       const moves = pl.partType === "zipline" ? pl.t < 1 && pl._loaded : !b.isStatic;
-      if (pl._lit && pl.fuseMs > 0) seen.since = this.elapsed;
+      if (pl._moving || pl._lit && pl.fuseMs > 0) seen.since = this.elapsed;
       if (!moves || (q && Math.hypot(p.x - q.x, p.y - q.y) <= STUCK_R)) continue;
       seen.at.set(b.id, { x: p.x, y: p.y });
-      if (pl.partType === "mouse" || pl.partType === "cat") seen.mouse = this.elapsed; else seen.since = this.elapsed;
+      if (isAnimal(b)) seen.mouse = this.elapsed; else seen.since = this.elapsed;
     }
     if (this.dwell > 0) seen.since = this.elapsed;
     this._still = seen;
@@ -640,6 +643,9 @@ export class Sim {
       }
       else if (pl.partType === "mouse" && this.strict) this._walkMouse(f, pl, dtMs);
       else if (pl.partType === "cat") this._walkCat(f, pl, dtMs);
+      else if (pl.partType === "dog") this._walkDog(f, pl, dtMs);
+      else if (pl.partType === "pulley") { if (pl.role === "wheel") this._tickPulley(f, pl); }
+      else if (pl.partType === "lamp") { if (pl._powered) this._shine(f, pl); }
       else if (pl.partType === "mouse") {
         // Kinematic-feeling walker: grounded check via a probe rect just below its
         // feet (against STATIC bodies only — resting on a dynamic crate isn't
@@ -812,7 +818,7 @@ export class Sim {
           }
           // Fire explode event (position+radius are render-only; physics ignores them)
           this._emit("explode", { x: t.position.x, y: t.position.y, radius }); this._tell(t);
-          for (const b of this.bodies) if (b.plugin?.partType === "cat" && Math.hypot(b.position.x - t.position.x, b.position.y - t.position.y) < 320) this._wakeCat(b);
+          this._noise(t, 320, ["cat"]); this._noise(t, 500, ["dog"]);
           t.plugin.armed = false;
           t.plugin._spent = true;
           m.Composite.remove(this.world, t);
@@ -881,7 +887,7 @@ export class Sim {
               break; // one shot, one target
             }
           }
-          this._emit("cannon-fire", { x: c.position.x, y: c.position.y, angle });
+          this._emit("cannon-fire", { x: c.position.x, y: c.position.y, angle }); this._noise(c, 500, ["dog"]);
           c.plugin.armed = false;
           c.plugin._spent = true;
         } catch (_inner) { /* one bad cannon must not stop the others */ }
@@ -922,7 +928,7 @@ export class Sim {
   _walkMouse(f, pl, dtMs) {
     const m = M(), w = pl.w || 34, h = pl.h || 20;
     if (!this._grounded(f, w)) return;
-    const go = (dir, speed) => { pl.dir = dir; m.Body.setVelocity(f, { x: dir * speed, y: f.velocity.y }); };
+    const go = (dir, speed) => { pl.dir = dir; this._run(f, dir * speed); };
     const level = (b, dx, dy) => Math.abs(b.position.x - f.position.x) < dx && Math.abs(b.position.y - f.position.y) < dy;
     const cat = this.bodies.find(b => b.plugin?.partType === "cat" && b.plugin._up > 0 && level(b, 320, 60) && this._sees(f, b));
     pl._scared = !!cat; pl._eating = false;
@@ -949,28 +955,135 @@ export class Sim {
     if (this.bodies.some(b => b !== f && !["cheese", "mouse"].includes(b.plugin?.partType) && !b.isSensor && aabbOverlap(ahead, rectOf(b)))) dir = -dir;
     go(dir, pl.speed || 2);
   }
-  _wakeCat(f) {
+  // An animal that gets nowhere takes breaks, or it would squeeze what it pushes into the wall.
+  _run(f, vx) {
+    const pl = f.plugin;
+    pl._stall = vx && Math.abs(f.position.x - (pl._at ?? -1e9)) < 0.3 ? (pl._stall || 0) + 1 : 0; pl._at = f.position.x;
+    M().Body.setVelocity(f, { x: pl._stall % 120 > 40 ? 0 : vx, y: f.velocity.y });
+  }
+  _wake(f) {
     if (f.plugin._up) return;
-    f.plugin._up = 1; this._emit("wake", { x: f.position.x, y: f.position.y }); this._tell(f);
+    f.plugin._up = 1; this._emit(f.plugin.partType === "dog" ? "bark" : "wake", { x: f.position.x, y: f.position.y }); this._tell(f);
+  }
+  // A loud noise at `from` wakes what sleeps within `reach`.
+  _noise(from, reach, who) {
+    for (const b of this.bodies) if (who.includes(b.plugin?.partType) && Math.hypot(b.position.x - from.position.x, b.position.y - from.position.y) < reach) this._wake(b);
+  }
+  _bumpedBy(f) { return this.bodies.find(b => !b.isStatic && b !== f && !["mouse", "rope"].includes(b.plugin?.partType) && Math.hypot(b.velocity.x, b.velocity.y) > 0.8 && nearBox(b, f, 3)); }
+  // Like the cat, but after cats. A bone comes first: the dog lies down with it and is happy.
+  _walkDog(f, pl, dtMs) {
+    const m = M();
+    if (!pl._up) { const by = this._bumpedBy(f); if (by) { this._tell(by); this._wake(f); } return; }
+    pl._up += dtMs; pl._runs = false;
+    if (pl._up < 350 || !this._grounded(f, pl.w)) return;
+    const nearest = (type, dx, dy, see) => this.bodies.filter(b => b.plugin?.partType === type && Math.abs(b.position.y - f.position.y) < dy && Math.abs(b.position.x - f.position.x) < dx && (!see || this._sees(f, b)))
+      .sort((a, b) => Math.abs(a.position.x - f.position.x) - Math.abs(b.position.x - f.position.x))[0];
+    const bone = nearest("bone", 320, 120), prey = bone || nearest("cat", 420, 60, true);
+    if (!prey) return;
+    const gap = Math.abs(prey.position.x - f.position.x);
+    pl.dir = prey.position.x >= f.position.x ? 1 : -1; pl._runs = gap > (bone ? 22 : 84);
+    pl._happy = !!bone && !pl._runs; if (bone) this._tell(f, "bone");
+    this._run(f, pl._runs ? pl.dir * pl.speed : 0);
+  }
+  _shine(f, pl) {
+    for (const b of this.bodies) {
+      if (!["cat", "dog"].includes(b.plugin?.partType) || b.plugin._up) continue;
+      const dy = b.position.y - f.position.y;
+      if (dy > 0 && dy < pl.range && Math.abs(b.position.x - f.position.x) < 40 + dy * 0.5 && this._sees({ position: { x: f.position.x, y: f.position.y + 20 } }, b)) { this._tell(f); this._wake(b); }
+    }
+  }
+
+  // ---- pulley, candle, box, switch (rules 2) ----
+  // The heavier tray sinks. A tray that has been lifted all the way tips outwards, so its load
+  // rolls off.
+  _tickPulley(f, pl) {
+    const m = M(), pans = pl._pans;
+    const loads = pans.map(p => this.bodies.filter(b => !b.isStatic && b.plugin?.partType !== "rope" && Math.abs(b.position.x - p.position.x) < PULLEY.pan / 2 + 6 && b.position.y < p.position.y && b.bounds.max.y - p.position.y + 5 > -6 && b.bounds.max.y - p.position.y + 5 < 20));
+    const [l, q] = loads.map(a => a.reduce((t, b) => t + b.mass, 0)), diff = q - l, was = pl._off;
+    pl._v = Math.max(-2.4, Math.min(2.4, diff ? pl._v + diff / (q + l) * 0.07 : pl._v * 0.8));
+    pl._off = Math.max(-PULLEY.travel, Math.min(PULLEY.travel, was + pl._v));
+    const step = pl._off - was; pl._moving = Math.abs(step) > 0.01;
+    if (Math.abs(pl._off) === PULLEY.travel && !pl._moving) pl._v = 0;
+    pans.forEach((p, i) => {
+      const d = i ? 1 : -1, top = !pl._moving && diff && pl._off * d <= -PULLEY.travel; // all the way up
+      if (pl._moving && loads[i].length && step * d < 0) { p.plugin._lifted = true; this._tell(f); }
+      if (pl._moving && step * d > 0) p.plugin._lifted = false;
+      const tip = top && p.plugin._lifted ? d * 0.3 : 0, angle = p.angle + Math.max(-0.02, Math.min(0.02, tip - p.angle));
+      if (angle !== p.angle) m.Body.setAngle(p, angle);
+      if (pl._moving) m.Body.setPosition(p, { x: p.position.x, y: p.position.y + step * d });
+      for (const b of loads[i]) {
+        if (pl._moving) m.Body.translate(b, { x: 0, y: step * d });
+        if (!tip) { m.Body.setVelocity(b, { x: b.velocity.x * 0.8, y: b.velocity.y }); m.Body.setAngularVelocity(b, b.angularVelocity * 0.8); } // the tray holds it
+      }
+    });
+  }
+  // A flame burns through a rope, pops balloons, lights dynamite and other candles. Solid
+  // things shield it, and the wind of a fan blows it out.
+  _tickCandles(dtMs) {
+    for (const c of this.bodies.filter(b => b.plugin?.partType === "candle" && b.plugin._lit)) {
+      const flame = { position: { x: c.position.x, y: c.position.y - 36 } }, pl = c.plugin;
+      const fan = this.bodies.find(f => {
+        if (f.plugin?.partType !== "fan" || (f.plugin.cord && !f.plugin._powered)) return false;
+        const a = f.angle - Math.PI / 2, dx = flame.position.x - f.position.x, dy = flame.position.y - f.position.y, ahead = dx * Math.cos(a) + dy * Math.sin(a);
+        return ahead > 0 && Math.hypot(dx, dy) < (f.plugin.range || 220) && Math.abs(dy * Math.cos(a) - dx * Math.sin(a)) < 45 + ahead * 0.35;
+      });
+      if (fan) { pl._lit = false; this._tell(fan); this._emit("puff", flame.position); continue; }
+      const warm = this.bodies.filter(b => b !== c && ["rope", "balloon", "tnt", "candle"].includes(b.plugin?.partType) && !(b.plugin.partType === "rope" && b.isStatic)
+        && Math.hypot(b.position.x - flame.position.x, (b.plugin.partType === "candle" ? b.position.y - 36 : b.position.y) - flame.position.y) < FLAME + (b.circleRadius > 5 ? b.circleRadius : b.plugin.partType === "tnt" ? 20 : 0)
+        && (b.isStatic || this._sees(flame, b)));
+      let rope = null;
+      for (const b of warm) {
+        const type = b.plugin.partType;
+        if (type === "rope") { if (!rope || Math.abs(b.position.x - flame.position.x) + Math.abs(b.position.y - flame.position.y) < Math.abs(rope.position.x - flame.position.x) + Math.abs(rope.position.y - flame.position.y)) rope = b; }
+        else if (type === "balloon") { this._tell(c); this._cut(b, "pop"); }
+        else if (type === "tnt" && !b.plugin._lit) { this._tell(c); b.plugin._lit = true; b.plugin.fuseMs = Math.min(b.plugin.fuseMs, 900); this._emit("fuse", { x: b.position.x, y: b.position.y }); }
+        else if (type === "candle" && !b.plugin._lit) { this._tell(c); b.plugin._lit = true; this._emit("light", b.position); }
+      }
+      pl._heat = rope ? (pl._heat || 0) + dtMs : 0;
+      if (rope && pl._heat > 800) { this._tell(c); this._cut(rope, "burn"); pl._heat = 0; }
+    }
+  }
+  _tickBoxes(dtMs) {
+    const m = M();
+    for (const f of this.bodies) {
+      const pl = f.plugin || {};
+      if (pl.partType === "switch" && !pl._on) {
+        const by = this.bodies.find(b => !b.isStatic && b.plugin?.partType !== "rope" && nearBox(b, f, 2) && b.position.y < f.bounds.min.y);
+        if (by) { pl._on = true; this._emit("switch", { x: f.position.x, y: f.bounds.min.y }); this._tell(by); this._tell(f); this._plugIn(); }
+      } else if (pl.partType === "jack" && !pl._sprung) {
+        if (pl._wait == null) { const by = this._bumpedBy(f); if (by) { pl._wait = 150; this._tell(by); } continue; }
+        if ((pl._wait -= dtMs) > 0) continue;
+        pl._sprung = true; const ux = Math.sin(f.angle), uy = -Math.cos(f.angle);
+        for (const b of this.bodies) {
+          if (b.isStatic) continue;
+          const dx = b.position.x - f.position.x, dy = b.position.y - f.position.y, out = dx * ux + dy * uy, side = Math.abs(dx * -uy + dy * ux);
+          if (out > 20 && out < 90 && side < 46) m.Body.setVelocity(b, { x: ux * 12, y: uy * 12 });
+        }
+        this._emit("boing", { x: f.position.x + ux * 40, y: f.position.y + uy * 40 }); this._tell(f); this._noise(f, 260, ["cat", "dog"]);
+      }
+    }
   }
   // `_up`: how long it has been awake (ms, 0 = asleep). It stretches first, then goes after the
   // nearest mouse it can see, and never quite catches it.
   _walkCat(f, pl, dtMs) {
     const m = M(), mice = this.bodies.filter(b => b.plugin?.partType === "mouse" && Math.abs(b.position.y - f.position.y) < 60);
     if (!pl._up) {
-      const bumped = this.bodies.find(b => !b.isStatic && b !== f && !["mouse", "rope"].includes(b.plugin?.partType) && Math.hypot(b.velocity.x, b.velocity.y) > 0.8 && nearBox(b, f, 3));
+      const bumped = this._bumpedBy(f), dog = this.bodies.find(b => b.plugin?.partType === "dog" && b.plugin._up > 350 && Math.abs(b.position.y - f.position.y) < 60 && Math.abs(b.position.x - f.position.x) < 200 && this._sees(f, b));
       if (bumped) this._tell(bumped);
-      if (bumped || mice.some(b => Math.abs(b.velocity.x) > 0.5 && Math.abs(b.position.x - f.position.x) < 110 && this._sees(f, b))) this._wakeCat(f);
+      if (bumped || dog || mice.some(b => Math.abs(b.velocity.x) > 0.5 && Math.abs(b.position.x - f.position.x) < 110 && this._sees(f, b))) this._wake(f);
       return;
     }
     pl._up += dtMs; pl._runs = false;
     if (pl._up < 350 || !this._grounded(f, pl.w)) return;
+    const dog = this.bodies.find(b => b.plugin?.partType === "dog" && b.plugin._up > 0 && !b.plugin._happy && Math.abs(b.position.y - f.position.y) < 60 && Math.abs(b.position.x - f.position.x) < 320 && this._sees(f, b));
+    pl._scared = !!dog;
+    if (dog) { this._tell(f, "flee"); pl.dir = f.position.x >= dog.position.x ? 1 : -1; pl._runs = true; this._run(f, pl.dir * 3.5); return; }
     let mouse = null, best = 420;
     for (const b of mice) { const d = Math.abs(b.position.x - f.position.x); if (d < best && this._sees(f, b)) { best = d; mouse = b; } }
     if (!mouse) return;
     pl.dir = mouse.position.x >= f.position.x ? 1 : -1;
     pl._runs = best > 70;
-    m.Body.setVelocity(f, { x: pl._runs ? pl.dir * pl.speed : 0, y: f.velocity.y });
+    this._run(f, pl._runs ? pl.dir * pl.speed : 0);
   }
 
   // One-shot scissors (old rules): on first tick, look for the nearest `rope` body within

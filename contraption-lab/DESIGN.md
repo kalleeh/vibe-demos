@@ -12,14 +12,14 @@ demo; **read it before touching levels, parts, or the engine.**
 | `index.html`, `style.css` | Shell: top bar, goal line, playfield, tray, Run/Clear, editor + browse screens |
 | `js/main.js` | Play screen: routing (`#/play/<id>`, `#/play/community/<id>`, `#/test`, `#/editor`, `#/browse`), tray, goal line + hints, result cards, trail, magnifier, keys, level menu, rAF loop (fixed-step via `Sim.advance`) |
 | `js/engine.js` | `Sim`: build/run/reset state machine, `addPlayerPart`, `placedAt` (real outlines), `movePlacedAt`, per-tick part effects, dwell win, `lostReason`, `STEP_MS` |
-| `js/parts.js` | `PARTS` registry (every part's `build()` + **defaults**), `PALETTE_TYPES` (the 43 tray-placeable types) |
+| `js/parts.js` | `PARTS` registry (every part's `build()` + **defaults**), `PALETTE_TYPES` (the 50 tray-placeable types) |
 | `js/level.js` | Schema v1, `validateLevel` (+ `LEVEL_LIMITS` payload caps), `buildWorld` |
 | `js/levels/official.js` | The 20 official levels (`OFFICIAL_LEVELS`, asserted to be exactly 20) and the 13 short ones that left the arc (`PRACTICE_LEVELS`) |
 | `js/levels/stages.js`, `js/levels/machines.js` | The stages (dominoes, mouse, rope, laser, …) and the 13 machines put together from them |
 | `js/workshop-art.js` | All parts, ropes, shadows and tray pictures of the default theme, "Inventor's Workshop" (id `toy`). A new part needs a painter here (`ART` + `layersOf`) as well as the shared art |
 | `js/theme.js` | Theme list (first = default). Only a theme the player picks is stored (`cl.look`) |
 | `js/camera.js` | What part of the world the field shows: all of it, or one stage; glides, or cuts under reduced motion |
-| `js/levels/lab.js` | 12 "Lab" levels (`LAB_LEVELS`), one small puzzle per special mechanic |
+| `js/levels/lab.js` | 19 "Lab" levels (`LAB_LEVELS`), one small puzzle per special mechanic |
 | `js/input.js` | `PlacementController`: drag from the tray, place, move, rotate, take back; keyboard ghost |
 | `js/power.js` | `cordsOf`: which machine is plugged into which outlet. Used by the engine and the drawing |
 | `js/turn.js` | `Turner`: the ring and knob around a selected part, press-and-hold, wheel, smooth steps; used by the play field and the editor |
@@ -30,7 +30,7 @@ demo; **read it before touching levels, parts, or the engine.**
 | `pb/pb_migrations/` | PocketBase schema (progress, level, rating, play). Deploy via root `sync-backends.sh` |
 | `sw.js` | Offline shell service worker (bump `CACHE` on any shell change; add new modules to `SHELL`) |
 
-## Parts (43 tray-placeable, `PALETTE_TYPES`)
+## Parts (50 tray-placeable, `PALETTE_TYPES`)
 
 `ball` (the goal object) and `goal` (visual marker; the win zone is `level.goal`) are in
 `PARTS` but not placeable by players. The editor additionally exposes `ball`.
@@ -42,7 +42,7 @@ demo; **read it before touching levels, parts, or the engine.**
 | fan | Blows forwards (angle − 90°), up to `range`; still beside and behind it. `cord`: needs an outlet |
 | conveyor | Static belt; sets horizontal velocity of bodies on it (`surfaceSpeed` 3), to the right. Turned past 90° it pushes left if the player placed it or the level says `follow` (the editor does); older scenery belts always push right |
 | seesaw | Plank pinned at its center; tips under load |
-| balloon | Floats up; popped by the saw and the scissors |
+| balloon | Floats up; popped by the saw, the scissors and a flame |
 | domino | Tall thin dynamic block; topples |
 | bucket | U-shaped dynamic compound |
 | trampoline | Static pad, restitution 0.95 |
@@ -55,7 +55,7 @@ demo; **read it before touching levels, parts, or the engine.**
 | platform | Static plank, friction 0.6 (a ball stalls on a flat one — tilt it) |
 | bowlingpin | Light dynamic pin |
 | weight | Dense dynamic block (tips seesaws) |
-| rope | Chain of linked segments from a static anchor; cut by saw/scissors |
+| rope | Chain of linked segments from a static anchor; cut by saw/scissors, burned by a candle |
 | gears | Driver + follower discs, pinned, auto-spin; drag contacting bodies along the rim (chaotic on a ball) |
 | tnt | One-shot radial blast 0.7 s after something hits it; wakes cats, breaks `brittle` walls |
 | ice | Static near-frictionless plank |
@@ -74,7 +74,14 @@ demo; **read it before touching levels, parts, or the engine.**
 | mirror | Static reflective plank (default 45°) |
 | cheese | The mouse smells it within 260, runs to it and eats it |
 | mouse | Walks up and down; runs to cheese, and away from a cat that is awake (that comes first). Pushes crates, presses buttons |
-| cat | Sleeps until something bumps it, a blast, or a mouse runs past within 110; then follows the mouse and never catches it |
+| cat | Sleeps until something bumps it, a blast, the light of a lamp, or a mouse runs past within 110; then follows the mouse and never catches it. Runs from a dog that is awake |
+| dog | Sleeps until something bumps it, a loud noise (blast, cannon, jack-in-the-box) or the light of a lamp; then runs to a bone within 320, or else after a cat. Pushes crates, presses buttons |
+| bone | Sensor; the dog smells it and stays with it |
+| candle | Static; the flame (36 above the middle, reach 46) burns a rope in 0.8 s, pops balloons, lights TNT and other candles. A fan blows it out. `out`: not lit yet |
+| pulley | Wheel (sensor) with two static trays moved by `_tickPulley`; the heavier tray sinks up to 70 and the other rises, then tips its load outwards. Sizes in `PULLEY` |
+| jack ("Jack-in-box") | Static box; 0.15 s after something bumps it, throws what is on its lid along its facing (speed 12), once |
+| switch | Outlet that is dead until something lands on its button; then stays on |
+| lamp | Has a cord; when powered its light cone (230 down) wakes cats and dogs |
 | outlet | Takes one plug: that of the nearest machine with a cord within `range` |
 | motor | Pinned disc with a cord; spins and drags like gears only when plugged in |
 | cannon | One-shot: fires 0.5 s after something lies in the barrel, along its facing |

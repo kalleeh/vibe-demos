@@ -3,7 +3,7 @@ import { resolveSprite, getImage } from "./sprites.js";
 import { squashStretch } from "./fx.js";
 import { drawPartArt, drawRopes, bodyOwnSize, effectRange, linkColor } from "./part-art.js";
 import { drawBackdrop } from "./backdrop.js";
-import { drawWorkshopPart, drawWorkshopShadow, drawWorkshopRopes, drawCord, drawTurnRing } from "./workshop-art.js";
+import { WORKSHOP_ONLY, drawWorkshopPart, drawWorkshopShadow, drawWorkshopRopes, drawCord, drawTurnRing } from "./workshop-art.js";
 import { cordsOf } from "./power.js";
 
 // Pure helper: compute render-only sprite rotation (NEVER affects physics).
@@ -492,7 +492,7 @@ function drawPart(ctx, body, t, theme, o) {
   const pl = body.plugin || {};
   if (pl.cord && !pl._powered) o = { ...o, running: false, off: true };
   // The newest parts have one drawing, used in every look.
-  if (o.themeId !== "toy" && (pl.partType === "cat" || pl.wall || pl.steel || pl.glass)) return drawWorkshopPart(ctx, body, t, o);
+  if (o.themeId !== "toy" && (WORKSHOP_ONLY.has(pl.partType) || pl.wall || pl.steel || pl.glass)) return drawWorkshopPart(ctx, body, t, o);
   if (o.themeId === "toy" && body.plugin) {
     if (body.plugin.partType === "laser") drawBeam(ctx, body, t, theme, o);
     if (body.plugin.partType === "vacuum") drawCone(ctx, body, t, theme);
@@ -532,7 +532,7 @@ export function drawWorld(ctx, state, transform, theme, opts = {}) {
   // Skip what is outside the picture (the big machines have hundreds of bodies). Parts that
   // draw far beyond their own body are always drawn.
   const far = 160, v0 = { x: -t.ox / t.scale - far, y: -t.oy / t.scale - far }, v1 = { x: (ctx.canvas.width - t.ox) / t.scale + far, y: (ctx.canvas.height - t.oy) / t.scale + far };
-  const inView = (b) => ["laser", "zipline", "vacuum", "motor", "gate"].includes(b.plugin && b.plugin.partType)
+  const inView = (b) => ["laser", "zipline", "vacuum", "motor", "gate", "pulley", "lamp", "jack"].includes(b.plugin && b.plugin.partType)
     || (b.bounds.max.x > v0.x && b.bounds.min.x < v1.x && b.bounds.max.y > v0.y && b.bounds.min.y < v1.y);
   const shown = (state.bodies || []).filter(inView);
 

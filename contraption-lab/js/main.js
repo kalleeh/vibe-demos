@@ -345,7 +345,7 @@ $("resetBtn").onclick = clearParts;
 // Every physics event drives sound AND visuals. fx is render-only.
 function handleSimEvent(name, data = {}) {
   if (name === "cause") {
-    if (data.what === "flee") sfx("squeak");
+    if (data.what === "flee") sfx(data.type === "cat" ? "wake" : "squeak");
     if (!chain.some(c => c.type === data.type && c.what === data.what)) chain.push({ type: data.type, what: data.what });
     return;
   }
@@ -381,6 +381,14 @@ function handleSimEvent(name, data = {}) {
     spark(data.x, data.y, { count: 8, color: tk.goal, speed: 140, size: 2.2, life: 320, gravity: 200 });
   } else if (name === "fuse") {
     spark(data.x, data.y, { count: 14, color: "#ffd45a", speed: 160, size: 2, life: 600, gravity: -60 });
+  } else if (name === "burn" || name === "light") {
+    spark(data.x, data.y, { count: 14, color: "#ff9a3c", speed: 110, size: 2.4, life: 520, gravity: -120 });
+  } else if (name === "puff") {
+    spark(data.x, data.y, { count: 9, color: "#b8afa8", speed: 70, size: 3.2, life: 620, gravity: -140 });
+  } else if (name === "switch") {
+    spark(data.x, data.y, { count: 10, color: "#8ff08a", speed: 150, size: 2.2, life: 320, gravity: 200 });
+  } else if (name === "boing") {
+    fx.addTrauma(0.2); for (const color of ["#e0402c", "#2f86c9", "#f7bd2c"]) spark(data.x, data.y, { count: 7, color, speed: 260, size: 3, life: 620, gravity: 600 });
   } else if (name === "crumble") {
     spark(data.x, data.y, { count: 30, color: "#9aa7b8", speed: 260, size: 4, life: 800, gravity: 900 });
   } else if (name === "stage") {

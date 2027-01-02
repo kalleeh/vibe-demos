@@ -8,6 +8,7 @@
 // angle is a multiple of 15° (geom.js ROTATE_STEP) — the only positions/angles the
 // tap-to-place + ⟲/⟳/R/twist controls can produce. Positions were chosen from grid
 // sweeps that also win when nudged ±2px, so they're robust, not knife-edge.
+import { LAB_LEVELS } from "../js/levels/lab.js";
 const D = Math.PI / 12; // one rotate-step (15°)
 
 export const SOLUTIONS = {
@@ -46,5 +47,11 @@ export const LAB_SOLUTIONS = {
   "demo-scissors-01":[{type:"scissors",x:380,y:140}],
   "demo-cat-01":[{type:"cat",x:80,y:200}],
   "demo-cat-02":[{type:"ramp",x:320,y:220,angle:D}],
+  "demo-candle-01":[{type:"candle",x:380,y:180}],
+  "demo-pulley-01":[], "demo-jack-01":[], "demo-switch-01":[], // one stage each: filled in below
+  "demo-dog-01":[{type:"dog",x:80,y:200}],
+  "demo-bone-01":[{type:"bone",x:380,y:180}],
+  "demo-lamp-01":[{type:"switch",x:280,y:140}],
   "demo-power-01":[{type:"outlet",x:100,y:500}],
 };
+for (const l of LAB_LEVELS) if (LAB_SOLUTIONS[l.id]?.length === 0) LAB_SOLUTIONS[l.id] = [l.hint.part];
