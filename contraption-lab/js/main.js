@@ -328,7 +328,7 @@ function loadLevel(level, asMode) {
   syncPartCtl();
   resize();
   hideHand();
-  const fresh = asMode === "test" ? [] : [...new Set(level.inventory.map(i => i.type))].filter(t => hasShow(t) && !seenParts(ALL_LEVELS).has(t));
+  const fresh = asMode === "test" ? [] : [...new Set([...level.fixed.filter(p => p.type === "eye"), ...level.inventory].map(i => i.type))].filter(t => hasShow(t) && !seenParts(ALL_LEVELS).has(t));
   if (fresh.length) introduce(fresh); else welcome();
   // Too small to work on: show the whole machine for a moment, then go to the first stage.
   if (bigMachine()) { if (reducedMotion) showStage(0); else later(1500, () => { if (sim.state === "build" && viewStage < 0) showStage(0); }); }

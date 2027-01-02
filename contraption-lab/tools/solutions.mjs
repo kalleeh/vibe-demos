@@ -29,7 +29,7 @@ export const SOLUTIONS = {
   "official-15":[{type:"trampoline",x:660,y:440}],
   "official-16":[{type:"outlet",x:540,y:160},{type:"trampoline",x:700,y:380}],  // powers the wheel; second bounce over the wall
   "official-17":[{type:"conveyor",x:200,y:580},{type:"accelerator",x:820,y:620,angle:-3*D}],
-  "official-18":[{type:"cheese",x:380,y:180},{type:"mirror",x:560,y:220,angle:3*D}],  // mouse pushes the crate; beam trips on the shelf crate
+  "official-18":[{type:"cheese",x:380,y:180},{type:"mirror",x:560,y:220,angle:3*D}],  // mouse pushes the crate; the light wakes the eye
   "official-19":[{type:"cannon",x:120,y:580,angle:-4*D},{type:"scissors",x:980,y:120,angle:-12*D},{type:"conveyor",x:700,y:640}],
   "official-20":[{type:"domino",x:380,y:140},{type:"outlet",x:560,y:280},{type:"trampoline",x:700,y:440},{type:"saw",x:1020,y:200}],
 };

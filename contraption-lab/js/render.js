@@ -136,6 +136,10 @@ function drawZipline(ctx, body, transform, opts = {}) {
 function drawBeam(ctx, body, t, theme, opts = {}) {
   const pl = body.plugin, pulse = opts.reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin((opts.now || 0) / 220);
 
+  if (pl._beamDim && !opts.running && pl._beamDim.length > 1) { // where it will shine once the gates are open
+    ctx.save(); ctx.strokeStyle = theme.accent || "#ffd45a"; ctx.globalAlpha = 0.4; ctx.lineWidth = Math.max(1.2, 2 * t.scale); ctx.setLineDash([7 * t.scale, 8 * t.scale]); ctx.beginPath();
+    pl._beamDim.forEach((q, i) => { const p = worldToScreen(q.x, q.y, t); if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); }); ctx.stroke(); ctx.restore();
+  }
   if (pl._beamPoints && pl._beamPoints.length > 1) {
     ctx.save();
     ctx.strokeStyle = pl._blocked ? theme.goal : (theme.accent || "#ffd45a");
@@ -328,7 +332,7 @@ function drawStages(ctx, state, t, theme, opts) {
   });
   const gates = (state.bodies || []).filter(b => b.plugin && b.plugin.partType === "gate");
   for (const b of state.bodies || []) {
-    const pl = b.plugin || {}; if (pl.partType !== "button" && pl.partType !== "laser") continue;
+    const pl = b.plugin || {}; if (pl.partType !== "button" && pl.partType !== "laser" && pl.partType !== "eye") continue;
     for (const g of gates) {
       if (g.plugin.id !== pl.gate) continue;
       const p = worldToScreen(b.position.x, b.position.y + 8, t), q = worldToScreen(g.plugin._solidX, g.plugin._solidY, t), on = g.plugin._retracted;

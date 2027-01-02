@@ -29,7 +29,7 @@ export async function editorCases() {
         expect(a.link===b.link && c.link===d.link && a.link!==c.link, [a,b,c,d].map(x=>x.link).join());
       }},
     { name:"linkUp ties a button to a gate in either order", fn:()=>{
-        for (const order of [["gate","button"],["button","gate"],["laser","gate"]]) {
+        for (const order of [["gate","button"],["button","gate"],["eye","gate"]]) {
           const l = E.emptyLevel(); for (const type of order) l.fixed.push(E.linkUp(l, {type,x:0,y:0}));
           const g = l.fixed.find(s=>s.type==="gate"), b = l.fixed.find(s=>s.type!=="gate");
           expect(g.id && g.id===b.gate, order.join()+": "+g.id+" / "+b.gate);

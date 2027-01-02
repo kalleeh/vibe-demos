@@ -39,8 +39,9 @@ const SHOWS = {
   portal: ["The ball goes in here", "it comes out there", [p("portal", 110, 180, { link: "p" }), p("portal", 350, 70, { link: "p" }), wall(240, 240, 440)], [ball(110, 50)], 4],
   button: ["Something presses the button", "the gate opens", [wall(160, 110, 150), ...gateAndButton(160, 95, 330, 175, 120), wall(240, 230, 470, 16, 0.14)], [p("weight", 160, 20), ball(210, 190)], 4],
   gate: ["Its button is pressed", "the gate opens", [wall(160, 110, 150), ...gateAndButton(160, 95, 330, 175, 120), wall(240, 230, 470, 16, 0.14)], [p("weight", 160, 20), ball(210, 190)], 4],
-  laser: ["The light hits something", "the gate opens", [p("laser", 40, 185, { gate: "g" }), p("gate", 360, 185, { id: "g", w: 14, h: 100 }), wall(150, 232, 200), wall(365, 246, 230, 16, 0.12)], [p("crate", 200, 20), ball(290, 200)], 4],
-  mirror: ["Light hits the mirror", "it turns the corner", [p("laser", 60, 200, { gate: "g" }), p("mirror", 300, 200, { angle: -3 * D }), p("gate", 420, 200, { id: "g", w: 14, h: 90 }), wall(300, 80, 90, 16, 0, { glass: true })], [p("crate", 300, 20)], 4],
+  laser: ["The laser shines into the eye", "the gate opens", [p("laser", 50, 80), p("eye", 330, 80, { gate: "g" }), p("gate", 300, 180, { id: "g", w: 14, h: 90 }), wall(240, 232, 440, 16, 0.12)], [ball(70, 160)], 4],
+  eye: ["Light shines into the eye", "the gate opens", [p("laser", 50, 80), p("button", 110, 207, { gate: "h", w: 60 }), p("gate", 190, 80, { id: "h", w: 14, h: 60 }), p("eye", 330, 80, { gate: "g" }), p("gate", 300, 180, { id: "g", w: 14, h: 90 }), wall(125, 222, 200), wall(350, 232, 250, 16, 0.12)], [p("weight", 110, 130), ball(262, 180)], 5],
+  mirror: ["Light hits the mirror", "it turns the corner", [p("laser", 50, 60), p("mirror", 300, 60), p("eye", 300, 170, { gate: "g" }), p("gate", 200, 190, { id: "g", w: 14, h: 70 }), wall(150, 232, 260, 16, 0.12)], [ball(60, 180)], 4],
   oneway: ["From above the ball gets through", "from below it cannot", [p("oneway", 150, 130), p("oneway", 330, 130, { angle: Math.PI }), wall(240, 240, 440)], [ball(150, 40), ball(330, 40)], 4],
   zipline: ["The ball drops in the basket", "the basket rides away", [p("zipline", 90, 110, { x2: 380, y2: 190, speed: 0.5 })], [ball(90, 20)], 4],
   saw: ["Something touches the blade", "the saw cuts it up", [p("saw", 240, 170), wall(240, 250, 440)], [p("crate", 240, 30)], 3],
@@ -88,7 +89,7 @@ const ASKS = {
   switch: "The machine has a plug but no power. What could turn it on, and who presses it?", lamp: "What wakes you up in the morning?", dog: "Who is the cat afraid of?", bone: "What does a dog like best?",
   tap: "How could the bucket get heavy enough?", toaster: "What throws up your bread in the morning?", clock: "Who can wake somebody without touching them?", lens: "How can light get hot enough to burn?", mousewheel: "Who could make power by running?", umbrella: "How could something fall slowly?",
   car: "Who could drive up the hill? What starts it?", truck: "Who carries heavy things? When does it leave?", firetruck: "Who do you call when something burns?", train: "Who takes passengers to the other side?",
-  vacuum: "How could you pull the crate closer?", platform: "What could make a bridge?",
+  eye: "What wakes an eye that is asleep?", vacuum: "How could you pull the crate closer?", platform: "What could make a bridge?",
 };
 // A level can ask its own question (`hint.ask`).
 export const askOf = (hint) => hint.ask || ASKS[(hint.parts?.[0] || hint.part || {}).type] || null;
@@ -100,7 +101,7 @@ const DID = {
   trampoline: "The trampoline bounced it", bumper: "The bumper kicked it", spring: "The spring threw it", seesaw: "The seesaw tipped", pinwheel: "The pinwheel spun", gear: "The wheel rolled", gears: "The gears turned",
   domino: "The dominoes fell", bowlingpin: "The pin fell over", crate: "The crate landed", weight: "The weight dropped", bucket: "The bucket caught it", balloon: "The balloon rose",
   fan: "The fan blew", vacuum: "The vacuum pulled", conveyor: "The belt carried it", accelerator: "The booster shot it", cannon: "The cannon fired", magnet: "The magnet pulled", vortex: "The vortex pulled",
-  portal: "The portal moved it", button: "The button opened the gate", laser: "The light opened the gate", mirror: "The mirror turned the light", zipline: "The basket rode off", saw: "The saw cut it", tnt: "The dynamite blew up", scissors: "The scissors snipped", "scissors:pop": "The blades popped the balloon",
+  portal: "The portal moved it", button: "The button opened the gate", laser: "The light opened the gate", eye: "The eye saw the light", mirror: "The mirror turned the light", zipline: "The basket rode off", saw: "The saw cut it", tnt: "The dynamite blew up", scissors: "The scissors snipped", "scissors:pop": "The blades popped the balloon",
   "mouse:flee": "The mouse ran away", "mouse:cheese": "The mouse smelled cheese", cat: "The cat woke up", "cat:flee": "The cat ran away", dog: "The dog woke up", "dog:bone": "The dog smelled the bone", candle: "The flame burned it", pulley: "The pulley lifted it", jack: "The jack-in-the-box jumped", switch: "The switch turned on the power", lamp: "The light came on",
   tap: "The water ran", toaster: "The toaster popped", clock: "The alarm clock rang", lens: "The hot spot burned it", mousewheel: "The mouse made power", "mouse:wheel": "The mouse ran in its wheel", umbrella: "The umbrella opened",
   car: "The car drove off", truck: "The truck took the load", "truck:tip": "The truck tipped it out", firetruck: "The fire engine put it out", train: "The train rode off",

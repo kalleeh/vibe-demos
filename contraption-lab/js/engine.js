@@ -1,7 +1,7 @@
 // Core simulation: build/run/reset state machine, player part placement, dwell win.
 
 import { buildWorld } from "./level.js";
-import { makePart, conveyorDir, PULLEY, FLIPS } from "./parts.js";
+import { makePart, conveyorDir, PULLEY, FLIPS, EYE_MS } from "./parts.js";
 import { tickGadgets } from "./gadgets.js";
 import { cordsOf, isLive } from "./power.js";
 import { aabbOverlap, reflect, raySegmentIntersect, rayCircleIntersect, pointInCone, pickPart } from "./geom.js";
@@ -36,7 +36,7 @@ const SEE_THROUGH = new Set(["rope", "goal", "portal", "vortex"]);
 const PLANKS = new Set(["wall", "ramp", "platform", "ice", "sticky", "pipe", "conveyor"]);
 const INLAID = new Set(["conveyor", "accelerator", "fan", "oneway"]);
 // Round parts, animals and the like look and work the same whichever way they are turned.
-const NO_TURN = new Set(["cat", "mouse", "dog", "bone", "candle", "switch", "lamp", "lens", "mousewheel", "umbrella", "clock", "tap", "outlet", "cheese", "balloon", "bumper", "vortex", "saw", "gear"]);
+const NO_TURN = new Set(["eye", "cat", "mouse", "dog", "bone", "candle", "switch", "lamp", "lens", "mousewheel", "umbrella", "clock", "tap", "outlet", "cheese", "balloon", "bumper", "vortex", "saw", "gear"]);
 export function isRotatable(type) { return !MULTI_BODY_TYPES.has(type) && !NO_TURN.has(type) && !FLIPS.has(type); }
 
 export function portalExit(toPortal) {
@@ -668,6 +668,15 @@ export class Sim {
           else if (!blocked && gp._retracted && !this.level.patient) { m.Body.setPosition(gate, { x: gp._solidX, y: gp._solidY }); gp._retracted = false; }
         }
       }
+      else if (pl.partType === "eye") {
+        pl._lit = this.elapsed - (pl._litAt ?? -1e9) < 50; pl._seen = pl._lit ? pl._seen + dtMs : 0;
+        const open = pl._seen >= EYE_MS && this._awake(pl.gate);
+        for (const gate of this._gatesOf(pl.gate)) {
+          const gp = gate.plugin;
+          if (open && !gp._retracted) { this._emit("button", { x: f.position.x, y: f.position.y }); this._tell(f); m.Body.setPosition(gate, { x: gp._solidX, y: gp._solidY - 10000 }); gp._retracted = true; }
+          else if (!open && gp._retracted && !this.level.patient) { m.Body.setPosition(gate, { x: gp._solidX, y: gp._solidY }); gp._retracted = false; }
+        }
+      }
       else if (pl.partType === "mouse" && this.strict) this._walkMouse(f, pl, dtMs);
       else if (pl.partType === "cat") this._walkCat(f, pl, dtMs);
       else if (pl.partType === "dog") this._walkDog(f, pl, dtMs);
@@ -753,9 +762,17 @@ export class Sim {
   }
 
   // Refresh every laser's beam without running (the build view shows where it points).
-  aimLasers() { for (const b of this.bodies) if (b.plugin?.partType === "laser") this._castLaser(b); }
+  // While building: where the light goes, and (`_beamDim`) where it will go once the gates in its
+  // way are open, so a mirror can be aimed. An eye on that line opens to show it is hit.
+  aimLasers() {
+    const eyes = this.bodies.filter(b => b.plugin?.partType === "eye"); for (const e of eyes) e.plugin._litAt = null;
+    for (const b of this.bodies) if (b.plugin?.partType === "laser") { b.plugin._beamDim = null; if (eyes.length) { this._castLaser(b, true); b.plugin._beamDim = b.plugin._beamPoints; } }
+    for (const e of eyes) { e.plugin._lit = e.plugin._litAt != null; e.plugin._litAt = null; }
+    for (const b of this.bodies) if (b.plugin?.partType === "laser") this._castLaser(b);
+    for (const e of eyes) e.plugin._litAt = null;
+  }
 
-  _castLaser(f) {
+  _castLaser(f, throughGates = false) {
     const pl = f.plugin;
     // Cast a beam from the emitter, reflecting off mirror-part edges, until it
     // either hits a non-mirror DYNAMIC body (a trip — the beam is "blocked" and
@@ -767,7 +784,7 @@ export class Sim {
     let origin = { x: f.position.x, y: f.position.y };
     let dir = { x: Math.cos(angle), y: Math.sin(angle) };
     const points = [origin];
-    let blocked = false;
+    let blocked = false, eye = null;
     const maxBounces = pl.maxBounces || 6;
     const W = this.level.world.w, H = this.level.world.h;
     const boundsEdges = [
@@ -775,35 +792,36 @@ export class Sim {
       [{ x: W, y: H }, { x: 0, y: H }], [{ x: 0, y: H }, { x: 0, y: 0 }],
     ];
     for (let bounce = 0; bounce < maxBounces; bounce++) {
-      let best = null, bestKind = null;
+      let best = null, bestKind = null, bestBody = null;
       for (const b of this.bodies) {
-        if (b === f) continue;
+        if (b === f || (throughGates && b.plugin?.partType === "gate")) continue;
         const isMirror = b.plugin && b.plugin.partType === "mirror";
         const solid = this.strict && b.isStatic && !b.isSensor && !b.plugin?.glass && b.plugin?.partType !== "boundary" && b.plugin?.partType !== "zipline";
         if (!isMirror && b.isStatic && !solid) continue;
         const kind = isMirror ? "mirror" : b.isStatic ? "wall" : "body";
         if (b.circleRadius) {
           const hit = rayCircleIntersect(origin, dir, b.position, b.circleRadius);
-          if (hit && (!best || hit.t < best.t)) { best = hit; bestKind = kind; }
+          if (hit && (!best || hit.t < best.t)) { best = hit; bestKind = kind; bestBody = b; }
         } else if (b.vertices) {
           const vs = b.vertices;
           for (let i = 0; i < vs.length; i++) {
             const hit = raySegmentIntersect(origin, dir, vs[i], vs[(i + 1) % vs.length]);
-            if (hit && (!best || hit.t < best.t)) { best = hit; bestKind = kind; }
+            if (hit && (!best || hit.t < best.t)) { best = hit; bestKind = kind; bestBody = b; }
           }
         }
       }
       for (const [a, c] of boundsEdges) {
         const hit = raySegmentIntersect(origin, dir, a, c);
-        if (hit && (!best || hit.t < best.t)) { best = hit; bestKind = "bounds"; }
+        if (hit && (!best || hit.t < best.t)) { best = hit; bestKind = "bounds"; bestBody = null; }
       }
       if (!best) break; // shouldn't happen (bounds always eventually hit), but never hang
       points.push(best.point);
       if (bestKind === "mirror") { origin = best.point; dir = reflect(dir, best.normal); continue; }
+      if (bestBody?.plugin?.partType === "eye") { eye = bestBody; eye.plugin._litAt = this.elapsed; }
       if (bestKind === "body") blocked = true;
       break; // body hit or bounds hit both terminate the beam
     }
-    pl._blocked = blocked;
+    pl._blocked = blocked || !!eye;
     pl._beamPoints = points;
     return blocked;
   }

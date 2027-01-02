@@ -6,7 +6,7 @@
 // layersOf(body, opts) says which pictures make up a part and how each is turned. A painter is
 // (g, w, h, state): g is a 2D context with its origin in the middle of the part.
 import { worldToScreen } from "./geom.js";
-import { conveyorDir } from "./parts.js";
+import { conveyorDir, EYE_MS } from "./parts.js";
 import { motionOf, springy, wobble } from "./motion.js";
 import { bodyOwnSize, barFrame, linkColor } from "./part-art.js";
 
@@ -451,6 +451,13 @@ const ART = {
     box(g, -14, -11.5, 20, 23, 4); paint(g, down(g, 24, C.red), 2.1); poly(g, 5, -7, 14, -11, 14, 11, 5, 7); paint(g, down(g, 22, C.steel), 1.9); g.beginPath(); g.ellipse(14, 0, 3.2, 9.5, 0, 0, TAU); paint(g, hit ? "#a8f2a0" : "#fff3a6", 1.6);
     for (const x of [-9, -4.5, 0]) line(g, "rgba(90,15,10,.7)", 1.6, x, -6.5, x, 6.5); gloss(g, -11, -9.6, 14, 2, 0.6);
   },
+  eye(g, w, h, st) { // a glass eye in a brass ring: shut in the dark, wide open in the light. st: `colour|lit`
+    const [col, lit] = String(st || "#ff6b5e|0").split("|");
+    circle(g, 0, 0, 23.5); paint(g, down(g, 48, C.brass), 2.3); circle(g, 0, 0, 18.5); paint(g, col, 1.8);
+    circle(g, 0, 0, 14.5); paint(g, lit === "1" ? "#fffdf2" : "#f2c9a0", 2);
+    if (lit === "1") { circle(g, 0, 0, 8.6); paint(g, "#3d9be0", 1.6); circle(g, 0, 0, 4.4); paint(g, INK, 0); circle(g, -3, -3.4, 2.5); paint(g, "#fff", 0); }
+    else { g.lineCap = "round"; g.strokeStyle = INK; g.lineWidth = 2.4; g.beginPath(); g.arc(0, -4, 10.5, 0.42, Math.PI - 0.42); g.stroke(); for (const a of [0.75, Math.PI / 2, Math.PI - 0.75]) line(g, INK, 2, Math.cos(a) * 10.5, -4 + Math.sin(a) * 10.5, Math.cos(a) * 14.2, -4 + Math.sin(a) * 14.2); }
+  },
   mirror(g, w, h) {
     mid(g, w - 2, h - 1.4, 4); paint(g, down(g, h, C.brass), 2); box(g, -w / 2 + 8, -h / 2 + 2.6, w - 16, h - 5.2, 1.5); paint(g, lin(g, -w / 2, 0, w / 2, 0, ["#d5f2fb", "#ffffff", "#9fd6ea", "#eafaff", "#a9dcee"]), 1.3);
     spread(w - 24, 34, x => line(g, "#fff", 2.2, x - 3, 3, x + 3, -3)); for (const d of [-1, 1]) screw(g, d * (w / 2 - 4.5), 0, 2);
@@ -499,7 +506,7 @@ const ART = {
 };
 
 // Parts that have no other drawing: every theme uses this one.
-export const WORKSHOP_ONLY = new Set(["cat", "dog", "bone", "candle", "pulley", "jack", "switch", "lamp", "tap", "toaster", "clock", "lens", "mousewheel", "umbrella", "car", "truck", "firetruck", "train"]);
+export const WORKSHOP_ONLY = new Set(["eye", "cat", "dog", "bone", "candle", "pulley", "jack", "switch", "lamp", "tap", "toaster", "clock", "lens", "mousewheel", "umbrella", "car", "truck", "firetruck", "train"]);
 
 // ---- which pictures a part is made of ----
 const sizeOfTub = (body) => { // bucket and basket: bottom, left wall, right wall
@@ -567,6 +574,7 @@ function layersOf(body, opts) {
       const upright = type === "wall" ? barFrame(body) : (({ w, h }) => ({ len: w, thick: h, angle: a }))(bodyOwnSize(body));
       return [L(pl.brittle ? "bricks" : pl.glass ? "glass" : type, upright.len, upright.thick, { a: upright.angle, ...(type === "trampoline" ? { sy: 1 - flash * 0.4, py: 26 } : {}), pad: type === "trampoline" ? 26 : type === "sticky" ? 12 : 4 })];
     }
+    case "eye": { const q = 1 + wobble(M.since("lit", !!pl._lit), 260, 190) * 0.14; return [L("eye", 48, 48, { pad: 6, a: 0, sx: 2 - q, sy: q, state: `${linkColor(pl.gate)}|${pl._lit ? 1 : 0}` })]; }
     case "laser": return [L("laser", 26, 26, { pad: 8, state: pl._blocked ? "1" : "" })];
     case "tnt": { const s = bodyOwnSize(body); const k = pl._lit && M.live ? Math.sin(now / 38) * 0.06 : 0; return [L("tnt", s.w, s.h, { sx: 1 + k, sy: 1 + k, pad: 26, state: pl._lit ? "1" : "" })]; }
     case "scissors": if (pl.wall) return [L("snips", 92, 34, { pad: 12, state: pl._shut ? "1" : "" })]; return [L("scissors", 30, 30, { pad: 14, state: pl._spent ? "1" : "" })];
@@ -664,6 +672,10 @@ export function drawWorkshopPart(ctx, body, t, opts = {}) {
     for (let i = 0; i < 3; i++) { const k = moving ? (now / 900 + i / 3) % 1 : i / 3; ctx.globalAlpha = 0.75 * (1 - k); circle(ctx, x0 - d * k * 42, y0 - k * 34, (train ? 5 : 3) + k * 9); paint(ctx, "#fffaf0", 1.4, "#8d8178"); }
   } else if (pl.partType === "car" && moving && pl._left > 0 && Math.abs(motionOf(body, opts).speed) > 1.2) { // dust behind the wheels
     ctx.translate(c.x, c.y); ctx.rotate(body.angle); ctx.scale(s, s); for (let i = 0; i < 4; i++) { const k = (now / 420 + i / 4) % 1; ctx.globalAlpha = 0.6 * (1 - k); circle(ctx, -pl.dir * (24 + k * 34), 13 - k * (7 + i * 3), 2.5 + k * 6); paint(ctx, "#e9dcc4", 1.2, "#a8977c"); }
+  } else if (pl.partType === "eye" && pl._lit && moving) { // it looks for a moment, then opens its gate
+    const k = Math.min(1, pl._seen / EYE_MS); ctx.translate(c.x, c.y); ctx.scale(s, s); ctx.lineCap = "round";
+    if (k >= 1) { const g = ctx.createRadialGradient(0, 0, 20, 0, 0, 46); g.addColorStop(0, "rgba(255,240,150,.55)"); g.addColorStop(1, "rgba(255,240,150,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 46, 0, TAU); ctx.arc(0, 0, 24, 0, TAU, true); ctx.fill(); }
+    ctx.strokeStyle = k < 1 ? "#fff" : "#7be07a"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, 21, -Math.PI / 2, -Math.PI / 2 + k * TAU); ctx.stroke();
   } else if (pl.partType === "candle" && pl._lit) { // a flame that flickers
     const k = moving || (!opts.running && !opts.reducedMotion) ? Math.sin(now / 90) * 0.06 + Math.sin(now / 37) * 0.04 : 0, r = 42 * (1 + k); ctx.translate(c.x, c.y); ctx.rotate(0); ctx.scale(s, s);
     const q = ctx.createRadialGradient(0, -35, 2, 0, -35, r); q.addColorStop(0, "rgba(255,210,90,.6)"); q.addColorStop(1, "rgba(255,190,60,0)"); ctx.fillStyle = q; circle(ctx, 0, -35, r); ctx.fill();
@@ -747,10 +759,10 @@ export function workshopIcon(type, px = 42) {
   const names = ICON_LAYERS[type] || [type]; if (type !== "rope" && !ART[names[0]]) return null;
   const size = px * 3;
   if (!icons.has(type + px)) {
-    const c = Object.assign(document.createElement("canvas"), { width: 400, height: 400 }), g = c.getContext("2d"), [w, h, turn] = ICON[type] || [{ ball: 36, cheese: 30, laser: 26, outlet: 26, mouse: 34, scissors: 92, cat: 60, crate: 56, weight: 50, tnt: 40, balloon: 44, saw: 48, bumper: 52, vacuum: 52, portal: 56, dog: 70, bone: 38, candle: 22, pulley: 44, jack: 60, switch: 56, lamp: 50, tap: 56, toaster: 68, clock: 46, lens: 60, mousewheel: 84, umbrella: 40, car: 62, truck: 108, firetruck: 92, train: 116 }[type] || 60, { cheese: 22, outlet: 34, mouse: 20, scissors: 34, cat: 34, dog: 38, bone: 16, candle: 44, pulley: 44, jack: 50, switch: 40, lamp: 32, tap: 30, toaster: 44, clock: 46, umbrella: 56, car: 30, truck: 48, firetruck: 40, train: 48 }[type] || 0, 0];
+    const c = Object.assign(document.createElement("canvas"), { width: 400, height: 400 }), g = c.getContext("2d"), [w, h, turn] = ICON[type] || [{ ball: 36, eye: 48, cheese: 30, laser: 26, outlet: 26, mouse: 34, scissors: 92, cat: 60, crate: 56, weight: 50, tnt: 40, balloon: 44, saw: 48, bumper: 52, vacuum: 52, portal: 56, dog: 70, bone: 38, candle: 22, pulley: 44, jack: 60, switch: 56, lamp: 50, tap: 56, toaster: 68, clock: 46, lens: 60, mousewheel: 84, umbrella: 40, car: 62, truck: 108, firetruck: 92, train: 116 }[type] || 60, { cheese: 22, outlet: 34, mouse: 20, scissors: 34, cat: 34, dog: 38, bone: 16, candle: 44, pulley: 44, jack: 50, switch: 40, lamp: 32, tap: 30, toaster: 44, clock: 46, umbrella: 56, car: 30, truck: 48, firetruck: 40, train: 48 }[type] || 0, 0];
     g.translate(200, 200); g.scale(2.4, 2.4); g.lineJoin = "round";
     if (type === "rope") { for (const [q, col] of [[9, INK], [5, "#e6bf7c"]]) { g.strokeStyle = col; g.lineWidth = q; g.lineCap = "round"; g.beginPath(); g.moveTo(0, -24); g.bezierCurveTo(14, -8, -14, 6, 0, 24); g.stroke(); } }
-    else names.forEach(n => { g.save(); if (n !== "stand" && n !== "wheel") g.rotate(turn); else if (n === "wheel") g.translate(-7, 11); if (n === "flame") g.translate(0, -36); if (n === "jack") g.translate(0, 26); if (n === "pulleyPan") { for (const [lw, c] of [[5, INK], [2.6, "#e6bf7c"]]) line(g, c, lw, 21, 0, 21, 36); g.translate(21, 40); } const pts = type === "wedge" ? [{ x: -30, y: 24 }, { x: 30, y: 24 }, { x: 30, y: -30 }] : null; ART[n](g, n === "pulleyPan" ? 46 : w, n === "pulleyPan" ? 10 : h || w, n === "gate" ? linkColor("g1") : n === "button" ? "#ff6b5e|0" : n === "mouse" ? "0" : n === "cat" || n === "dog" ? "sleep" : n === "candle" || n === "lamp" || n === "jack" ? "1" : type === "gear" || type === "gears" ? "brass" : "", pts); if (n === "conveyor") for (const x of [-15, 0, 15]) for (const [lw, col] of [[5.4, INK], [3, "#ffd23f"]]) line(g, col, lw, x - 3, -4.6, x + 3, 0, x - 3, 4.6); g.restore(); });
+    else names.forEach(n => { g.save(); if (n !== "stand" && n !== "wheel") g.rotate(turn); else if (n === "wheel") g.translate(-7, 11); if (n === "flame") g.translate(0, -36); if (n === "jack") g.translate(0, 26); if (n === "pulleyPan") { for (const [lw, c] of [[5, INK], [2.6, "#e6bf7c"]]) line(g, c, lw, 21, 0, 21, 36); g.translate(21, 40); } const pts = type === "wedge" ? [{ x: -30, y: 24 }, { x: 30, y: 24 }, { x: 30, y: -30 }] : null; ART[n](g, n === "pulleyPan" ? 46 : w, n === "pulleyPan" ? 10 : h || w, n === "gate" ? linkColor("g1") : n === "button" ? "#ff6b5e|0" : n === "eye" ? "#4db8ff|1" : n === "mouse" ? "0" : n === "cat" || n === "dog" ? "sleep" : n === "candle" || n === "lamp" || n === "jack" ? "1" : type === "gear" || type === "gears" ? "brass" : "", pts); if (n === "conveyor") for (const x of [-15, 0, 15]) for (const [lw, col] of [[5.4, INK], [3, "#ffd23f"]]) line(g, col, lw, x - 3, -4.6, x + 3, 0, x - 3, 4.6); g.restore(); });
     const at = (name, r, ...xy) => { for (let i = 0; i < xy.length; i += 2) { g.save(); g.translate(xy[i], xy[i + 1]); ART[name](g, r, r, ""); g.restore(); } };
     if (type === "car") at("carkey", 8, -40, 3), at("tyre", 18, -18, 7, 18, 7); if (type === "firetruck") at("tyre", 19, -28, 11, 27, 11); if (type === "truck") { at("truckbed", 2, -50, 12); at("tyre", 20, -36, 14, -14, 14, 37, 14); } if (type === "train") { at("trainwheel", 15, -47, 16.5, -25, 16.5); at("trainwheel", 13, 4, 17.5, 42, 17.5); g.save(); g.translate(55, 6); ART.flap(g, 6, 36); g.restore(); } if (type === "clock") line(g, INK, 2.6, 0, -6, 0, 1, 6, 5);
     // crop to what was drawn
