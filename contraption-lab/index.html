@@ -120,10 +120,11 @@
 
   <dialog id="levelMenu"></dialog>
   <dialog id="tryDlg" class="trydlg" aria-labelledby="tryTitle">
+    <p id="tryNew" class="trynew" hidden>New part</p>
     <h3 id="tryTitle"></h3>
     <canvas id="tryCanvas" role="img"></canvas>
     <p class="tryline"><span id="tryCause"></span> <b aria-label="so">→</b> <span id="tryEffect"></span></p>
-    <form method="dialog"><menu><button value="cancel">Close</button></menu></form>
+    <form method="dialog"><menu><button id="tryBtn" value="cancel">Close</button></menu></form>
   </dialog>
   <dialog id="accountDlg" class="account">
     <form method="dialog">

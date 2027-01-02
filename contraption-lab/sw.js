@@ -1,12 +1,12 @@
 /* Contraption Lab — minimal offline shell SW */
-const CACHE = "vibe-contraption-lab-v33";
+const CACHE = "vibe-contraption-lab-v34";
 const SHELL = [
   "./","./index.html","./style.css","./manifest.webmanifest","./icon.svg",
   "./vendor/matter.min.js",
   "./js/main.js","./js/engine.js","./js/parts.js","./js/level.js","./js/levels/official.js",
   "./js/levels/lab.js","./js/levels/stages.js","./js/levels/machines.js","./js/camera.js","./js/workshop-art.js","./js/sprites.js",
   "./js/render.js","./js/part-art.js","./js/backdrop.js","./js/input.js","./js/progress.js","./js/theme.js","./js/geom.js",
-  "./js/cloud.js","./js/auth-ui.js","./js/editor.js","./js/browse.js","./js/power.js","./js/gadgets.js","./js/motion.js","./js/turn.js","./js/learn.js","./js/fx.js","./js/sound.js","./js/part-icons.js",
+  "./js/cloud.js","./js/auth-ui.js","./js/editor.js","./js/browse.js","./js/power.js","./js/gadgets.js","./js/motion.js","./js/touch.js","./js/turn.js","./js/learn.js","./js/fx.js","./js/sound.js","./js/part-icons.js",
   "./assets/parts/ball.png","./assets/parts/balloon.png","./assets/parts/bowlingpin.png",
   "./assets/parts/bucket.png","./assets/parts/conveyor.png","./assets/parts/crate.png",
   "./assets/parts/domino.png","./assets/parts/fan.png","./assets/parts/gear.png",

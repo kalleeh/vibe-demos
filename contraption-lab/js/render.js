@@ -546,7 +546,7 @@ export function drawWorld(ctx, state, transform, theme, opts = {}) {
   (opts.themeId === "toy" ? drawWorkshopRopes : drawRopes)(ctx, state.bodies, t);
 
   // bodies
-  const isBall = (b) => b.plugin && b.plugin.partType === "ball"; // drawn last, so nothing placed over it hides it
+  const isBall = (b) => b.plugin && b.plugin.partType === "ball" && !b.plugin._held; // drawn last, so nothing placed over it hides it
   for (const body of [...shown.filter(b => !isBall(b)), ...shown.filter(isBall)]) {
     if (body.plugin && body.plugin.partType === "boundary") continue;
     // The goal body is a sensor-only marker; drawGoal() above already drew the

@@ -110,6 +110,12 @@
 [data-theme="toy"] .topbar .wordmark, [data-theme="toy"] .topbar .wordmark * { color:#3b2618; }
 
 * { box-sizing: border-box; }
+/* A game, not a document: a resting finger must not select anything or open the Copy menu. */
+html { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-text-size-adjust:100%; }
+body * { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+body :is(input, textarea, [contenteditable]) { -webkit-user-select:text; user-select:text; }
+.objective, .topbar, .stagewrap, .dock { touch-action:none; } .stagebar { touch-action:pan-x; }
+.topbar :is(button, select, a), .dock button { touch-action:manipulation; }
 [hidden]{ display:none !important; }
 button, select, input, label { font-family: var(--font-body); }
 button, select, .topbar, .dock, .palette, dialog, label, .navbtn {
@@ -257,8 +263,10 @@ body:not([data-screen="play"]) { grid-template:"top" auto "screen" minmax(0,1fr)
 .partctl button[hidden] { display:none; }
 .trydlg menu { justify-content:center; }
 .trydlg canvas { display:block; width:100%; aspect-ratio:16/9; border-radius:12px; }
+.trynew { display:inline-block; margin:0 0 6px; padding:3px 12px; border-radius:99px; background:var(--accent); color:var(--accent-ink); font-weight:700; font-size:13px; } .trynew[hidden] { display:none; }
+.trydlg menu .go { min-height:46px; padding:8px 26px; border:none; font-family:var(--font-display); font-weight:600; font-size:18px; background:linear-gradient(180deg,#ffe08a,var(--accent) 55%,var(--accent-deep)); color:var(--accent-ink); box-shadow:0 4px 0 var(--accent-deep); }
 .tryline { margin:12px 0 2px; font-family:var(--font-display); font-weight:600; font-size:clamp(16px,4.4vw,20px); line-height:1.3; text-wrap:balance; } .tryline b { color:var(--accent); }
-@media (max-height:430px){ .trydlg { width:min(94vw,410px); padding:10px 14px; } .trydlg h3 { margin:0 0 6px; } .tryline { margin:6px 0 0; } }
+@media (max-height:430px){ .trydlg { width:min(94vw,410px); padding:10px 14px; } .trydlg h3 { margin:0 0 6px; } .tryline { margin:6px 0 0; font-size:15px; } .trydlg canvas { width:min(100%,290px); margin:0 auto; } .trydlg .trynew { margin:0 6px 0 0; } .trydlg .trynew:not([hidden]) + h3 { display:inline-block; } .trydlg menu { margin-top:6px; padding-top:0; } }
 /* "What happened": the chain of causes on the win card */
 .chainttl { margin-top:12px; font-size:13px; font-weight:600; opacity:.8; }
 .chain { list-style:none; margin:6px 0 0; padding:0 2px 4px; display:flex; flex-wrap:wrap; justify-content:center; gap:8px 4px; }
@@ -446,7 +454,8 @@ dialog#levelMenu button[data-id] {
   border:1px solid var(--surface-line); border-radius:var(--radius-sm);
   cursor:pointer; transition:transform .08s ease, border-color .12s ease;
 }
-dialog#levelMenu button[data-id]:hover { filter:brightness(1.12); }
+dialog#levelMenu button[data-id]:disabled { opacity:.5; cursor:not-allowed; filter:none; transform:none; } dialog#levelMenu .lock { margin-left:auto; flex:none; }
+dialog#levelMenu button[data-id]:not(:disabled):hover { filter:brightness(1.12); }
 dialog#levelMenu button[data-id]:active { transform:scale(.98); }
 dialog#levelMenu button[data-id] .n { font-family:var(--font-display); font-weight:600; color:var(--muted); font-size:.85rem; min-width:1.6em; }
 dialog#levelMenu button[data-id].solved { border-color:var(--goal); }

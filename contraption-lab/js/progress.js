@@ -23,6 +23,18 @@ export function recordSolve(levelId, parts, ms) {
   return merged[levelId];
 }
 export const isSolved = (levelId) => !!getProgress()[levelId]?.solved;
+// In a list that is played in order, a level opens when the one before it is solved (and what
+// was solved once stays open).
+export const isOpen = (levels, i, progress = getProgress()) => i <= 0 || !!progress[levels[i].id]?.solved || !!progress[levels[i - 1].id]?.solved;
+
+// Parts the player has been shown, so each one is introduced once. Parts of solved levels count.
+const SEEN = "cl.seen";
+export function seenParts(levels = []) {
+  let list = []; try { list = JSON.parse(localStorage.getItem(SEEN)) || []; } catch {}
+  const p = getProgress();
+  return new Set([...list, ...levels.filter(l => p[l.id]?.solved).flatMap(l => l.inventory.map(i => i.type))]);
+}
+export function markSeen(types) { try { localStorage.setItem(SEEN, JSON.stringify([...new Set([...seenParts(), ...types])])); } catch {} }
 
 // --- Phase 2: cloud sync shaping (pure) ---
 

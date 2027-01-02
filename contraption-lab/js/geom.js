@@ -4,8 +4,8 @@ export const snap = (v, grid) => Math.round(v / grid) * grid;
 // committed position both snap to it.
 export const PLACE_GRID = 20;
 
-// Rotation model shared by the play UI (⟲/⟳ buttons, R/[/] keys, two-finger
-// twist) and the solvability verifier: every placed part's angle sits on an
+// Rotation model shared by the play UI (⟲/⟳ buttons, R/[/] keys, the ring
+// and the wheel) and the solvability verifier: every placed part's angle sits on an
 // absolute 15° grid. Part default angles (parts.js) are themselves on this grid,
 // so any angle the verifier's solutions use is reachable by the UI's controls.
 export const ROTATE_STEP = Math.PI / 12;

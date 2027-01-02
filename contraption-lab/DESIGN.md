@@ -18,6 +18,7 @@ demo; **read it before touching levels, parts, or the engine.**
 | `js/levels/stages.js`, `js/levels/machines.js` | The stages (dominoes, mouse, rope, laser, …) and the 13 machines put together from them |
 | `js/workshop-art.js` | All parts, ropes, shadows and tray pictures of the default theme, "Inventor's Workshop" (id `toy`). A new part needs a painter here (`ART` + `layersOf`) as well as the shared art |
 | `js/motion.js` | Springs, leaning, landing and strides for those drawings. It only looks at the bodies (`motionOf`) and keeps its own notes, so it can never change a run. No image files: a pose is a picture `state` (`run0`-`run5`), the rest is `sx`/`sy`/`slide` on a layer. At rest under reduced motion; while building only the animals breathe and blink |
+| `js/touch.js` | One hand at a time: while a finger holds something, all other touches (a resting palm) are ignored everywhere; very large contacts always are. Also blocks iOS text selection and its Copy menu |
 | `js/theme.js` | Theme list (first = default). Only a theme the player picks is stored (`cl.look`) |
 | `js/camera.js` | What part of the world the field shows: all of it, or one stage; glides, or cuts under reduced motion |
 | `js/levels/lab.js` | 30 "Lab" levels (`LAB_LEVELS`), one small puzzle per special mechanic, and the vehicle machine "Rush Hour" |
@@ -205,7 +206,7 @@ A run ends as `won` or `lost` with `lostReason` `"fell"`, `"stuck"` (the ball ha
 Drag a tile onto the field, or click a tile and then the field. Press a placed part to select
 it; keep holding and slide to move it; slide it off the field, press ✕ or `Delete` to take it
 back. **A plain tap never removes anything.** Turn a part by dragging the knob on the ring around it,
-with the mouse wheel, a two-finger twist, or ⟲/⟳ and `R`/`]`, `Shift+R`/`[` (one tap = 15°, hold = keep
+with the mouse wheel, or ⟲/⟳ and `R`/`]`, `Shift+R`/`[` (one tap = 15°, hold = keep
 turning). Round parts and animals do not turn (`NO_TURN`). Without a pointer: Enter on a tile, arrows, Enter; `,` and `.` step
 through placed parts; Space runs. Positions snap to 20 px; angles are free in whole degrees but click
 into place within 4° of every 15° (`turn.js settle`), so every documented solution is easy to hit; default angles in
@@ -247,6 +248,8 @@ Unfinished drafts are kept in `localStorage` (`cl.draft`).
 - Nothing may be put on top of something else (`Sim.blockedBy` / `Sim.fits`): parts may touch, planks may join planks and walls, and belts, boosters, fans and one-way plates may lie in a floor. A drop on a taken spot goes back to where it came from; a part that was *turned* into something gets a red outline and Run points at it. Not enforced in community levels, which may have been solved with overlapping parts. The verifier rejects a solution that does not fit.
 - In a level with stages the big button leads to the next stage that still misses a part (`nextStop()` in `main.js`; right or wrong does not matter) and becomes Run when every stage has its number of parts. "Test" runs the machine as it is.
 - With rules 2 a saw also cuts what touches it with a corner. In the built-in levels the box always *falls* onto the saw: a part should never have to sit right next to the thing it works on.
+- The twenty levels open one by one (`isOpen()` in `progress.js`); Practice, Lab and community levels are always open.
+- A part the player has not met is introduced with its "?" demo before the level starts (`introduce()`), once per browser (`cl.seen`; parts of solved levels count as met).
 - A part is chosen only by tapping its tile, for one placement. A press on the empty field places nothing; it shows the dragging hand (`showHand()`), which also runs until the first part is placed for a player who has not solved anything yet.
 - A spot that is taken shows a red cross above the part (and above the finger); an orange turn sign means it fits once it is turned.
 

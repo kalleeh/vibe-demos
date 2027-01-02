@@ -25,7 +25,7 @@ const rectOf = (b) => ({ x: b.bounds.min.x, y: b.bounds.min.y, w: b.bounds.max.x
 // The only two part types whose build() returns more than one body (rope's
 // segment chain, gears' driver+follower pair) — everything else is exactly
 // one body, so a single Body.setAngle unambiguously rotates "the part". The
-// two-finger rotate gesture is scoped to single-body parts only: rotating a
+// rotation UI is scoped to single-body parts only: rotating a
 // multi-body part risks misaligning geometry computed for a fixed relative
 // offset (e.g. gears' driver/follower gap), and neither is tray-placeable in
 // a way where rotation is meaningful (rope is a fixed-only fixture; gears'

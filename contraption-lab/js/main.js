@@ -9,7 +9,7 @@ import { clearWorkshopPictures } from "./workshop-art.js";
 import { PARTS, FLIPS, makePart } from "./parts.js";
 import { PlacementController, trayAngle } from "./input.js";
 import { holdButton } from "./turn.js";
-import { recordSolve, isSolved, getProgress } from "./progress.js";
+import { recordSolve, isSolved, isOpen, seenParts, markSeen, getProgress } from "./progress.js";
 import { init as cloudInit, cloud, user as cloudUser, pushProgress, pullProgress, leaderboard } from "./cloud.js";
 import { mountAccountUI, setIndicator } from "./auth-ui.js";
 import { preloadSprites, resolveSprite } from "./sprites.js";
@@ -18,6 +18,7 @@ import { sfx, setMuted, isMuted } from "./sound.js";
 import { Fx, impactIntensity } from "./fx.js";
 import { hasShow, showOf, askOf, didOf, stageStep } from "./learn.js";
 import { cordsOf } from "./power.js";
+import { oneHand } from "./touch.js";
 
 // optional self-test
 if (new URLSearchParams(location.search).has("test")) {
@@ -123,8 +124,9 @@ function trayScroll(e) {
     end() { let v = reducedMotion ? 0 : this.v, t = performance.now(); const go = (n) => { pal[prop] += v * (n - t); v *= Math.exp((t - n) / 180); t = n; if (Math.abs(v) > 0.03) requestAnimationFrame(go); }; requestAnimationFrame(go); } };
 }
 // A tile works both ways: click it and then the field, or drag it straight out.
+let trayHold = null;                      // the finger that drags a part out of the tray
 function wireTile(b, type) {
-  let start = null, dragging = false, scroll = null, asked = false; // asked: pressed on the "?"
+  let start = null, dragging = false, scroll = null, lastAt = null, asked = false; // asked: pressed on the "?"
   b.addEventListener("pointerdown", (e) => {
     if (b.disabled || sim.state !== "build" || (e.pointerType === "mouse" && e.button !== 0)) return;
     hideHand(); start = { x: e.clientX, y: e.clientY }; dragging = false; scroll = null; asked = !!e.target.closest(".ptq");
@@ -138,11 +140,13 @@ function wireTile(b, type) {
       const s = trayScroll(e), dx = Math.abs(e.clientX - start.x), dy = Math.abs(e.clientY - start.y);
       if ((s.across ? dx > 2 * dy : dy > 2 * dx) && (s.across || s.pal.scrollHeight > s.pal.clientHeight + 1)) { scroll = s; return; }
     }
-    if (!dragging) { dragging = true; setSelected(type); controller.select(-1); }
-    controller.trayDrag(type, e);
+    if (!dragging) { dragging = true; trayHold = e.pointerId; controller.letGo(); setSelected(type); controller.select(-1); }
+    lastAt = { clientX: e.clientX, clientY: e.clientY, pointerType: e.pointerType }; controller.trayDrag(type, e);
   });
-  b.addEventListener("pointerup", (e) => { if (scroll) scroll.end(); else if (start && dragging) controller.trayDrop(type, e); start = null; });
-  b.addEventListener("pointercancel", () => { start = null; if (dragging) { controller.ghost = null; controller.focus = null; } dragging = false; });
+  b.addEventListener("pointerup", (e) => { trayHold = null; if (scroll) scroll.end(); else if (start && dragging) controller.trayDrop(type, e); start = null; });
+  b.addEventListener("pointercancel", () => { // the system took the touch away: drop the part where it was held
+    const held = dragging && lastAt; trayHold = null; start = null; dragging = false; if (held) controller.trayDrop(type, held);
+  });
   b.addEventListener("click", (e) => {
     if (dragging || scroll) { dragging = false; scroll = null; return; }
     if (asked || e.target.closest(".ptq")) { asked = false; openTry(type); return; }
@@ -323,7 +327,9 @@ function loadLevel(level, asMode) {
   buildPalette();
   syncPartCtl();
   resize();
-  hideHand(); if (asMode !== "test" && !Object.values(getProgress()).some(r => r.solved)) later(bigMachine() ? 2600 : 900, () => { if (!sim.placed.length) showHand(Infinity); }); // nobody has solved anything here yet
+  hideHand();
+  const fresh = asMode === "test" ? [] : [...new Set(level.inventory.map(i => i.type))].filter(t => hasShow(t) && !seenParts(ALL_LEVELS).has(t));
+  if (fresh.length) introduce(fresh); else welcome();
   // Too small to work on: show the whole machine for a moment, then go to the first stage.
   if (bigMachine()) { if (reducedMotion) showStage(0); else later(1500, () => { if (sim.state === "build" && viewStage < 0) showStage(0); }); }
 }
@@ -667,6 +673,7 @@ function flashScreen(){
 }
 
 // ---------------------------------------------------------------- buttons and keys
+oneHand({ holder: () => trayHold ?? (controller && controller.holding), active: () => onPlayScreen() && !document.querySelector("dialog[open]") });
 const letGo = () => controller && controller.turner.release();
 holdButton($("rotL"), (hold) => controller.rotateSelected(-1, hold), letGo);
 holdButton($("rotR"), (hold) => controller.rotateSelected(1, hold), letGo);
@@ -675,8 +682,18 @@ window.addEventListener("keyup", (e) => { if (["r", "R", "[", "]"].includes(e.ke
 window.addEventListener("blur", letGo);
 
 // "?": a tiny field where the part does its thing, over and over.
-let tryShow = null;
+let tryShow = null, intro = null;       // intro: {types, i} while new parts are introduced
+// Before a level starts: what each part does that the player has not met yet.
+function introduce(types) { intro = { types, i: 0 }; openTry(types[0]); }
+// The hand, until somebody has solved something here.
+function welcome() {
+  if (mode !== "test" && !Object.values(getProgress()).some(r => r.solved)) later(bigMachine() ? 2600 : 700, () => { if (!sim.placed.length && !$("tryDlg").open) showHand(Infinity); });
+}
 function openTry(type) {
+  const more = intro ? intro.types.length - intro.i - 1 : 0;
+  $("tryNew").hidden = !intro; $("tryNew").textContent = intro && intro.types.length > 1 ? `New part ${intro.i + 1} of ${intro.types.length}` : "New part";
+  $("tryBtn").textContent = !intro ? "Close" : more ? "Next part →" : "Let's play"; $("tryBtn").classList.toggle("go", !!intro);
+  markSeen([type]);
   const s = showOf(type), dlg = $("tryDlg"), c = $("tryCanvas");
   $("tryTitle").textContent = labelOf(type); $("tryCause").textContent = s.cause; $("tryEffect").textContent = s.effect;
   c.setAttribute("aria-label", `${s.cause}, so ${s.effect}.`);
@@ -694,7 +711,8 @@ function openTry(type) {
   };
   requestAnimationFrame(frame);
 }
-$("tryDlg").addEventListener("close", () => { tryShow = null; });
+$("tryBtn").onclick = (e) => { if (intro && intro.i < intro.types.length - 1) { e.preventDefault(); intro.i++; openTry(intro.types[intro.i]); } };
+$("tryDlg").addEventListener("close", () => { tryShow = null; if (intro) { markSeen(intro.types); intro = null; welcome(); } });
 $("tryDlg").addEventListener("click", (e) => { if (e.target === $("tryDlg")) $("tryDlg").close(); });
 $("delPart").onclick = () => controller.deleteSelected();
 $("backToEditorBtn").onclick = () => { location.hash = "#/editor"; };
@@ -747,6 +765,8 @@ function buildMenu(){
       const b = el("button", starsOf(l) ? "solved" : ""); b.type = "button"; b.dataset.id = l.id;
       if (current && l.id === current.id) b.classList.add("current");
       b.append(el("span", "n", n), el("span", "nm", l.title));
+      const i = OFFICIAL_LEVELS.indexOf(l);
+      if (!isOpen(OFFICIAL_LEVELS, i, progress)) { b.disabled = true; b.setAttribute("aria-label", `Level ${i + 1}, ${l.title}, locked. Solve level ${i} first.`); b.insertAdjacentHTML("beforeend", '<svg class="lock" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>'); }
       if (starsOf(l)) { const s = el("span", "tick", starGlyphs(starsOf(l))); s.setAttribute("aria-label", `solved, ${starsOf(l)} of 3 stars`); b.append(s); }
       b.onclick = () => { dlg.close(); if (location.hash === "#/play/" + l.id) route(); else openLevel(l); };
       grid.append(b);
@@ -754,9 +774,10 @@ function buildMenu(){
     return [el("div", "lvlband", name), grid];
   };
   const head = el("h3", "", "Levels "); const sub = el("span", "lvlsum", `${solved}/${OFFICIAL_LEVELS.length} solved · ${stars}/${OFFICIAL_LEVELS.length * 3} ★`); head.append(sub);
+  const order = solved < OFFICIAL_LEVELS.length ? [el("p", "hint", "Solve a level to open the next one. Practice and Lab are always open.")] : [];
   const note = PRACTICE_LEVELS.some(l => progress[l.id]?.solved) ? [el("p", "hint", "Thirteen levels are new and bigger. The ones they replaced are under Practice, with your stars.")] : [];
   const menu = el("menu"), close = el("button", "", "Close"); close.onclick = () => dlg.close(); menu.append(close);
-  dlg.replaceChildren(head, ...note,
+  dlg.replaceChildren(head, ...order, ...note,
     ...LEVEL_BANDS.flatMap(b => band(b.name, OFFICIAL_LEVELS.slice(b.from - 1, b.to).map((l, i) => [String(b.from + i).padStart(2, "0"), l]))),
     ...band("Practice · short puzzles", PRACTICE_LEVELS.map((l, i) => [`P${i + 1}`, l])),
     ...band("Lab · one new part each", LAB_LEVELS.map((l, i) => [`L${i + 1}`, l])), menu);
@@ -867,8 +888,11 @@ async function route() {
   // #/play/<id>, or where the player left off: the first level not solved yet
   showScreen("play");
   const playMatch = hash.match(/#\/play\/(.+)/);
-  const lvl = (playMatch && ALL_LEVELS.find(l => l.id === playMatch[1])) || firstUnsolved() || OFFICIAL_LEVELS[0];
+  let lvl = playMatch && ALL_LEVELS.find(l => l.id === playMatch[1]);
+  const at = OFFICIAL_LEVELS.indexOf(lvl), locked = !isOpen(OFFICIAL_LEVELS, at);
+  if (!lvl || locked) lvl = firstUnsolved() || OFFICIAL_LEVELS[0];
   loadLevel(lvl, OFFICIAL_LEVELS.includes(lvl) ? "official" : "lab");
+  if (locked) { history.replaceState(null, "", "#/play/" + lvl.id); notify(`Level ${at + 1} opens when level ${at} is solved.`); }
 }
 window.addEventListener("hashchange", route);
 if (typeof ResizeObserver === "function") new ResizeObserver(() => resize()).observe(canvas); else window.addEventListener("resize", resize);
