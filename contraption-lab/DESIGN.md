@@ -12,14 +12,15 @@ demo; **read it before touching levels, parts, or the engine.**
 | `index.html`, `style.css` | Shell: top bar, goal line, playfield, tray, Run/Clear, editor + browse screens |
 | `js/main.js` | Play screen: routing (`#/play/<id>`, `#/play/community/<id>`, `#/test`, `#/editor`, `#/browse`), tray, goal line + hints, result cards, trail, magnifier, keys, level menu, rAF loop (fixed-step via `Sim.advance`) |
 | `js/engine.js` | `Sim`: build/run/reset state machine, `addPlayerPart`, `placedAt` (real outlines), `movePlacedAt`, per-tick part effects, dwell win, `lostReason`, `STEP_MS` |
-| `js/parts.js` | `PARTS` registry (every part's `build()` + **defaults**), `PALETTE_TYPES` (the 50 tray-placeable types) |
+| `js/parts.js` | `PARTS` registry (every part's `build()` + **defaults**), `PALETTE_TYPES` (the 60 tray-placeable types) |
 | `js/level.js` | Schema v1, `validateLevel` (+ `LEVEL_LIMITS` payload caps), `buildWorld` |
 | `js/levels/official.js` | The 20 official levels (`OFFICIAL_LEVELS`, asserted to be exactly 20) and the 13 short ones that left the arc (`PRACTICE_LEVELS`) |
 | `js/levels/stages.js`, `js/levels/machines.js` | The stages (dominoes, mouse, rope, laser, …) and the 13 machines put together from them |
 | `js/workshop-art.js` | All parts, ropes, shadows and tray pictures of the default theme, "Inventor's Workshop" (id `toy`). A new part needs a painter here (`ART` + `layersOf`) as well as the shared art |
 | `js/theme.js` | Theme list (first = default). Only a theme the player picks is stored (`cl.look`) |
 | `js/camera.js` | What part of the world the field shows: all of it, or one stage; glides, or cuts under reduced motion |
-| `js/levels/lab.js` | 19 "Lab" levels (`LAB_LEVELS`), one small puzzle per special mechanic |
+| `js/levels/lab.js` | 30 "Lab" levels (`LAB_LEVELS`), one small puzzle per special mechanic, and the vehicle machine "Rush Hour" |
+| `js/gadgets.js` | Behaviour of water, heat, clock, mouse wheel, umbrella and vehicles (`tickGadgets`, rules 2), and their sizes and times |
 | `js/input.js` | `PlacementController`: drag from the tray, place, move, rotate, take back; keyboard ghost |
 | `js/power.js` | `cordsOf`: which machine is plugged into which outlet. Used by the engine and the drawing |
 | `js/turn.js` | `Turner`: the ring and knob around a selected part, press-and-hold, wheel, smooth steps; used by the play field and the editor |
@@ -30,7 +31,7 @@ demo; **read it before touching levels, parts, or the engine.**
 | `pb/pb_migrations/` | PocketBase schema (progress, level, rating, play). Deploy via root `sync-backends.sh` |
 | `sw.js` | Offline shell service worker (bump `CACHE` on any shell change; add new modules to `SHELL`) |
 
-## Parts (50 tray-placeable, `PALETTE_TYPES`)
+## Parts (60 tray-placeable, `PALETTE_TYPES`)
 
 `ball` (the goal object) and `goal` (visual marker; the win zone is `level.goal`) are in
 `PARTS` but not placeable by players. The editor additionally exposes `ball`.
@@ -82,6 +83,18 @@ demo; **read it before touching levels, parts, or the engine.**
 | jack ("Jack-in-box") | Static box; 0.15 s after something bumps it, throws what is on its lid along its facing (speed 12), once |
 | switch | Outlet that is dead until something lands on its button; then stays on |
 | lamp | Has a cord; when powered its light cone (230 down) wakes cats and dogs |
+| tap ("Water tap") | Runs for good once something lands on its handle. The water falls onto the first thing below: fills a bucket in 3.5 s (empty 1.5, full 30 times that), puts out a candle, turns a pinwheel, wakes a cat or dog. A tipped bucket runs out |
+| toaster | Has a cord; with power and something on top it glows 1.5 s, then throws it along its facing (speed 13) |
+| clock ("Alarm clock") | Starts to tick when bumped, rings after 3 s: noise 420 for cats and dogs |
+| lens ("Magnifier") | Sensor; in the light of a powered lamp it makes a hot spot 80 below it that burns like a flame (`Sim._heat`) |
+| mousewheel | A mouse that comes by climbs in and stays; from then on it is an outlet with power |
+| umbrella | Sensor; opens over the first thing that falls on it, limits its fall to 1.5, and lets a fan blow it along whatever it weighs. Folds on landing |
+| car ("Toy car") | Drives 5 s after the first bump, also uphill |
+| truck ("Dump truck") | Drives off when its bed is loaded; when something stops it, it tips the load out behind it |
+| firetruck ("Fire engine") | Drives to the nearest burning candle it can see (560 across, 170 up or down) and puts it out from 118 away; a wet candle does not catch fire again |
+| train ("Toy train") | Track of 320 with an engine and a wagon; rides when something lies in the wagon, pushes what is in the way, and its front flap opens at the end |
+
+Vehicles (`FLIPS` in `parts.js`) are not turned but face left or right: any angle past 90° means left, and the turn buttons swap it.
 | outlet | Takes one plug: that of the nearest machine with a cord within `range` |
 | motor | Pinned disc with a cord; spins and drags like gears only when plugged in |
 | cannon | One-shot: fires 0.5 s after something lies in the barrel, along its facing |

@@ -69,24 +69,24 @@ export const MACHINES = [
   machine("machine-13", "No Way In", "The last room has no door. One part is left over.",
     { order: ["mouse", "belt", "portals"], rows: ["1 2", "3"], spares: { bumper: 1 } }),
   machine("machine-14", "High Shelf", "Stages 2 and 3 run side by side. One part is left over.",
-    { order: ["dominoes", ["rope", "cannon"], "mouse2", "bumper"], rows: ["1 2", "<4 5"], side: { ids: [3], right: true }, spares: { ramp: 1 } }),
+    { order: ["dominoes", ["rope", "cannon"], "mouse2", "toaster"], rows: ["1 2", "<4 5"], side: { ids: [3], right: true }, spares: { ramp: 1 } }),
   machine("machine-15", "Balloon Post", "Stages 3 and 4 run side by side. Two parts are left over.",
-    { order: ["tnt2", "balloon", ["laser", "jack"], "trampoline"], rows: ["1 2 3", "<4 5"], spares: { magnet: 1, conveyor: 1 } }),
+    { order: ["tnt2", "balloon", ["umbrella", "jack"], "trampoline"], rows: ["1 2 3", "<4 5"], spares: { magnet: 1, conveyor: 1 } }),
   machine("machine-16", "Night Shift", "The ball waits for two stages at once. Two parts are left over.",
-    { order: ["dominoes2", "motor", ["rope", "saw"], "magnet"], rows: ["1 2", "<3 4 5"], spares: { ramp: 1, fan: 1 } }),
+    { order: ["dominoes2", "clock", ["rope", "saw"], "magnet"], rows: ["1 2", "<3 4 5"], spares: { ramp: 1, fan: 1 } }),
   machine("machine-17", "Cable Car", "Seven stages. The ball leaves by zipline. Two parts are left over.",
     { order: ["mouse", "tnt", "belt", ["rope", "laser"], "switch", "zipline"], rows: ["1 2 3", "<5 4 6", "7"], spares: { bumper: 1, weight: 1 } }),
   machine("machine-18", "The Works", "Eight stages. Two parts are left over.",
-    { order: ["dominoes", "rope", ["motor", "balloon"], "cat", "tnt", "saw", "bumper"], rows: ["1 2 3", "<4 5 6", "7 8"], spares: { mirror: 1, trampoline: 1 } }),
+    { order: ["dominoes", "rope", ["motor", "water"], "cat", "tnt", "saw", "bumper"], rows: ["1 2 3", "<4 5 6", "7 8"], spares: { mirror: 1, trampoline: 1 } }),
   machine("machine-19", "Round the Corner", "Seven stages and nine missing parts. Two more are left over.",
-    { order: ["laser2", "seesaw", ["pulley", "tnt"], "portals", "cannon", "trampoline"], rows: ["1 2 4", "3 5", "<7"], side: { ids: [6], right: true }, spares: { magnet: 1, ramp: 1 } }),
+    { order: ["laser2", "lens", ["pulley", "tnt"], "portals", "cannon", "trampoline"], rows: ["1 2 4", "3 5", "<7"], side: { ids: [6], right: true }, spares: { magnet: 1, ramp: 1 } }),
   machine("machine-20", "The Grand Machine", "Twelve stages, from the first domino to the last ride. Two parts are left over.",
-    { order: ["dominoes2", "cat", "rope", ["laser", "jack"], "tnt", "balloon", "saw", "cannon", "pulley", "motor", "zipline"],
+    { order: ["dominoes2", "cat", "rope", ["laser", "jack"], "tnt", "balloon", "car", "cannon", "pulley", "mousewheel", "zipline"],
       rows: ["1 2 3 4", "<5 6 7 8", "<11 12"], side: { ids: [9, 10], right: true, flip: [10] }, spares: { ramp: 1, bumper: 1 }, limit: 120000 }),
 ];
 
 // A level with just one of these stages, for the Lab: no stage bar, and the stage's own hint.
-export function solo(id, title, goalText, kind) {
-  const { stages, ...level } = machine(id, title, goalText, { order: [kind], rows: ["1"], limit: 30000 });
+export function solo(id, title, goalText, kind, exit = false) { // `exit`: the ball waits below for this stage
+  const { stages, ...level } = machine(id, title, goalText, { order: exit ? [kind, "exit"] : [kind], rows: exit ? ["1", "2"] : ["1"], limit: 30000 });
   return level;
 }

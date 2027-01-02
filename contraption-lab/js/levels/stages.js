@@ -44,6 +44,38 @@ export const STAGES = {
   dog: (i, o) => ({ name: "Dog", w: 640, h: 200,
     ...mix(launch(i), [wall(415, 150, 420), wall(306, 60, 12, 70), gate(i, 345, 105, 12, 70), button(o, 575, 133), wall(618, 100, 12, 110)], [{ type: "cat", x: 400, y: 122 }, { type: "crate", x: 475, y: 120, w: 36, h: 36 }]),
     solve: [{ type: "dog", x: 280, y: 120 }], hint: "A cat runs away from a dog. Put the dog where the wheel bumps it awake." }),
+  water: (i, o) => ({ name: "Water", w: 560, h: 380,
+    fixed: [gate(i, 100, 50, 64, 12), { type: "pulley", x: 164, y: 120 }, wall(61, 186, 34, 12), wall(139, 186, 34, 12), wall(330, 265, 160, 20, 0.06), button(o, 370, 250), wall(414, 200, 12, 130)],
+    start: [{ type: "crate", x: 100, y: 20, w: 66, h: 46 }, { type: "bucket", x: 100, y: 236, w: 60, h: 46 }, { type: "ball", x: 228, y: 250, r: 14, steel: true }],
+    solve: [{ type: "tap", x: 100, y: 100 }], hint: "Water makes the bucket heavy. Put the tap above the gap, where the crate falls on the handle." }),
+  toaster: (i, o) => { const s = STAGES.fan(i, o);
+    return { ...s, name: "Toaster", fixed: [...s.fixed, { type: "outlet", x: 120, y: 240 }], solve: [{ type: "toaster", x: 260, y: 260, angle: D }], hint: "A toaster with power throws up what lies on it. Put it in the pit, tilted a little towards the shelf." }; },
+  clock: (i, o) => ({ name: "Alarm clock", w: 640, h: 200,
+    ...mix(launch(i), [wall(290, 150, 180), wall(374, 90, 12, 140), wall(490, 150, 250), { type: "bone", x: 590, y: 100 }, button(o, 575, 133), wall(618, 100, 12, 110)], [{ type: "dog", x: 425, y: 120 }, { type: "crate", x: 495, y: 120, w: 36, h: 36 }]),
+    solve: [{ type: "clock", x: 280, y: 120 }], hint: "The dog cannot be reached, but it can hear. Put the clock where the wheel bumps it." }),
+  lens: (i, o) => ({ name: "Magnifier", w: 320, h: 400,
+    fixed: [{ type: "lamp", x: 160, y: 40 }, { type: "outlet", x: 60, y: 40 }, gate(i, 160, 90, 120, 12), { type: "rope", x: 166, y: 170, x2: 166, y2: 300, segments: 7 }, button(o, 166, 363), wall(166, 380, 140), wall(102, 335, 12, 90), wall(230, 335, 12, 90)],
+    start: [], solve: [{ type: "lens", x: 160, y: 140 }], hint: "A magnifier gathers the light in one hot spot. Hold it between the lamp and the rope." }),
+  mousewheel: (i, o) => { const s = STAGES.fan(i, o);
+    return { ...s, name: "Mouse wheel", h: 470, fixed: [...s.fixed, { ...s.solve[0], cord: true }, wall(290, 450, 560), wall(20, 400, 20, 120), wall(560, 400, 20, 120), gate(i, 120, 415, 12, 50)], start: [...s.start, { type: "mouse", x: 70, y: 428 }],
+      solve: [{ type: "mousewheel", x: 320, y: 400 }], hint: "The fan needs power, and the mouse loves to run. Stand the wheel on the floor where the mouse comes by." }; },
+  umbrella: (i, o) => ({ name: "Umbrella", w: 700, h: 560,
+    ...mix({ ...launch(i), start: [{ type: "gear", x: 50, y: 74, r: 22 }] }, [{ type: "fan", x: 130, y: 320, angle: 6 * D }, wall(570, 525, 250, 20, 0.2), button(o, 640, 522), wall(694, 440, 12, 200)]),
+    solve: [{ type: "umbrella", x: 240, y: 220 }], hint: "The wheel falls past the wind too fast. Hang the umbrella where the wheel drops, so it floats across." }),
+  train: (i, o) => ({ name: "Toy train", w: 760, h: 270,
+    ...mix(launchBall(i), [wall(620, 245, 210), button(o, 670, 228), wall(719, 190, 12, 120)]),
+    solve: [{ type: "train", x: 340, y: 220 }], hint: "The train leaves when something lies in its wagon. Put the wagon under the end of the slope." }),
+  car: (i, o) => ({ name: "Wind-up car", w: 800, h: 240,
+    ...mix(launch(i), [wall(300, 190, 200), wall(510, 157, 240, 20, -0.32), wall(710, 120, 180), button(o, 745, 103), wall(790, 60, 12, 120)]),
+    solve: [{ type: "car", x: 280, y: 160 }], hint: "A bump lets the car go, and it drives up hills. Put it where the wheel hits it from behind." }),
+  truck: (i, o) => ({ name: "Dump truck", w: 800, h: 290,
+    ...mix(launch(i), [wall(330, 270, 320), wall(650, 270, 220), button(o, 690, 253), wall(764, 210, 12, 120)]),
+    solve: [{ type: "truck", x: 280, y: 240 }], hint: "The truck drives off when its bed is loaded. Park it with the bed under the end of the slope." }),
+  fire: (i, o) => ({ name: "Fire engine", w: 760, h: 220,
+    fixed: [wall(380, 200, 740), { type: "candle", x: 690, y: 168 }, gate(i, 662, 120, 12, 120), { type: "candle", x: 645, y: 168, out: true }, wall(720, 60, 128, 12), wall(752, 130, 12, 130), button(o, 530, 183)],
+    start: [], solve: [{ type: "firetruck", x: 240, y: 160 }], hint: "The fire engine drives to a fire as soon as it sees one. Park it on the road." }),
+  // Nothing missing: just a ball that rolls to the target, for stages that end without one.
+  exit: (i, o) => ({ name: "Way out", w: 480, h: 180, ...mix(launchBall(i), [wall(330, 150, 250), button(o, 405, 133), wall(456, 110, 12, 100)]), solve: [], hint: "The ball rolls by itself." }),
   laser: (i, o) => ({ name: "Laser", w: 480, h: 270,
     ...mix(launch(i), [wall(290, 150, 180), wall(380, 115, 12, 90, 0, { glass: true }), { type: "laser", x: 440, y: 250, angle: -Math.PI / 2, gate: o }]),
     solve: [{ type: "mirror", x: 440, y: 120 }], hint: "The beam has to hit the wheel once it has rolled down. Put a mirror above the lamp." }),
@@ -114,7 +146,7 @@ Object.assign(STAGES, {
 });
 
 // Mirror a part left-right inside a stage of width `w`.
-const POINTS = new Set(["accelerator", "cannon", "laser", "conveyor", "portal", "scissors"]); // these look along their angle
+const POINTS = new Set(["car", "truck", "firetruck", "train", "accelerator", "cannon", "laser", "conveyor", "portal", "scissors"]); // these look along their angle
 const norm = (a) => { const k = Math.round(a / D); return ((k + 12 + 24) % 24 - 12) * D; };
 function mirror(p, w) {
   const q = { ...p, x: w - p.x };

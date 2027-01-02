@@ -1,7 +1,8 @@
 // Core simulation: build/run/reset state machine, player part placement, dwell win.
 
 import { buildWorld } from "./level.js";
-import { makePart, conveyorDir, PULLEY } from "./parts.js";
+import { makePart, conveyorDir, PULLEY, FLIPS } from "./parts.js";
+import { tickGadgets } from "./gadgets.js";
 import { cordsOf, isLive } from "./power.js";
 import { aabbOverlap, reflect, raySegmentIntersect, rayCircleIntersect, pointInCone, pickPart } from "./geom.js";
 
@@ -31,8 +32,8 @@ const rectOf = (b) => ({ x: b.bounds.min.x, y: b.bounds.min.y, w: b.bounds.max.x
 // two discs already auto-spin, angle doesn't change the mechanic).
 const MULTI_BODY_TYPES = new Set(["rope", "gears", "pulley"]);
 // Round parts, animals and the like look and work the same whichever way they are turned.
-const NO_TURN = new Set(["cat", "mouse", "dog", "bone", "candle", "switch", "lamp", "outlet", "cheese", "balloon", "bumper", "vortex", "saw", "gear"]);
-export function isRotatable(type) { return !MULTI_BODY_TYPES.has(type) && !NO_TURN.has(type); }
+const NO_TURN = new Set(["cat", "mouse", "dog", "bone", "candle", "switch", "lamp", "lens", "mousewheel", "umbrella", "clock", "tap", "outlet", "cheese", "balloon", "bumper", "vortex", "saw", "gear"]);
+export function isRotatable(type) { return !MULTI_BODY_TYPES.has(type) && !NO_TURN.has(type) && !FLIPS.has(type); }
 
 export function portalExit(toPortal) {
   // exit just outside the destination portal along its exit angle
@@ -153,7 +154,7 @@ export class Sim {
     // Mark these as player-placed
     bodies.forEach(b => {
       b.plugin.placed = true;
-      if (spec.angle) m.Body.setAngle(b, spec.angle);
+      if (spec.angle && !FLIPS.has(spec.type)) m.Body.setAngle(b, spec.angle);
       if (staticDuringBuild) m.Body.setStatic(b, true);
     });
 
@@ -204,6 +205,7 @@ export class Sim {
     const spec = this.placed[idx];
     if (!spec) return false;
     spec.angle = angle;
+    if (FLIPS.has(spec.type)) { this._build(); return true; }
     const bodies = this._specBodies.get(spec);
     if (bodies) { const m = M(); for (const b of bodies) m.Body.setAngle(b, angle); }
     return true;
@@ -253,7 +255,7 @@ export class Sim {
     this._tickTNT(dtMs);
     this._tickSaw();
     this._tickCannon(dtMs);
-    if (this.strict) { this._tickSnips(); this._tickCandles(dtMs); this._tickBoxes(dtMs); } else this._tickScissors();
+    if (this.strict) { this._tickSnips(); this._tickCandles(dtMs); this._tickBoxes(dtMs); tickGadgets(this, dtMs); } else this._tickScissors();
     m.Engine.update(this.engine, Math.min(dtMs, 1000 / 30));
     this.elapsed += dtMs;
     this._tickStages();
@@ -927,7 +929,7 @@ export class Sim {
   // eats it when it gets there; otherwise it walks up and down.
   _walkMouse(f, pl, dtMs) {
     const m = M(), w = pl.w || 34, h = pl.h || 20;
-    if (!this._grounded(f, w)) return;
+    if (pl._wheel || !this._grounded(f, w)) return;
     const go = (dir, speed) => { pl.dir = dir; this._run(f, dir * speed); };
     const level = (b, dx, dy) => Math.abs(b.position.x - f.position.x) < dx && Math.abs(b.position.y - f.position.y) < dy;
     const cat = this.bodies.find(b => b.plugin?.partType === "cat" && b.plugin._up > 0 && level(b, 320, 60) && this._sees(f, b));
@@ -1000,7 +1002,8 @@ export class Sim {
     const m = M(), pans = pl._pans;
     const loads = pans.map(p => this.bodies.filter(b => !b.isStatic && b.plugin?.partType !== "rope" && Math.abs(b.position.x - p.position.x) < PULLEY.pan / 2 + 6 && b.position.y < p.position.y && b.bounds.max.y - p.position.y + 5 > -6 && b.bounds.max.y - p.position.y + 5 < 20));
     const [l, q] = loads.map(a => a.reduce((t, b) => t + b.mass, 0)), diff = q - l, was = pl._off;
-    pl._v = Math.max(-2.4, Math.min(2.4, diff ? pl._v + diff / (q + l) * 0.07 : pl._v * 0.8));
+    const sticks = !pl._moving && Math.abs(diff) < 0.3 * (q + l); // a small difference does not get it going
+    pl._v = Math.max(-2.4, Math.min(2.4, diff && !sticks ? pl._v + diff / (q + l) * 0.07 : pl._v * 0.8));
     pl._off = Math.max(-PULLEY.travel, Math.min(PULLEY.travel, was + pl._v));
     const step = pl._off - was; pl._moving = Math.abs(step) > 0.01;
     if (Math.abs(pl._off) === PULLEY.travel && !pl._moving) pl._v = 0;
@@ -1028,8 +1031,14 @@ export class Sim {
         return ahead > 0 && Math.hypot(dx, dy) < (f.plugin.range || 220) && Math.abs(dy * Math.cos(a) - dx * Math.sin(a)) < 45 + ahead * 0.35;
       });
       if (fan) { pl._lit = false; this._tell(fan); this._emit("puff", flame.position); continue; }
+      this._heat(c, flame.position, FLAME, dtMs);
+    }
+  }
+  // What a flame or a hot spot at `at` sets on fire.
+  _heat(c, at, reach, dtMs) {
+    const flame = { position: at }, pl = c.plugin; {
       const warm = this.bodies.filter(b => b !== c && ["rope", "balloon", "tnt", "candle"].includes(b.plugin?.partType) && !(b.plugin.partType === "rope" && b.isStatic)
-        && Math.hypot(b.position.x - flame.position.x, (b.plugin.partType === "candle" ? b.position.y - 36 : b.position.y) - flame.position.y) < FLAME + (b.circleRadius > 5 ? b.circleRadius : b.plugin.partType === "tnt" ? 20 : 0)
+        && Math.hypot(b.position.x - flame.position.x, (b.plugin.partType === "candle" ? b.position.y - 36 : b.position.y) - flame.position.y) < reach + (b.circleRadius > 5 ? b.circleRadius : b.plugin.partType === "tnt" ? 20 : 0)
         && (b.isStatic || this._sees(flame, b)));
       let rope = null;
       for (const b of warm) {
@@ -1037,7 +1046,7 @@ export class Sim {
         if (type === "rope") { if (!rope || Math.abs(b.position.x - flame.position.x) + Math.abs(b.position.y - flame.position.y) < Math.abs(rope.position.x - flame.position.x) + Math.abs(rope.position.y - flame.position.y)) rope = b; }
         else if (type === "balloon") { this._tell(c); this._cut(b, "pop"); }
         else if (type === "tnt" && !b.plugin._lit) { this._tell(c); b.plugin._lit = true; b.plugin.fuseMs = Math.min(b.plugin.fuseMs, 900); this._emit("fuse", { x: b.position.x, y: b.position.y }); }
-        else if (type === "candle" && !b.plugin._lit) { this._tell(c); b.plugin._lit = true; this._emit("light", b.position); }
+        else if (type === "candle" && !b.plugin._lit && !b.plugin._wet) { this._tell(c); b.plugin._lit = true; this._emit("light", b.position); }
       }
       pl._heat = rope ? (pl._heat || 0) + dtMs : 0;
       if (rope && pl._heat > 800) { this._tell(c); this._cut(rope, "burn"); pl._heat = 0; }

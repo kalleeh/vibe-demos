@@ -52,6 +52,7 @@ export const LAB_SOLUTIONS = {
   "demo-dog-01":[{type:"dog",x:80,y:200}],
   "demo-bone-01":[{type:"bone",x:380,y:180}],
   "demo-lamp-01":[{type:"switch",x:280,y:140}],
+  "demo-tap-01":[], "demo-toaster-01":[], "demo-clock-01":[], "demo-lens-01":[], "demo-mousewheel-01":[], "demo-umbrella-01":[], "demo-car-01":[], "demo-truck-01":[], "demo-train-01":[], "demo-fire-01":[],
   "demo-power-01":[{type:"outlet",x:100,y:500}],
 };
 for (const l of LAB_LEVELS) if (LAB_SOLUTIONS[l.id]?.length === 0) LAB_SOLUTIONS[l.id] = [l.hint.part];

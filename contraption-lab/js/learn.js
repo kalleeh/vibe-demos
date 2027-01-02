@@ -56,6 +56,16 @@ const SHOWS = {
   jack: ["Something bumps the box", "the lid springs open and throws it", [p("jack", 200, 205, { angle: D }), wall(240, 242, 440)], [ball(200, 30)], 4],
   switch: ["A weight lands on the switch", "the fan gets power", [p("fan", 90, 165, { angle: 6 * D, cord: true }), p("switch", 210, 120), wall(240, 210, 440)], [p("weight", 210, 25), ball(170, 180)], 4.5],
   lamp: ["The lamp gets power", "its light wakes the cat", [p("lamp", 120, 70), p("switch", 290, 140), wall(240, 220, 440)], [p("weight", 290, 25), p("cat", 120, 195)], 5],
+  tap: ["Water fills the bucket", "it gets heavy and lifts the ball", [p("tap", 176, 52), p("pulley", 240, 40), wall(240, 264, 440, 10)], [p("ball", 176, 14, { r: 12 }), p("bucket", 176, 166, { w: 60, h: 46 }), ball(304, 172, { r: 14, steel: true })], 7],
+  toaster: ["The toaster gets hot", "it throws up what lies on it", [p("toaster", 200, 205, { angle: D }), p("outlet", 90, 120), wall(240, 242, 440)], [ball(200, 130)], 4],
+  clock: ["A bump starts the clock", "it rings and wakes the dog", [p("clock", 150, 187), wall(240, 220, 440)], [ball(150, 40), p("dog", 330, 198)], 6],
+  lens: ["The light meets in one hot spot", "the rope burns through", [p("lamp", 240, 30), p("outlet", 150, 40), p("lens", 240, 92), p("rope", 244, 125, { x2: 244, y2: 220, segments: 5 }), wall(240, 258, 440)], [], 3.5],
+  mousewheel: ["The mouse runs in the wheel", "the fan gets power", [p("mousewheel", 250, 166), p("fan", 90, 70, { angle: 6 * D, cord: true }), wall(240, 220, 440), wall(230, 106, 220, 12)], [p("mouse", 110, 200), ball(150, 80)], 5],
+  umbrella: ["The umbrella opens", "the weight floats down with the wind", [p("umbrella", 130, 80), p("fan", 50, 140, { angle: 6 * D }), wall(240, 250, 440)], [p("weight", 130, 10)], 5],
+  car: ["A bump starts the car", "it drives off and pushes what is in the way", [wall(130, 220, 260), wall(340, 192, 190, 16, -0.34)], [p("car", 90, 196), ball(85, 60), p("domino", 232, 176)], 4.5],
+  truck: ["The bed is loaded", "the truck drives off and tips it out", [wall(240, 220, 480), wall(440, 170, 16, 90)], [p("truck", 130, 186), ball(112, 50)], 5.5],
+  firetruck: ["Something is burning", "the fire engine puts it out", [wall(240, 220, 480), p("candle", 420, 190)], [p("firetruck", 80, 190)], 4],
+  train: ["Something lands in the wagon", "the train takes it along", [p("train", 200, 190), wall(420, 218, 120)], [ball(122, 50)], 5],
   outlet: ["The plug is in the outlet", "the fan turns", [p("fan", 90, 165, { angle: 6 * D, cord: true }), p("outlet", 180, 70), wall(240, 210, 440)], [ball(170, 180)], 4],
   motor: ["The wheel has power", "it shoots the ball away", [p("motor", 130, 120, { spin: -5 }), p("outlet", 240, 60), wall(110, 190, 200, 16, 0.12), wall(390, 240, 180)], [ball(50, 150)], 4],
 };
@@ -76,6 +86,8 @@ const ASKS = {
   scissors: "What could press the handles? What should be between the blades?", tnt: "What could break the wall? What sets it off?", oneway: "How can the ball get in, but not out?",
   candle: "What holds the weight up? What can go through a rope without touching it?", pulley: "What goes up when something heavy goes down?", jack: "What jumps out when you bump it?",
   switch: "The machine has a plug but no power. What could turn it on, and who presses it?", lamp: "What wakes you up in the morning?", dog: "Who is the cat afraid of?", bone: "What does a dog like best?",
+  tap: "How could the bucket get heavy enough?", toaster: "What throws up your bread in the morning?", clock: "Who can wake somebody without touching them?", lens: "How can light get hot enough to burn?", mousewheel: "Who could make power by running?", umbrella: "How could something fall slowly?",
+  car: "Who could drive up the hill? What starts it?", truck: "Who carries heavy things? When does it leave?", firetruck: "Who do you call when something burns?", train: "Who takes passengers to the other side?",
   vacuum: "How could you pull the crate closer?", platform: "What could make a bridge?",
 };
 // A level can ask its own question (`hint.ask`).
@@ -90,9 +102,11 @@ const DID = {
   fan: "The fan blew", vacuum: "The vacuum pulled", conveyor: "The belt carried it", accelerator: "The booster shot it", cannon: "The cannon fired", magnet: "The magnet pulled", vortex: "The vortex pulled",
   portal: "The portal moved it", button: "The button opened the gate", laser: "The light opened the gate", mirror: "The mirror turned the light", zipline: "The basket rode off", saw: "The saw cut it", tnt: "The dynamite blew up", scissors: "The scissors snipped", "scissors:pop": "The blades popped the balloon",
   "mouse:flee": "The mouse ran away", "mouse:cheese": "The mouse smelled cheese", cat: "The cat woke up", "cat:flee": "The cat ran away", dog: "The dog woke up", "dog:bone": "The dog smelled the bone", candle: "The flame burned it", pulley: "The pulley lifted it", jack: "The jack-in-the-box jumped", switch: "The switch turned on the power", lamp: "The light came on",
+  tap: "The water ran", toaster: "The toaster popped", clock: "The alarm clock rang", lens: "The hot spot burned it", mousewheel: "The mouse made power", "mouse:wheel": "The mouse ran in its wheel", umbrella: "The umbrella opened",
+  car: "The car drove off", truck: "The truck took the load", "truck:tip": "The truck tipped it out", firetruck: "The fire engine put it out", train: "The train rode off",
   motor: "The motor turned the wheel", outlet: "The fan got power",
 };
 export const didOf = (type, what = "") => DID[what ? `${type}:${what}` : type] || null;
 // The part that stands for each kind of stage of a big machine.
-const STAGE_PART = { dominoes: "domino", dominoes2: "domino", mouse: "mouse:cheese", mouse2: "mouse:cheese", cat: "cat", rope: "scissors", laser: "mirror", laser2: "mirror", tnt: "tnt", tnt2: "tnt", belt: "conveyor", belt2: "conveyor", booster: "accelerator", plug: "outlet", portals: "portal" };
+const STAGE_PART = { water: "tap", fire: "firetruck", dominoes: "domino", dominoes2: "domino", mouse: "mouse:cheese", mouse2: "mouse:cheese", cat: "cat", rope: "scissors", laser: "mirror", laser2: "mirror", tnt: "tnt", tnt2: "tnt", belt: "conveyor", belt2: "conveyor", booster: "accelerator", plug: "outlet", portals: "portal" };
 export function stageStep(kind) { const [type, what] = (STAGE_PART[kind] || kind).split(":"); return { type, text: didOf(type, what) }; }

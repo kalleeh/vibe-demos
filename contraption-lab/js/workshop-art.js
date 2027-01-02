@@ -142,6 +142,68 @@ const ART = {
     g.beginPath(); g.moveTo(-8, -y + 5); g.lineTo(-8, -y + 14); g.quadraticCurveTo(-5.5, -y + 20, -3.5, -y + 13); g.quadraticCurveTo(-1, -y + 9, 1, -y + 17); g.quadraticCurveTo(3.5, -y + 22, 5, -y + 12); g.lineTo(8, -y + 9); g.lineTo(8, -y + 5); g.quadraticCurveTo(0, -y, -8, -y + 5); paint(g, "#fffdf6", 1.3);
     line(g, INK, 2.4, 0, -y + 3, 0.6, -y - 4); if (!lit) { g.globalAlpha = 0.6; g.lineCap = "round"; g.strokeStyle = "#a89c94"; g.lineWidth = 2; g.beginPath(); g.moveTo(1, -y - 7); g.bezierCurveTo(6, -y - 12, -4, -y - 16, 2, -y - 22); g.stroke(); g.globalAlpha = 1; }
   },
+  tap(g, w, h, on) { // a wheel handle on top, the spout in the middle below
+    box(g, -w / 2, -h / 2 + 9, w, 13, 6); paint(g, down(g, h, C.brass), 2.2); for (const d of [-1, 1]) { box(g, d * (w / 2 - 4) - 5, -h / 2 + 6, 10, 19, 3); paint(g, down(g, h, C.steel), 2); }
+    poly(g, -10, 4, 10, 4, 8, h / 2 + 3, -8, h / 2 + 3); paint(g, lin(g, -10, 0, 10, 0, C.brass), 2.1); box(g, -11, h / 2, 22, 5, 2); paint(g, C.brass[2], 1.7);
+    line(g, INK, 6, 0, -h / 2 + 10, 0, -h / 2 + 2); g.save(); g.translate(0, -h / 2 + 2 + (on ? 3 : 0)); box(g, -22, -5, 44, 9, 4.5); paint(g, lin(g, 0, -5, 0, 5, on ? C.blue : C.red), 2.1); gloss(g, -17, -3.4, 34, 2, 0.6); g.restore();
+    g.beginPath(); g.moveTo(0, 8); g.bezierCurveTo(5, 14, 4, 18, 0, 18); g.bezierCurveTo(-4, 18, -5, 14, 0, 8); paint(g, C.blue[0], 1.2);
+  },
+  toaster(g, w, h, hot) {
+    const x = w / 2, y = h / 2; for (const d of [-1, 1]) { box(g, d * 22 - 5, y - 4, 10, 6, 2); paint(g, INK, 0); }
+    box(g, -x + 1, -y + 3, w - 2, h - 5, 13); paint(g, lin(g, 0, -y, 0, y, C.red), 2.3); box(g, -x + 8, -y + 14, w - 16, 14, 5); paint(g, lin(g, 0, -6, 0, 10, C.cream), 1.5); gloss(g, -x + 12, -y + 7, w - 28, 3, 0.55);
+    for (const d of [-1, 1]) { box(g, d * 15 - 12, -y - 0.5, 24, 6, 3); paint(g, hot ? "#ff8a2b" : "#3a211a", 1.7); if (hot) { box(g, d * 15 - 9, -y + 1, 18, 2.6, 1.3); paint(g, "#ffe27a", 0); } }
+    circle(g, -11, -y + 21, 2.3); paint(g, INK, 0); circle(g, 11, -y + 21, 2.3); paint(g, INK, 0); g.beginPath(); g.arc(0, -y + 20, 4.6, 0.12 * Math.PI, 0.88 * Math.PI); paint(g, null, 1.8); box(g, x - 3, hot ? -2 : -10, 8, 7, 3); paint(g, down(g, h, C.steel), 1.7);
+  },
+  clock(g, w, h, ring) {
+    for (const d of [-1, 1]) { line(g, INK, 5.5, d * 11, 15, d * 16, 23); line(g, C.brass[1], 2.6, d * 11, 15, d * 16, 23); g.save(); g.translate(d * 13, -18); g.rotate(d * 0.6); g.beginPath(); g.arc(0, 2, 8.5, Math.PI, 0); g.closePath(); paint(g, ball3(g, 0, -1, 9, C.brass), 2); g.restore(); }
+    line(g, INK, 4.4, 0, -17, ring ? 5 : 0, -25); circle(g, ring ? 5 : 0, -26, 3.4); paint(g, C.steel[1], 1.6); circle(g, 0, 1, 20); paint(g, ball3(g, 0, 0, 21, C.blue), 2.3); circle(g, 0, 1, 15); paint(g, "#fffdf2", 1.7);
+    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; line(g, INK, i % 3 ? 1 : 2, Math.cos(a) * 11, 1 + Math.sin(a) * 11, Math.cos(a) * 13.3, 1 + Math.sin(a) * 13.3); }
+  },
+  lens(g, w) {
+    const r = w / 2; g.lineCap = "round"; line(g, INK, 11, r * 0.72, r * 0.72, r * 1.45, r * 1.45); line(g, C.wood[1], 6.6, r * 0.78, r * 0.78, r * 1.43, r * 1.43); line(g, C.wood[0], 1.8, r * 0.8, r * 0.74, r * 1.42, r * 1.36);
+    circle(g, 0, 0, r - 2); g.fillStyle = "rgba(205,240,252,.5)"; g.fill(); circle(g, 0, 0, r - 3); paint(g, null, 8, INK); paint(g, null, 4.2, C.brass[1]); g.beginPath(); g.arc(0, 0, r * 0.62, Math.PI * 1.08, Math.PI * 1.5); g.strokeStyle = "#fff"; g.lineWidth = 4; g.stroke();
+  },
+  mousewheelStand(g, w) { const r = w / 2; for (const d of [-1, 1]) { line(g, INK, 7, 0, 0, d * r * 0.72, r + 2); line(g, C.wood[1], 3.6, 0, 0, d * r * 0.72, r + 2); } box(g, -r * 0.95, r - 1, r * 1.9, 7, 3); paint(g, C.wood[1], 2); },
+  mousewheel(g, w, h, on) {
+    const r = w / 2 - 2; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.arc(0, 0, r - 7, 0, TAU, true); g.fillStyle = on ? C.yellow[1] : C.blue[1]; g.fill(); circle(g, 0, 0, r); paint(g, null, 2.2); circle(g, 0, 0, r - 7); paint(g, null, 1.8);
+    spokes(g, r, 16, () => line(g, INK, 1.8, r - 7, 0, r, 0)); spokes(g, r, 3, () => { line(g, INK, 4, -r + 7, 0, r - 7, 0); line(g, C.steel[1], 1.8, -r + 7, 0, r - 7, 0); }); circle(g, 0, 0, 5); paint(g, ball3(g, 0, 0, 5, C.brass), 1.7);
+  },
+  umbrella(g, w, h, open) { // handle at the bottom; open it is much wider than its body
+    const hook = (y0) => { for (const [lw, c] of [[5, INK], [2.4, C.wood[1]]]) { g.strokeStyle = c; g.lineWidth = lw; g.lineCap = "round"; g.beginPath(); g.moveTo(0, y0); g.lineTo(0, 24); g.arc(5, 24, 5, Math.PI, 0.1, true); g.stroke(); } };
+    if (!open) { hook(10); g.beginPath(); g.moveTo(0, -27); g.quadraticCurveTo(10, -6, 8, 12); g.lineTo(-8, 12); g.quadraticCurveTo(-10, -6, 0, -27); paint(g, lin(g, -9, 0, 9, 0, C.red), 2.2); line(g, C.yellow[1], 3, -7.5, 3, 7.5, 1); line(g, INK, 1.2, 0, -24, 2, 12); return; }
+    hook(-22); const R = 46, top = -26; g.beginPath(); g.arc(0, 4, R, Math.PI * 1.17, Math.PI * 1.83); const pts = [[38.9, -19.5], [20, -17], [0, -16], [-20, -17], [-38.9, -19.5]]; for (let i = 1; i < pts.length; i++) g.quadraticCurveTo((pts[i][0] + pts[i - 1][0]) / 2, -28, pts[i][0], pts[i][1]); g.closePath(); paint(g, lin(g, -R, 0, R, 0, C.red), 2.3);
+    g.beginPath(); g.moveTo(0, -42); g.quadraticCurveTo(-18, -34, -20, -17); g.quadraticCurveTo(-10, -27, 0, -16); g.quadraticCurveTo(10, -27, 20, -17); g.quadraticCurveTo(18, -34, 0, -42); paint(g, C.yellow[1], 1.5); line(g, INK, 4, 0, -42, 0, -47);
+  },
+  tyre(g, w) { const r = w / 2; circle(g, 0, 0, r - 0.5); paint(g, "#3a3634", 1.8); circle(g, 0, 0, r * 0.55); paint(g, ball3(g, 0, 0, r * 0.6, C.steel), 1.3); spokes(g, r, 3, () => line(g, INK, 1, -r * 0.45, 0, r * 0.45, 0)); circle(g, 0, 0, r * 0.18); paint(g, INK, 0); },
+  trainwheel(g, w) { const r = w / 2; circle(g, 0, 0, r - 0.5); paint(g, ball3(g, 0, 0, r, C.red), 1.8); spokes(g, r, 4, () => line(g, "#ffd9c9", 1.6, -r * 0.7, 0, r * 0.7, 0)); circle(g, 0, 0, r * 0.28); paint(g, C.brass[1], 1.2); },
+  car(g, w, h) { // wound up at the back, looks to the right
+    const y = h / 2; g.beginPath(); g.moveTo(-30, y - 6); g.quadraticCurveTo(-33, y - 18, -22, y - 19); g.lineTo(-17, y - 20); g.quadraticCurveTo(-10, y - 33, 2, y - 33); g.quadraticCurveTo(13, y - 32, 17, y - 20); g.quadraticCurveTo(31, y - 18, 32, y - 6); g.closePath(); paint(g, lin(g, 0, y - 33, 0, y, C.red), 2.3);
+    g.beginPath(); g.moveTo(-12, y - 20); g.quadraticCurveTo(-8, y - 29, -1, y - 29); g.lineTo(-1, y - 20); g.closePath(); paint(g, C.ice[1], 1.6); g.beginPath(); g.moveTo(3, y - 29); g.quadraticCurveTo(10, y - 28, 13, y - 20); g.lineTo(3, y - 20); g.closePath(); paint(g, C.ice[1], 1.6);
+    box(g, -29, y - 14, 58, 3.4, 1.7); paint(g, "#fff6df", 0); circle(g, 2, y - 12, 6); paint(g, "#fffdf2", 1.6); text(g, "7", 2, y - 11.6, 10, INK); circle(g, 28.5, y - 13, 3.2); paint(g, "#fff3a6", 1.4);
+    line(g, INK, 4, -31, y - 12, -37, y - 12); for (const d of [-1, 1]) { circle(g, -40, y - 12 + d * 4.5, 4.4); paint(g, C.brass[1], 1.7); }
+  },
+  truck(g, w, h) { // cab on the right; the bed is its own picture
+    const y = h / 2; box(g, -w / 2 + 2, y - 15, w - 6, 8, 2); paint(g, C.iron[1], 2);
+    g.beginPath(); g.moveTo(20, y - 7); g.lineTo(20, y - 47); g.lineTo(38, y - 47); g.quadraticCurveTo(45, y - 46, 48, y - 28); g.quadraticCurveTo(54, y - 27, 54, y - 20); g.lineTo(54, y - 7); g.closePath(); paint(g, lin(g, 0, y - 47, 0, y, C.yellow), 2.3);
+    poly(g, 27, y - 41, 37, y - 41, 43, y - 28, 27, y - 28); paint(g, C.ice[1], 1.7); line(g, INK, 1.4, 24, y - 22, 33, y - 22); circle(g, 51, y - 17, 3); paint(g, "#fff3a6", 1.4); box(g, 47, y - 11, 9, 5, 1.5); paint(g, C.steel[1], 1.5); line(g, INK, 4, 18, y - 38, 18, y - 52); line(g, C.steel[1], 1.8, 18, y - 38, 18, y - 52);
+  },
+  truckbed(g, w, h) { // open at the top, turns about its lower left corner (the origin)
+    poly(g, 0, -4, 68, -4, 68, -36, 62, -36, 62, -12, 4, -12, 4, -34, -3, -34); paint(g, lin(g, 0, -36, 0, 0, C.yellow), 2.2); poly(g, 1, -4, 67, -4, 67, -22, 1, -22); paint(g, lin(g, 0, -22, 0, -4, C.yellow), 2.1); for (const x of [14, 29, 44, 58]) line(g, C.yellow[2], 2.2, x, -19, x, -7);
+  },
+  firetruck(g, w, h) {
+    const y = h / 2, x = w / 2; g.beginPath(); g.moveTo(-x + 1, y - 7); g.lineTo(-x + 1, y - 33); g.lineTo(14, y - 33); g.lineTo(18, y - 39); g.lineTo(32, y - 39); g.quadraticCurveTo(40, y - 38, 42, y - 23); g.quadraticCurveTo(x - 1, y - 22, x - 1, y - 7); g.closePath(); paint(g, lin(g, 0, y - 39, 0, y, C.red), 2.3);
+    poly(g, 21, y - 35, 31, y - 35, 37, y - 23, 21, y - 23); paint(g, C.ice[1], 1.7); box(g, -x + 5, y - 17, w - 12, 4, 1); paint(g, "#fff6df", 0); for (const q of [-36, -20, -4]) { box(g, q - 1, y - 30, 13, 10, 2); paint(g, C.steel[1], 1.4); line(g, INK, 1, q + 2, y - 25, q + 9, y - 25); }
+    for (const q of [y - 38, y - 44]) { line(g, INK, 4.2, -x - 3, q, 14, q); line(g, C.steel[0], 1.9, -x - 3, q, 14, q); } for (let q = -44; q < 12; q += 9) line(g, INK, 1.8, q, y - 44, q, y - 38); circle(g, x - 4, y - 14, 3.2); paint(g, "#fff3a6", 1.4);
+    box(g, 20, y - 45, 11, 7, 3); paint(g, C.blue[1], 1.7); circle(g, 0, y - 36, 3.2); paint(g, C.brass[1], 1.3);
+  },
+  rail(g, w) { for (let x = -w / 2 + 9; x < w / 2; x += 20) { box(g, x - 5, 0, 10, 7, 2); paint(g, C.wood[1], 1.5); } box(g, -w / 2, -5, w, 6, 2); paint(g, down(g, 12, C.steel), 2); for (const d of [-1, 1]) { box(g, d * (w / 2 - 4) - 4, -10, 8, 15, 2); paint(g, C.red[1], 1.8); } },
+  train(g, w, h) { // engine behind on the left, wagon in front; the flap is its own picture
+    const y = h / 2, x = -w / 2; line(g, INK, 4, x + 44, y - 9, x + 52, y - 9);
+    box(g, x + 1, y - 46, 21, 38, 3); paint(g, lin(g, 0, y - 46, 0, y, C.green), 2.2); box(g, x - 2, y - 50, 27, 6, 3); paint(g, C.red[1], 2); box(g, x + 6, y - 40, 11, 12, 2); paint(g, C.ice[1], 1.6);
+    box(g, x + 20, y - 31, 25, 21, 6); paint(g, down(g, 50, C.green), 2.2); for (const q of [28, 37]) line(g, C.brass[1], 2.4, x + q, y - 30, x + q, y - 11); poly(g, x + 30, y - 31, x + 39, y - 31, x + 42, y - 45, x + 27, y - 45); paint(g, C.iron[1], 2); circle(g, x + 24, y - 34, 3.4); paint(g, C.brass[1], 1.5); box(g, x, y - 11, 46, 5, 2); paint(g, C.red[1], 1.7);
+    box(g, x + 47, y - 17, w - 48, 9, 2); paint(g, down(g, h, C.wood), 2.1); box(g, x + 46, y - 34, 6, 25, 2); paint(g, C.wood[1], 1.9); g.globalAlpha = 0.95; for (const q of [60, 76, 92]) line(g, C.wood[2], 1.6, x + q, y - 15, x + q, y - 10); g.globalAlpha = 1;
+  },
+  flap(g, w, h) { box(g, -w / 2, -h / 2, w, h, 2); paint(g, C.wood[1], 2); },
   flame(g, w, h) {
     g.beginPath(); g.moveTo(0, -12); g.bezierCurveTo(3, -5, 7.5, -1, 7, 5); g.bezierCurveTo(6.4, 12, -6.4, 12, -7, 5); g.bezierCurveTo(-7.5, -1, -3, -4, 0, -12); g.closePath(); paint(g, lin(g, 0, -12, 0, 11, ["#ff7a2b", "#ffb52e", "#ffd84d"]), 1.8, "#b8401a");
     g.beginPath(); g.moveTo(0, -2); g.quadraticCurveTo(4.5, 4, 0, 9); g.quadraticCurveTo(-4.5, 4, 0, -2); paint(g, "#fff8d2", 0);
@@ -419,7 +481,7 @@ const ART = {
 };
 
 // Parts that have no other drawing: every theme uses this one.
-export const WORKSHOP_ONLY = new Set(["cat", "dog", "bone", "candle", "pulley", "jack", "switch", "lamp"]);
+export const WORKSHOP_ONLY = new Set(["cat", "dog", "bone", "candle", "pulley", "jack", "switch", "lamp", "tap", "toaster", "clock", "lens", "mousewheel", "umbrella", "car", "truck", "firetruck", "train"]);
 
 // ---- which pictures a part is made of ----
 const sizeOfTub = (body) => { // bucket and basket: bottom, left wall, right wall
@@ -447,6 +509,19 @@ function layersOf(body, opts) {
     case "seesaw": { const s = bodyOwnSize(body); return [L("stand", 50, 50, { a: 0, pad: 18 }), L("seesaw", s.w, s.h)]; }
     case "cat": return [L("cat", 60, 34, { pad: 40, a: 0, flip: pl.dir < 0, state: !pl._up ? "sleep" : pl._runs ? (moving && Math.floor(now / 120) % 2 ? "run1" : "run0") : "sit" })];
     case "dog": return [L("dog", 70, 38, { pad: 46, a: 0, flip: pl.dir < 0, state: !pl._up ? "sleep" : pl._runs ? (moving && Math.floor(now / 120) % 2 ? "run1" : "run0") : pl._happy ? "happy" : "sit" })];
+    case "tap": return [L("tap", 56, 30, { pad: 12, state: pl._on ? "1" : "" })];
+    case "toaster": return [L("toaster", 68, 44, { pad: 10, state: pl._heat > 0 || pl._pop > 600 ? "1" : "" })];
+    case "clock": { const r = pl._left <= 0 && pl._left > -1400, k = r && moving ? Math.sin(now / 18) * 0.13 : 0; return [L("clock", 46, 46, { pad: 14, a: a + k, state: r && Math.floor(now / 60) % 2 ? "1" : "" })]; }
+    case "lens": return [L("lens", 60, 60, { pad: 22, flat: true })];
+    case "mousewheel": return [L("mousewheelStand", 84, 84, { pad: 14 }), L("mousewheel", 84, 84, { a: pl._on && moving ? now / 110 * (pl._mouse?.plugin.dir ?? 1) * -1 : 0, state: pl._on ? "1" : "" })];
+    case "umbrella": return [L("umbrella", 40, 56, { pad: 36, state: pl._load ? "1" : "" })];
+    case "car": { const c = Math.cos(a), s = Math.sin(a), W = (q) => L("tyre", 18, 18, { a: x / 9, x: x + c * q - s * 7, y: y + s * q + c * 7 }); return [L("car", 62, 30, { pad: 24, flip: pl.dir < 0 }), W(-18), W(18)]; }
+    case "truck": { const d = pl.dir, cx = x + pl._ox, cy = y + pl._oy, tip = pl._tip || 0, W = (q) => L("tyre", 20, 20, { a: x / 10, x: cx + d * q, y: cy + 14 }); return [L("truck", 108, 48, { pad: 12, x: cx, y: cy, a: 0, flip: d < 0 }), L("truckbed", 2, 2, { pad: 80, x: cx - d * 50, y: cy + 12, a: -d * tip * 0.75, flip: d < 0 }), W(-36), W(-14), W(37)]; }
+    case "firetruck": { const W = (q) => L("tyre", 19, 19, { a: x / 9.5, x: x + q * pl.dir, y: y + 11 }); return [L("firetruck", 92, 40, { pad: 16, a: 0, flip: pl.dir < 0 }), W(-28), W(27)]; }
+    case "train": {
+      if (pl.role === "rail") return [L("rail", bodyOwnSize(body).w, 10, { pad: 10 })]; if (pl.role === "flap") return [L("flap", 6, 36, {})];
+      const d = pl.dir, cx = x + pl._ox, cy = y + pl._oy, W = (q, r) => L("trainwheel", r, r, { a: x / 7, x: cx + d * (q - 58), y: cy + 24 - r / 2 }); return [L("train", 116, 48, { pad: 10, x: cx, y: cy, a: 0, flip: d < 0 }), W(11, 15), W(33, 15), W(62, 13), W(100, 13), ...(pl._open ? [L("flap", 6, 36, { x: cx + d * 74, y: cy + 15, a: d * 1.5 })] : [])];
+    }
     case "bone": return [L("bone", 38, 16, { pad: 18 })];
     case "candle": return [L("candle", 22, 44, { pad: 26, state: pl._lit ? "1" : "" })];
     case "pulley": return pl.role === "wheel" ? [L("pulleyHook", 30, 40, { a: 0, pad: 24 }), L("pulleyWheel", 44, 44, { a: (pl._off || 0) / 22 })] : [L("pulleyPan", bodyOwnSize(body).w, 10, { pad: 5 })];
@@ -517,6 +592,10 @@ export function drawWorkshopPart(ctx, body, t, opts = {}) {
     for (const [lw, c] of [[5, INK], [2.6, "#e6bf7c"]]) { ctx.strokeStyle = c; ctx.lineWidth = lw; (pl._pans || []).forEach((p, i) => { const d = i ? 1 : -1, px = p.position.x, py = p.position.y, w = bodyOwnSize(p).w / 2 - 5, q = Math.cos(p.angle) * w, u = Math.sin(p.angle) * w; ctx.beginPath(); ctx.moveTo(body.position.x, y - 21); ctx.quadraticCurveTo(body.position.x + d * 19, y - 20, body.position.x + d * 22, y - 4); for (const e of [-1, 1]) { ctx.moveTo(body.position.x + d * 22, y - 4); ctx.lineTo(px + e * q, py + e * u - 4); } ctx.stroke(); }); }
     ctx.restore();
   }
+  if (pl.partType === "lens" && pl._spot) { // the light meets in one point
+    const o = worldToScreen(0, 0, t), { x, y } = body.position, q = pl._spot; ctx.save(); ctx.translate(o.x, o.y); ctx.scale(t.scale, t.scale); ctx.fillStyle = "rgba(255,226,110,.55)"; poly(ctx, x - 26, y, x + 26, y, q.x + 2, q.y, q.x - 2, q.y); ctx.fill();
+    const R = 17 + (opts.reducedMotion ? 0 : Math.sin((opts.now || 0) / 70) * 2.5), z = ctx.createRadialGradient(q.x, q.y, 1, q.x, q.y, R); z.addColorStop(0, "#fffbe0"); z.addColorStop(0.35, "rgba(255,190,60,.9)"); z.addColorStop(1, "rgba(255,120,30,0)"); ctx.fillStyle = z; circle(ctx, q.x, q.y, R); ctx.fill(); ctx.restore();
+  }
   if (pl.partType === "lamp" && pl._powered) { // its light
     const c = worldToScreen(body.position.x, body.position.y + 12, t); ctx.save(); ctx.translate(c.x, c.y); ctx.scale(t.scale, t.scale);
     ctx.fillStyle = lin(ctx, 0, 0, 0, pl.range, ["rgba(255,233,130,.62)", "rgba(255,233,130,.28)", "rgba(255,233,130,0)"]); poly(ctx, -22, 0, 22, 0, 40 + pl.range * 0.5, pl.range, -40 - pl.range * 0.5, pl.range); ctx.fill(); ctx.restore();
@@ -530,6 +609,24 @@ export function drawWorkshopPart(ctx, body, t, opts = {}) {
     const { w } = bodyOwnSize(body), dir = conveyorDir(body) * (Math.cos(body.angle) < 0 ? -1 : 1), step = 30, k = moving ? (now * 0.09) % step : 0;
     ctx.translate(c.x, c.y); ctx.rotate(body.angle); ctx.scale(s, s); ctx.beginPath(); ctx.rect(-w / 2 + 15, -9, w - 30, 18); ctx.clip(); ctx.lineCap = ctx.lineJoin = "round";
     for (let x = -w / 2 - step + dir * k; x < w / 2 + step; x += step) for (const [lw, col] of [[5.4, INK], [3, "#ffd23f"]]) line(ctx, col, lw, x - dir * 3, -4.6, x + dir * 3, 0, x - dir * 3, 4.6);
+  } else if (pl.partType === "tap" && pl._on) { // running water and its splash
+    const len = pl._len || 0, k = moving ? now / 5 : 0; ctx.translate(c.x, c.y); ctx.scale(s, s); const y0 = 19, y1 = 17 + len; ctx.lineCap = "round";
+    for (const [lw, col] of [[10, "#1b5286"], [7, "#58b4ea"]]) line(ctx, col, lw, 0, y0, 0, y1 - 3); ctx.beginPath(); ctx.rect(-4, y0, 8, Math.max(0, len - 2)); ctx.clip(); for (let y = y0 - 40 + k % 40; y < y1; y += 40) line(ctx, "#d9f3ff", 2.2, -1.5, y, -1.5, y + 17);
+    ctx.restore(); ctx.save(); ctx.translate(c.x, c.y); ctx.scale(s, s);
+    for (let i = 0; i < 5; i++) { const p = moving ? (now / 380 + i / 5) % 1 : 0.4, d = (i % 2 ? 1 : -1) * (7 + i * 2.4); circle(ctx, d * p * 1.7, y1 - Math.sin(p * Math.PI) * 13, 2.9 * (1 - p * 0.5)); paint(ctx, "#8fd4f7", 1, "#1b5286"); }
+  } else if (pl.partType === "bucket" && pl._water > 0) { // how full it is
+    const [, , l, r] = body.parts, w = Math.hypot(l.position.x - r.position.x, l.position.y - r.position.y) - 9, h = Math.max(...l.vertices.map((p, i) => Math.hypot(p.x - l.vertices[(i + 1) % 4].x, p.y - l.vertices[(i + 1) % 4].y))), m = worldToScreen((l.position.x + r.position.x) / 2, (l.position.y + r.position.y) / 2, t);
+    ctx.translate(m.x, m.y); ctx.rotate(body.angle); ctx.scale(s, s); const q = (h - 14) * pl._water; box(ctx, -w / 2 + 3, h / 2 - 2 - q, w - 6, q, 3); ctx.fillStyle = "rgba(88,180,234,.85)"; ctx.fill(); const u = moving ? Math.sin(now / 160) * 1.5 : 0; line(ctx, "#dff5ff", 2.4, -w / 2 + 5, h / 2 - 2 - q + u, 0, h / 2 - 2 - q - u, w / 2 - 5, h / 2 - 2 - q + u);
+  } else if (pl.partType === "clock") { // hands that run while it ticks
+    const on = pl._left != null, p = on ? Math.min(1, 1 - Math.max(0, pl._left) / 3000) : 0; ctx.translate(c.x, c.y); ctx.rotate(body.angle); ctx.scale(s, s); ctx.lineCap = "round";
+    line(ctx, INK, 2.8, 0, 1, 0, -6); ctx.save(); ctx.translate(0, 1); ctx.rotate(p * TAU); line(ctx, C.red[1], 2.2, 0, 0, 0, -11); ctx.restore(); circle(ctx, 0, 1, 2); paint(ctx, INK, 0);
+    if (pl._left <= 0 && pl._left > -1400) for (const d of [-1, 1]) for (const q of [32, 40]) { ctx.beginPath(); ctx.arc(0, -6, q, d > 0 ? -0.9 : Math.PI + 0.4, d > 0 ? -0.4 : Math.PI + 0.9); ctx.strokeStyle = C.yellow[1]; ctx.lineWidth = 3; ctx.stroke(); }
+  } else if (pl.partType === "firetruck" && pl._go) { // blue light, and the jet of water
+    ctx.translate(c.x, c.y); ctx.scale(s, s); const d = pl.dir, q = ctx.createRadialGradient(d * 25, -22, 1, d * 25, -22, 24); if (opts.reducedMotion || Math.floor(now / 160) % 2) { q.addColorStop(0, "rgba(90,190,255,.95)"); q.addColorStop(1, "rgba(60,140,255,0)"); ctx.fillStyle = q; circle(ctx, d * 25, -22, 24); ctx.fill(); }
+    if (pl._aim) { const ax = pl._aim.x - body.position.x, ay = pl._aim.y - body.position.y; ctx.lineCap = "round"; for (const [lw, col] of [[8, "#1b5286"], [5.4, "#58b4ea"], [1.8, "#e3f6ff"]]) { ctx.strokeStyle = col; ctx.lineWidth = lw; if (lw < 2) { ctx.setLineDash([9, 9]); ctx.lineDashOffset = moving ? -now / 8 : 0; } ctx.beginPath(); ctx.moveTo(0, -18); ctx.quadraticCurveTo(ax * 0.55, Math.min(ay, -18) - 34, ax, ay); ctx.stroke(); } ctx.setLineDash([]); }
+  } else if (pl.partType === "train" && pl.role === "train" && pl._go && pl._t < 1 || pl.partType === "truck" && pl._go && !pl._done) { // puffs of smoke
+    const train = pl.partType === "train", d = pl.dir, x0 = (pl._ox + (train ? -d * 23 : d * 18)), y0 = pl._oy - (train ? 23 : 30); ctx.translate(c.x, c.y); ctx.scale(s, s);
+    for (let i = 0; i < 3; i++) { const k = moving ? (now / 900 + i / 3) % 1 : i / 3; ctx.globalAlpha = 0.75 * (1 - k); circle(ctx, x0 - d * k * 42, y0 - k * 34, (train ? 5 : 3) + k * 9); paint(ctx, "#fffaf0", 1.4, "#8d8178"); }
   } else if (pl.partType === "candle" && pl._lit) { // a flame that flickers
     const k = moving || (!opts.running && !opts.reducedMotion) ? Math.sin(now / 90) * 0.06 + Math.sin(now / 37) * 0.04 : 0, r = 42 * (1 + k); ctx.translate(c.x, c.y); ctx.rotate(0); ctx.scale(s, s);
     const q = ctx.createRadialGradient(0, -35, 2, 0, -35, r); q.addColorStop(0, "rgba(255,210,90,.6)"); q.addColorStop(1, "rgba(255,190,60,0)"); ctx.fillStyle = q; circle(ctx, 0, -35, r); ctx.fill();
@@ -569,7 +666,7 @@ export function drawWorkshopRopes(ctx, bodies, t) {
 // away, or hanging loose. `c` comes from power.js. The plug glides to a new place.
 const plugs = new Map();
 export function drawCord(ctx, c, t, opts = {}) {
-  const b = c.machine, pl = b.plugin, r = pl.partType === "motor" ? [0, (pl.radius || 30) * 0.85] : pl.partType === "fan" ? [0, 26] : pl.partType === "lamp" ? [0, -28] : [0, 24];
+  const b = c.machine, pl = b.plugin, r = pl.partType === "motor" ? [0, (pl.radius || 30) * 0.85] : pl.partType === "fan" ? [0, 26] : pl.partType === "lamp" ? [0, -28] : pl.partType === "toaster" ? [0, 20] : [0, 24];
   const a = ["motor", "lamp"].includes(pl.partType) ? 0 : b.angle || 0, from = { x: b.position.x - Math.sin(a) * r[1], y: b.position.y + Math.cos(a) * r[1] }, now = opts.now || 0;
   let to, plugged = false;
   if (c.outlet) { to = { x: c.outlet.position.x, y: c.outlet.position.y + (c.outlet.plugin.partType === "switch" ? 6 : 3) }; plugged = true; }
@@ -607,16 +704,18 @@ const ICON = { // type: [painters…], width, height of the drawing, turn
   ramp: [70, 16, -0.3], wall: [70, 24, 0], platform: [72, 18, 0], pipe: [70, 16, 0.5], ice: [70, 16, 0], sticky: [64, 18, 0], conveyor: [76, 18, 0], mirror: [70, 14, 0.78], accelerator: [66, 16, 0], oneway: [70, 16, 0],
   trampoline: [84, 18, 0], seesaw: [90, 16, -0.2], pinwheel: [74, 12, 0.6], gate: [70, 20, Math.PI / 2], button: [58, 14, 0], domino: [16, 66, 0], bowlingpin: [22, 66, 0], spring: [40, 56, 0], bucket: [72, 56, 0], zipline: [70, 34, 0], cannon: [64, 30, -0.4],
 };
-const ICON_LAYERS = { ball: ["ball", "ballGloss"], fan: ["fan", "fanBlades", "fanGuard"], seesaw: ["stand", "seesaw"], scissors: ["snips"], motor: ["motorCase", "motorWheel"], cannon: ["cannon", "wheel"], zipline: ["basket"], gears: ["gear"], candle: ["candle", "flame"], pulley: ["pulleyHook", "pulleyWheel", "pulleyPan"] };
+const ICON_LAYERS = { ball: ["ball", "ballGloss"], fan: ["fan", "fanBlades", "fanGuard"], seesaw: ["stand", "seesaw"], scissors: ["snips"], motor: ["motorCase", "motorWheel"], cannon: ["cannon", "wheel"], zipline: ["basket"], gears: ["gear"], candle: ["candle", "flame"], pulley: ["pulleyHook", "pulleyWheel", "pulleyPan"], mousewheel: ["mousewheelStand", "mousewheel"] };
 const icons = new Map();
 export function workshopIcon(type, px = 42) {
   const names = ICON_LAYERS[type] || [type]; if (type !== "rope" && !ART[names[0]]) return null;
   const size = px * 3;
   if (!icons.has(type + px)) {
-    const c = Object.assign(document.createElement("canvas"), { width: 400, height: 400 }), g = c.getContext("2d"), [w, h, turn] = ICON[type] || [{ ball: 36, cheese: 30, laser: 26, outlet: 26, mouse: 34, scissors: 92, cat: 60, crate: 56, weight: 50, tnt: 40, balloon: 44, saw: 48, bumper: 52, vacuum: 52, portal: 56, dog: 70, bone: 38, candle: 22, pulley: 44, jack: 60, switch: 56, lamp: 50 }[type] || 60, { cheese: 22, outlet: 34, mouse: 20, scissors: 34, cat: 34, dog: 38, bone: 16, candle: 44, pulley: 44, jack: 50, switch: 40, lamp: 32 }[type] || 0, 0];
+    const c = Object.assign(document.createElement("canvas"), { width: 400, height: 400 }), g = c.getContext("2d"), [w, h, turn] = ICON[type] || [{ ball: 36, cheese: 30, laser: 26, outlet: 26, mouse: 34, scissors: 92, cat: 60, crate: 56, weight: 50, tnt: 40, balloon: 44, saw: 48, bumper: 52, vacuum: 52, portal: 56, dog: 70, bone: 38, candle: 22, pulley: 44, jack: 60, switch: 56, lamp: 50, tap: 56, toaster: 68, clock: 46, lens: 60, mousewheel: 84, umbrella: 40, car: 62, truck: 108, firetruck: 92, train: 116 }[type] || 60, { cheese: 22, outlet: 34, mouse: 20, scissors: 34, cat: 34, dog: 38, bone: 16, candle: 44, pulley: 44, jack: 50, switch: 40, lamp: 32, tap: 30, toaster: 44, clock: 46, umbrella: 56, car: 30, truck: 48, firetruck: 40, train: 48 }[type] || 0, 0];
     g.translate(200, 200); g.scale(2.4, 2.4); g.lineJoin = "round";
     if (type === "rope") { for (const [q, col] of [[9, INK], [5, "#e6bf7c"]]) { g.strokeStyle = col; g.lineWidth = q; g.lineCap = "round"; g.beginPath(); g.moveTo(0, -24); g.bezierCurveTo(14, -8, -14, 6, 0, 24); g.stroke(); } }
     else names.forEach(n => { g.save(); if (n !== "stand" && n !== "wheel") g.rotate(turn); else if (n === "wheel") g.translate(-7, 11); if (n === "flame") g.translate(0, -36); if (n === "jack") g.translate(0, 26); if (n === "pulleyPan") { for (const [lw, c] of [[5, INK], [2.6, "#e6bf7c"]]) line(g, c, lw, 21, 0, 21, 36); g.translate(21, 40); } const pts = type === "wedge" ? [{ x: -30, y: 24 }, { x: 30, y: 24 }, { x: 30, y: -30 }] : null; ART[n](g, n === "pulleyPan" ? 46 : w, n === "pulleyPan" ? 10 : h || w, n === "gate" ? linkColor("g1") : n === "button" ? "#ff6b5e|0" : n === "mouse" ? "0" : n === "cat" || n === "dog" ? "sleep" : n === "candle" || n === "lamp" || n === "jack" ? "1" : type === "gear" || type === "gears" ? "brass" : "", pts); if (n === "conveyor") for (const x of [-15, 0, 15]) for (const [lw, col] of [[5.4, INK], [3, "#ffd23f"]]) line(g, col, lw, x - 3, -4.6, x + 3, 0, x - 3, 4.6); g.restore(); });
+    const at = (name, r, ...xy) => { for (let i = 0; i < xy.length; i += 2) { g.save(); g.translate(xy[i], xy[i + 1]); ART[name](g, r, r, ""); g.restore(); } };
+    if (type === "car") at("tyre", 18, -18, 7, 18, 7); if (type === "firetruck") at("tyre", 19, -28, 11, 27, 11); if (type === "truck") { at("truckbed", 2, -50, 12); at("tyre", 20, -36, 14, -14, 14, 37, 14); } if (type === "train") { at("trainwheel", 15, -47, 16.5, -25, 16.5); at("trainwheel", 13, 4, 17.5, 42, 17.5); g.save(); g.translate(55, 6); ART.flap(g, 6, 36); g.restore(); } if (type === "clock") line(g, INK, 2.6, 0, -6, 0, 1, 6, 5);
     // crop to what was drawn
     const d = g.getImageData(0, 0, 400, 400).data; let x0 = 400, y0 = 400, x1 = 0, y1 = 0;
     for (let y = 0; y < 400; y += 2) for (let x = 0; x < 400; x += 2) if (d[(y * 400 + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }

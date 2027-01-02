@@ -6,7 +6,7 @@ import { drawWorld, resizeCanvas } from "./render.js";
 import { worldToScreen, fitTransform } from "./geom.js";
 import { tokens, applyTheme, pickTheme, loadTheme, THEMES } from "./theme.js";
 import { clearWorkshopPictures } from "./workshop-art.js";
-import { PARTS, makePart } from "./parts.js";
+import { PARTS, FLIPS, makePart } from "./parts.js";
 import { PlacementController, trayAngle } from "./input.js";
 import { holdButton } from "./turn.js";
 import { recordSolve, isSolved, getProgress } from "./progress.js";
@@ -297,7 +297,7 @@ function syncPartCtl(spec = controller && controller.selectedSpec, leaving = fal
   ctl.hidden = !spec || !sim || sim.state !== "build" || leaving;
   $("palette").parentElement.classList.toggle("dropzone", !!leaving);
   if (ctl.hidden || !transform) return;
-  const rotatable = isRotatable(spec.type);
+  const rotatable = isRotatable(spec.type) || FLIPS.has(spec.type);
   $("rotL").hidden = $("rotR").hidden = !rotatable;
   $("partTry").hidden = !hasShow(spec.type);
   const css = canvas.clientWidth / canvas.width || 1;
@@ -387,6 +387,12 @@ function handleSimEvent(name, data = {}) {
     spark(data.x, data.y, { count: 9, color: "#b8afa8", speed: 70, size: 3.2, life: 620, gravity: -140 });
   } else if (name === "switch") {
     spark(data.x, data.y, { count: 10, color: "#8ff08a", speed: 150, size: 2.2, life: 320, gravity: 200 });
+  } else if (name === "water" || name === "hiss") {
+    spark(data.x, data.y, { count: 12, color: name === "water" ? "#58b4ea" : "#cfe6f2", speed: 120, size: 2.8, life: 520, gravity: name === "water" ? 500 : -120 });
+  } else if (name === "toastpop") {
+    fx.addTrauma(0.15); spark(data.x, data.y, { count: 12, color: "#c98a45", speed: 200, size: 2.6, life: 520, gravity: 600 });
+  } else if (name === "vroom" || name === "train") {
+    spark(data.x, data.y + 14, { count: 10, color: "#d8cbb8", speed: 90, size: 3.4, life: 520, gravity: -40 });
   } else if (name === "boing") {
     fx.addTrauma(0.2); for (const color of ["#e0402c", "#2f86c9", "#f7bd2c"]) spark(data.x, data.y, { count: 7, color, speed: 260, size: 3, life: 620, gravity: 600 });
   } else if (name === "crumble") {

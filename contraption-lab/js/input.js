@@ -1,6 +1,6 @@
 import { screenToWorld, snap, PLACE_GRID } from "./geom.js";
 import { Turner, settle } from "./turn.js";
-import { makePart } from "./parts.js";
+import { makePart, FLIPS } from "./parts.js";
 import { isRotatable } from "./engine.js";
 
 // Pointer + keyboard handling for the play field, only active in the "build" state.
@@ -40,7 +40,7 @@ export class PlacementController {
     this._wheel = (e) => { if (this.building && !e.ctrlKey && this.turner.wheel(e.deltaY * (e.deltaMode ? 30 : 1))) e.preventDefault(); };
     canvas.addEventListener("wheel", this._wheel, { passive: false });
     this.turner = new Turner({
-      part: () => { const s = this.selectedSpec; return s && isRotatable(s.type) ? { angle: s.angle || 0, bodies: this.sim.bodiesOf(s) } : null; },
+      part: () => { const s = this.selectedSpec; return s && (isRotatable(s.type) || FLIPS.has(s.type)) ? { flip: FLIPS.has(s.type), angle: s.angle || 0, bodies: this.sim.bodiesOf(s) } : null; },
       apply: (a) => { this.sim.rotatePlacedAt(this.selectedIdx, a); this.opts.onSelect(this.selectedSpec); this.opts.onEdited(); this.opts.onChange(); },
       view: () => ({ transform: opts.getTransform(), css: canvas.clientWidth / canvas.width || 1 }),
       size: () => ({ w: canvas.clientWidth, h: canvas.clientHeight }),

@@ -532,7 +532,7 @@ export function drawWorld(ctx, state, transform, theme, opts = {}) {
   // Skip what is outside the picture (the big machines have hundreds of bodies). Parts that
   // draw far beyond their own body are always drawn.
   const far = 160, v0 = { x: -t.ox / t.scale - far, y: -t.oy / t.scale - far }, v1 = { x: (ctx.canvas.width - t.ox) / t.scale + far, y: (ctx.canvas.height - t.oy) / t.scale + far };
-  const inView = (b) => ["laser", "zipline", "vacuum", "motor", "gate", "pulley", "lamp", "jack"].includes(b.plugin && b.plugin.partType)
+  const inView = (b) => ["laser", "zipline", "vacuum", "motor", "gate", "pulley", "lamp", "jack", "tap", "lens", "train", "firetruck"].includes(b.plugin && b.plugin.partType)
     || (b.bounds.max.x > v0.x && b.bounds.min.x < v1.x && b.bounds.max.y > v0.y && b.bounds.min.y < v1.y);
   const shown = (state.bodies || []).filter(inView);
 

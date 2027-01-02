@@ -2,7 +2,7 @@
 // like the official levels by tools/solve-verify.mjs, but kept in their own list so
 // OFFICIAL_LEVELS stays exactly 20 (asserted by level.test.js).
 import { lvl, goalAt, D } from "./official.js";
-import { solo } from "./machines.js";
+import { solo, machine } from "./machines.js";
 
 // A shelf with something on it that has to press the button; then the gate lets the ball go.
 const shelf = (...more) => [ {type:"wall",x:230,y:240,w:420,h:20}, {type:"wall",x:30,y:200,w:20,h:100}, {type:"wall",x:430,y:200,w:20,h:100}, {type:"button",x:395,y:223,w:60,gate:"g1"},
@@ -218,4 +218,19 @@ export const LAB_LEVELS = [
     [ {type:"ball",x:160,y:390,tag:"ball"}, {type:"gear",x:480,y:20,r:18}, {type:"dog",x:85,y:210}, {type:"crate",x:240,y:210,w:36,h:36} ],
     [ {type:"switch",count:1} ], {parts:1},
     { goal:"It is dark, and the dog is asleep. Turn on the lamp.", hint:{ ask:"What could press a switch? Where does the wheel fall?", text:"Put the switch on the little shelf under the end of the slope, so the wheel lands on it.", part:{type:"switch",x:280,y:140} } }),
+
+  solo("demo-tap-01","Heavy Water","Make the bucket heavy enough to lift the ball.","water",true),
+  solo("demo-toaster-01","Breakfast Time","Throw the ball up to the shelf.","toaster"),
+  solo("demo-clock-01","Good Morning","Wake the dog. It wants its bone.","clock",true),
+  solo("demo-lens-01","Hot Spot","Burn the rope, without a flame.","lens",true),
+  solo("demo-mousewheel-01","Mouse Power","The fan needs power, and there is a mouse that loves to run.","mousewheel"),
+  solo("demo-umbrella-01","Gone with the Wind","Bring the wheel over to the button on the far side.","umbrella",true),
+  solo("demo-car-01","Off You Go","Something has to drive up the hill and press the button.","car",true),
+  solo("demo-truck-01","Special Delivery","Drive the heavy wheel over the gap to the button.","truck",true),
+  solo("demo-train-01","All Aboard","Take the ball across to the other side.","train"),
+  solo("demo-fire-01","Fire!","A candle is about to catch fire. Who can help?","fire",true),
+
+  // All four vehicles, one after the other.
+  machine("machine-garage","Rush Hour","Car, truck, fire engine, train: four stages full of traffic.",
+    { order: ["car", "truck", "fire", "train"], rows: ["1 2", "<3 4"] }),
 ];

@@ -24,7 +24,7 @@ export class Turner {
 
   // The ring in world units, and the knob on it. `below`: there is room for buttons under it.
   ring() {
-    const p = this.part(); if (!p || !p.bodies.length) return null;
+    const p = this.part(); if (!p || p.flip || !p.bodies.length) return null;
     const { transform: t, css } = this.view(), px = 1 / (t.scale * css), c = p.bodies[0].position;
     let r = 0; for (const v of p.bodies[0].vertices) r = Math.max(r, Math.hypot(v.x - c.x, v.y - c.y));
     r = Math.max(r + 16 * px, 50 * px);
@@ -55,7 +55,7 @@ export class Turner {
   }
   end() { this.grab = null; const p = this.part(); if (p) { this.apply(settle(wrap(p.angle))); this.placeKnob(); } }
   wheel(delta) {
-    const p = this.part(); if (!p) return false;
+    const p = this.part(); if (!p || p.flip) return false;
     this.finish();
     if (this.raw == null || Math.abs(settle(this.raw) - p.angle) > 1e-6) this.raw = p.angle;
     this.raw += Math.max(-60, Math.min(60, delta)) * 0.12 * DEG; this._set(settle(this.raw));
@@ -64,13 +64,14 @@ export class Turner {
   // One step of 15°, shown as a short smooth turn.
   step(dir) {
     const p = this.part(); if (!p) return false;
+    if (p.flip) { this.apply(Math.cos(p.angle) < 0 ? 0 : Math.PI); this.onTick(); return true; } // a vehicle turns round
     const a = (this.goal ?? p.angle) / ROTATE_STEP;
     this.goal = (dir > 0 ? Math.floor(a + 1e-4) + 1 : Math.ceil(a - 1e-4) - 1) * ROTATE_STEP;
     this.onTick();
     return true;
   }
   // Keep turning while a button or key is down.
-  hold(dir) { if (!this.part()) return false; this.step(dir); this.held = dir; this.heldMs = 0; this.raw = null; return true; }
+  hold(dir) { if (!this.part()) return false; this.step(dir); if (this.part().flip) return true; this.held = dir; this.heldMs = 0; this.raw = null; return true; }
   release() { if (!this.held) return; this.held = 0; const p = this.part(); if (p && this.goal == null) this.end(); }
   // Jump to the end of a turn that is still being shown.
   finish() { if (this.goal != null) { const g = this.goal; this.goal = null; if (this.part()) this.apply(snapAngle(wrap(g))); } this.held = 0; }

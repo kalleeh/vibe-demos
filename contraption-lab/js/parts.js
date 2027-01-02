@@ -1,5 +1,10 @@
 // Each build() returns {bodies, constraints}. All Matter bodies get
 // plugin = { partType, tag }. Coordinates are world-space, x/y = center.
+import { LENS, MOUSEWHEEL, TRAIN, TRUCK } from "./gadgets.js";
+// Vehicles are not turned but face left or right: an angle past 90° means left.
+export const FLIPS = new Set(["car", "truck", "firetruck", "train"]);
+const facing = (s) => s.dir ?? (Math.cos(s.angle || 0) < -0.01 ? -1 : 1);
+const box1 = (type, w, h, extra = () => ({})) => (s, M) => { const b = M.Bodies.rectangle(s.x, s.y, w, h, { isStatic: true, angle: s.angle || 0, friction: 0.4 }); b.plugin = { partType: type, tag: s.tag || null, ...extra(s) }; return { bodies: [b], constraints: [] }; };
 const cat = (M, partType, tag) => b => { b.plugin = { partType, tag: tag || null }; return b; };
 
 export const PARTS = {
@@ -239,6 +244,36 @@ export const PARTS = {
   lamp: { label:"Lamp", movable:true, fixedByDefault:true,
     // Needs power; its light wakes animals that sleep under it.
     build:(s,M)=>{ const b=M.Bodies.rectangle(s.x,s.y,50,32,{isStatic:true}); b.plugin={partType:"lamp",tag:s.tag||null,range:230,_powered:false}; return {bodies:[b],constraints:[]}; } },
+  // ---- behaviour of these in gadgets.js ----
+  tap: { label:"Water tap", movable:true, fixedByDefault:true, build: box1("tap", 56, 30, () => ({ _on:false })) },
+  toaster: { label:"Toaster", movable:true, fixedByDefault:true, build: box1("toaster", 68, 44, () => ({ _powered:false })) },
+  clock: { label:"Alarm clock", movable:true, fixedByDefault:true, build: box1("clock", 46, 46) },
+  lens: { label:"Magnifier", movable:true, fixedByDefault:true,
+    build:(s,M)=>{ const b=M.Bodies.circle(s.x,s.y,LENS.r,{isStatic:true,isSensor:true}); b.plugin={partType:"lens",tag:s.tag||null}; return {bodies:[b],constraints:[]}; } },
+  mousewheel: { label:"Mouse wheel", movable:true, fixedByDefault:true,
+    build:(s,M)=>{ const b=M.Bodies.circle(s.x,s.y,MOUSEWHEEL.r,{isStatic:true,isSensor:true}); b.plugin={partType:"mousewheel",tag:s.tag||null,range:s.range??260,_on:false}; return {bodies:[b],constraints:[]}; } },
+  umbrella: { label:"Umbrella", movable:true, fixedByDefault:true,
+    build:(s,M)=>{ const b=M.Bodies.rectangle(s.x,s.y,40,56,{isStatic:true,isSensor:true}); b.plugin={partType:"umbrella",tag:s.tag||null}; return {bodies:[b],constraints:[]}; } },
+  // `_ox`/`_oy`: from the body's centre of mass to the middle of the drawing.
+  train: { label:"Toy train", movable:true, fixedByDefault:true,
+    build:(s,M)=>{
+      const d=facing(s), rail=M.Bodies.rectangle(s.x,s.y,TRAIN.track,10,{isStatic:true,friction:0.4}), len=TRAIN.loco+TRAIN.wagon, x=s.x-d*(TRAIN.track-len)/2, low=s.y-5, at=(k)=>x+d*(k-len/2);
+      const R=(k,w,h)=>M.Bodies.rectangle(at(k),low-h/2,w,h);
+      const b=M.Body.create({parts:[R(TRAIN.loco/2,TRAIN.loco,48),R(TRAIN.loco+TRAIN.wagon/2,TRAIN.wagon,16)],isStatic:true,friction:0.4}), flap=R(len-3,6,36); // the flap opens at the end
+      M.Body.setStatic(flap,true); flap.plugin={partType:"train",tag:s.tag||null,role:"flap",dir:d};
+      rail.plugin={partType:"train",tag:s.tag||null,role:"rail",dir:d}; b.plugin={partType:"train",tag:s.tag||null,role:"train",dir:d,_t:0,_flap:flap,_ox:x-b.position.x,_oy:low-24-b.position.y};
+      return {bodies:[rail,b,flap],constraints:[]};
+    } },
+  car: { label:"Toy car", movable:true, fixedByDefault:false,
+    build:(s,M)=>{ const b=M.Bodies.rectangle(s.x,s.y,62,30,{density:0.006,friction:0.02,frictionAir:0.004,restitution:0.05,chamfer:{radius:9}}); b.plugin={partType:"car",tag:s.tag||null,dir:facing(s),_left:null}; return {bodies:[b],constraints:[]}; } },
+  truck: { label:"Dump truck", movable:true, fixedByDefault:false,
+    build:(s,M)=>{
+      const d=facing(s), low=s.y+TRUCK.h/2, R=(x,w,h)=>M.Bodies.rectangle(s.x+d*x,low-h/2,w,h,{density:0.008});
+      const b=M.Body.create({parts:[R(37,34,48),R(-18,72,18),R(-51,6,36)],friction:0.1,inertia:Infinity});
+      M.Body.setInertia?.(b,Infinity); b.plugin={partType:"truck",tag:s.tag||null,dir:d,_ox:s.x-b.position.x,_oy:s.y-b.position.y}; return {bodies:[b],constraints:[]};
+    } },
+  firetruck: { label:"Fire engine", movable:true, fixedByDefault:false,
+    build:(s,M)=>{ const b=M.Bodies.rectangle(s.x,s.y,92,40,{density:0.006,friction:0.2,inertia:Infinity}); b.plugin={partType:"firetruck",tag:s.tag||null,dir:facing(s)}; return {bodies:[b],constraints:[]}; } },
   outlet: { label:"Outlet", movable:true, fixedByDefault:true,
     // Machines with a cord plug themselves into it when it is near enough (power.js).
     build:(s,M)=>{ const b=M.Bodies.rectangle(s.x,s.y,26,34,{isStatic:true,isSensor:true}); b.plugin={partType:"outlet",tag:s.tag||null,range:s.range??220}; return {bodies:[b],constraints:[]}; } },
@@ -295,7 +330,7 @@ export const conveyorDir = (body) => {
   return (pl.surfaceSpeed < 0 ? -1 : 1) * ((pl.follow || pl.placed) && Math.cos(body.angle) < -0.01 ? -1 : 1);
 };
 
-export const PALETTE_TYPES = ["ramp","wall","fan","conveyor","seesaw","balloon","domino","bucket","trampoline","gear","crate","pipe","pinwheel","spring","wedge","platform","bowlingpin","weight","rope","gears","tnt","ice","sticky","bumper","magnet","accelerator","vortex","portal","button","gate","saw","oneway","zipline","laser","mirror","cheese","mouse","cat","dog","bone","outlet","switch","lamp","motor","cannon","vacuum","scissors","candle","pulley","jack"];
+export const PALETTE_TYPES = ["ramp","wall","fan","conveyor","seesaw","balloon","domino","bucket","trampoline","gear","crate","pipe","pinwheel","spring","wedge","platform","bowlingpin","weight","rope","gears","tnt","ice","sticky","bumper","magnet","accelerator","vortex","portal","button","gate","saw","oneway","zipline","laser","mirror","cheese","mouse","cat","dog","bone","outlet","switch","lamp","motor","cannon","vacuum","scissors","candle","pulley","jack","tap","toaster","clock","lens","mousewheel","umbrella","car","truck","firetruck","train"];
 
 // `rules`: the level's rules version (see Sim). Parts made for a tray or an icon are new ones.
 export function makePart(type, spec, rules = 2) {

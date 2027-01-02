@@ -9,7 +9,7 @@ import { sfx } from "./sound.js";
 import { Sim, STEP_MS } from "./engine.js";
 import { drawWorld, resizeCanvas } from "./render.js";
 import { tokens } from "./theme.js";
-import { PARTS, PALETTE_TYPES, makePart } from "./parts.js";
+import { PARTS, PALETTE_TYPES, FLIPS, makePart } from "./parts.js";
 import { fillIcon } from "./part-icons.js";
 import { publishLevel, user } from "./cloud.js";
 
@@ -118,7 +118,7 @@ export class Editor {
     this.note = null;          // one-off message in the status line, until the next change
     this.mounted = false;
     this.turner = new Turner({
-      part: () => { const s = this.sel; return s && s !== "goal" && canTurn(s.type) ? { angle: s.angle || 0, bodies: this.parts[this._specs().indexOf(s)] || [] } : null; },
+      part: () => { const s = this.sel; return s && s !== "goal" && canTurn(s.type) ? { flip: FLIPS.has(s.type), angle: s.angle || 0, bodies: this.parts[this._specs().indexOf(s)] || [] } : null; },
       apply: (a) => { if (this.sel.angle === a) return; if (!this._turning) { this._turning = true; this._before(); } this.sel.angle = a; this._changed(); },
       view: () => ({ transform: this.transform, css: canvas.clientWidth / canvas.width || 1 }),
       size: () => ({ w: canvas.clientWidth, h: canvas.clientHeight }),
