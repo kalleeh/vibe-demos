@@ -17,6 +17,7 @@ demo; **read it before touching levels, parts, or the engine.**
 | `js/levels/official.js` | The 20 official levels (`OFFICIAL_LEVELS`, asserted to be exactly 20) and the 13 short ones that left the arc (`PRACTICE_LEVELS`) |
 | `js/levels/stages.js`, `js/levels/machines.js` | The stages (dominoes, mouse, rope, laser, …) and the 13 machines put together from them |
 | `js/workshop-art.js` | All parts, ropes, shadows and tray pictures of the default theme, "Inventor's Workshop" (id `toy`). A new part needs a painter here (`ART` + `layersOf`) as well as the shared art |
+| `js/motion.js` | Springs, leaning, landing and strides for those drawings. It only looks at the bodies (`motionOf`) and keeps its own notes, so it can never change a run. No image files: a pose is a picture `state` (`run0`-`run5`), the rest is `sx`/`sy`/`slide` on a layer. At rest under reduced motion; while building only the animals breathe and blink |
 | `js/theme.js` | Theme list (first = default). Only a theme the player picks is stored (`cl.look`) |
 | `js/camera.js` | What part of the world the field shows: all of it, or one stage; glides, or cuts under reduced motion |
 | `js/levels/lab.js` | 30 "Lab" levels (`LAB_LEVELS`), one small puzzle per special mechanic, and the vehicle machine "Rush Hour" |

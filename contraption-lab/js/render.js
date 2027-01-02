@@ -448,8 +448,8 @@ function withAlpha(c, a) {
   return `rgba(${r},${g},${b},${al})`;
 }
 // Drop shadow: the part's own outline, offset — so it follows the real shape.
-function drawBodyShadow(ctx, body, t, themeId) {
-  if (themeId === "toy") { drawWorkshopShadow(ctx, body, t); return; }
+function drawBodyShadow(ctx, body, t, themeId, opts) {
+  if (themeId === "toy") { drawWorkshopShadow(ctx, body, t, opts); return; }
   const d = 5 * t.scale;
   ctx.fillStyle = "rgba(0,0,0,.2)";
   for (const part of body.parts && body.parts.length > 1 ? body.parts.slice(1) : [body]) {
@@ -540,7 +540,7 @@ export function drawWorld(ctx, state, transform, theme, opts = {}) {
   for (const body of shown) {
     if (body.plugin && body.plugin.partType === "boundary") continue;
     if (body.plugin && ["goal", "rope", "gate", "portal", "vortex", "oneway"].includes(body.plugin.partType)) continue;
-    drawBodyShadow(ctx, body, t, opts.themeId);
+    drawBodyShadow(ctx, body, t, opts.themeId, { now: opts.now, running: opts.running, reducedMotion: opts.reducedMotion });
   }
 
   (opts.themeId === "toy" ? drawWorkshopRopes : drawRopes)(ctx, state.bodies, t);

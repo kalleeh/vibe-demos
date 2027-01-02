@@ -7,6 +7,7 @@
 // (g, w, h, state): g is a 2D context with its origin in the middle of the part.
 import { worldToScreen } from "./geom.js";
 import { conveyorDir } from "./parts.js";
+import { motionOf, springy, wobble } from "./motion.js";
 import { bodyOwnSize, barFrame, linkColor } from "./part-art.js";
 
 const TAU = Math.PI * 2, INK = "#2f1f17";
@@ -45,6 +46,10 @@ function grain(g, w, h) { // wood: long soft lines and a knot
 }
 function spokes(g, r, n, fn) { for (let i = 0; i < n; i++) { g.save(); g.rotate(i / n * TAU); fn(r); g.restore(); } }
 
+const poseOf = (st) => /^([a-z]+?)(\d?)(b?)$/.exec(st) || ["", st, "0", ""];
+// Four legs in a gallop: each swings by `reach` around its hip and lifts on the way forward.
+function legs(g, hips, f, reach, draw) { hips.forEach(([x, phase]) => { const a = f + phase; draw(x, Math.sin(a) * reach, Math.max(0, Math.cos(a)) * 4); }); }
+
 // ---- painters ----
 const ART = {
   ball(g, w) { // red rubber ball with a cream stripe, so its roll is easy to see
@@ -72,7 +77,9 @@ const ART = {
     }
     circle(g, 0, 0, 5); paint(g, ball3(g, 0, 0, 5, C.brass), 1.8); line(g, INK, 1.2, -2.4, 1.6, 2.4, -1.6);
   },
-  cat(g, w, h, st) { // faces right; paws on the body's lower edge. st: sleep, sit, run0, run1
+  cat(g, w, h, st) { // faces right; paws on the body's lower edge. st: sleep, sit, arch or run, then the
+    // step of the stride or the tail (0-5), then "b" while it blinks.
+    const [, pose, n, lids] = poseOf(st), f = Number(n) / 6 * TAU, wag = Math.sin(f);
     const y = h / 2, fur = ["#ffc27a", "#f0913a", "#b85c1c"], cream = "#fff0d6", dark = "#a34d14";
     const tail = (...q) => { for (const [lw, c] of [[10.5, INK], [7, fur[1]]]) { g.strokeStyle = c; g.lineWidth = lw; g.lineCap = "round"; g.beginPath(); g.moveTo(q[0], q[1]); g.bezierCurveTo(...q.slice(2)); g.stroke(); } };
     const stripes = (xs, top, len) => { for (const x of xs) line(g, dark, 2.6, x, top, x + 2, top + len); };
@@ -82,27 +89,32 @@ const ART = {
       g.beginPath(); g.ellipse(0, 0, 14.5, 12, 0, 0, TAU); paint(g, ball3(g, 0, 0, 14, fur), 2.1);
       for (const k of [-4, 0, 4]) line(g, dark, 2, k, -11, k * 0.8, -6.5);
       g.beginPath(); g.ellipse(0, 5, 7.5, 5, 0, 0, TAU); paint(g, cream, 0);
-      if (asleep) for (const d of [-1, 1]) { g.beginPath(); g.arc(d * 6, -1, 3, 0.15 * Math.PI, 0.85 * Math.PI); paint(g, null, 1.7); }
+      if (asleep || lids) for (const d of [-1, 1]) { g.beginPath(); g.arc(d * 6, -1, 3, 0.15 * Math.PI, 0.85 * Math.PI); paint(g, null, 1.7); }
       else for (const d of [-1, 1]) { g.beginPath(); g.ellipse(d * 6, -1.5, 3.6, 4, 0, 0, TAU); paint(g, "#d8f08a", 1.3); g.beginPath(); g.ellipse(d * 6 + 1, -1.2, 1.5, 3.2, 0, 0, TAU); paint(g, INK, 0); }
       poly(g, -2.2, 2, 2.2, 2, 0, 4.4); paint(g, "#e7646a", 0.8); g.beginPath(); g.moveTo(-4, 6.4); g.quadraticCurveTo(-1.5, 8.4, 0, 5.4); g.quadraticCurveTo(1.5, 8.4, 4, 6.4); paint(g, null, 1.2);
       for (const d of [-1, 1]) for (const k of [0, 3]) line(g, INK, 0.8, d * 8, 4 + k * 0.6, d * 18, 2.5 + k * 1.4);
       g.restore();
     };
-    if (st === "sleep") {
+    if (pose === "sleep") {
       g.beginPath(); g.ellipse(-3, y - 13.5, 27, 13.5, 0, 0, TAU); paint(g, ball3(g, -6, y - 15, 27, fur), 2.2); stripes([-20, -11, -2], y - 25, 8);
       tail(-25, y - 8, -34, y + 1, -12, y - 2, 8, y - 4.5); head(17, y - 12.5, true);
-    } else if (st === "sit") {
-      tail(-16, y - 5, -34, y - 2, -34, y - 20, -26, y - 24);
+    } else if (pose === "arch") { // startled: back up, tail like a brush
+      for (const [lw, c] of [[15, INK], [11, fur[1]]]) { g.strokeStyle = c; g.lineWidth = lw; g.lineCap = "round"; g.beginPath(); g.moveTo(-20, y - 20); g.bezierCurveTo(-31, y - 26, -25, y - 42, -29, y - 50); g.stroke(); }
+      for (const x of [-18, -11, 10, 17]) { g.lineCap = "round"; line(g, INK, 8.4, x, y - 15, x, y - 3.5); line(g, fur[1], 5.2, x, y - 15, x, y - 3.5); circle(g, x, y - 3, 2.6); paint(g, cream, 0); }
+      g.beginPath(); g.moveTo(-24, y - 12); g.bezierCurveTo(-25, y - 32, -10, y - 42, 2, y - 38); g.bezierCurveTo(16, y - 34, 23, y - 24, 21, y - 13); g.quadraticCurveTo(0, y - 24, -24, y - 12); paint(g, lin(g, 0, y - 42, 0, y - 10, fur), 2.2); stripes([-13, -4, 5], y - 36, 9); head(23, y - 28, false);
+    } else if (pose === "sit") {
+      tail(-16, y - 5, -34, y - 2, -34 + wag * 3, y - 20, -26 + wag * 7, y - 24 - wag * 2);
       g.beginPath(); g.moveTo(-20, y - 1); g.bezierCurveTo(-26, y - 24, -4, y - 34, 8, y - 26); g.bezierCurveTo(16, y - 20, 15, y - 8, 14, y - 1); g.closePath(); paint(g, lin(g, -10, y - 30, 4, y, fur), 2.2); stripes([-15, -8], y - 20, 8);
       g.beginPath(); g.ellipse(9, y - 12, 5, 9, 0, 0, TAU); paint(g, cream, 0); for (const x of [4, 13]) { g.beginPath(); g.ellipse(x, y - 2.5, 5, 3, 0, 0, TAU); paint(g, cream, 1.6); } head(11, y - 33, false);
     } else {
-      const k = st === "run1" ? 1 : -1; tail(-22, y - 18, -32, y - 20, -32, y - 36, -40, y - 34 - k * 3);
-      for (const [x, d] of [[-17, -k * 7], [-9, k * 7], [12, -k * 7], [20, k * 7]]) { g.lineCap = "round"; line(g, INK, 9, x, y - 11, x + d, y - 3.5); line(g, fur[1], 5.6, x, y - 11, x + d, y - 3.5); circle(g, x + d, y - 3, 2.6); paint(g, cream, 0); }
+      const up = Math.abs(Math.cos(f)) * 2.5; g.save(); g.translate(0, -up); tail(-22, y - 18, -32, y - 20, -32, y - 36, -40, y - 34 - wag * 5); g.restore();
+      legs(g, [[-17, 0], [-9, 0.9], [12, Math.PI], [20, Math.PI + 0.9]], f, 9, (x, d, lift) => { g.lineCap = "round"; line(g, INK, 9, x, y - 11 - up, x + d, y - 3.5 - lift); line(g, fur[1], 5.6, x, y - 11 - up, x + d, y - 3.5 - lift); circle(g, x + d, y - 3 - lift, 2.6); paint(g, cream, 0); }); g.translate(0, -up);
       g.beginPath(); g.ellipse(0, y - 17, 27, 10.5, -0.05, 0, TAU); paint(g, lin(g, 0, y - 28, 0, y - 6, fur), 2.2); stripes([-17, -9, -1], y - 27, 8); head(25, y - 25, false);
     }
   },
-  dog(g, w, h, st) { // faces right; paws on the body's lower edge. st: sleep, sit, happy, run0, run1
-    const y = h / 2, fur = ["#f7ead2", "#dcbf94", "#a8845a"], ear = ["#a8683c", "#7d4524", "#522a14"];
+  dog(g, w, h, st) { // faces right; paws on the body's lower edge. st: sleep, sit, happy or
+    // run, then the step of the stride or the tail (0-5), then "b" while it blinks.
+    const [, pose, n, lids] = poseOf(st), f = Number(n) / 6 * TAU, wag = Math.sin(f), y = h / 2, fur = ["#f7ead2", "#dcbf94", "#a8845a"], ear = ["#a8683c", "#7d4524", "#522a14"];
     const tail = (...q) => { for (const [lw, c] of [[10, INK], [6.4, fur[1]]]) { g.strokeStyle = c; g.lineWidth = lw; g.lineCap = "round"; g.beginPath(); g.moveTo(q[0], q[1]); g.quadraticCurveTo(...q.slice(2)); g.stroke(); } };
     const spot = (x, q, a, b) => { g.beginPath(); g.ellipse(x, q, a, b, 0.2, 0, TAU); g.fillStyle = ear[0]; g.fill(); };
     const head = (x, q, asleep, happy) => {
@@ -111,23 +123,23 @@ const ART = {
       g.beginPath(); g.ellipse(11, 5, 10.5, 7, 0.05, 0, TAU); paint(g, "#fff7e6", 2); g.beginPath(); g.ellipse(19.5, 2, 3.8, 3, 0, 0, TAU); paint(g, INK, 0); circle(g, 18.6, 1, 0.9); paint(g, "#fff", 0);
       if (happy) { g.beginPath(); g.ellipse(11, 12.5, 3.4, 5, 0.1, 0, TAU); paint(g, "#f27f86", 1.4); }
       g.beginPath(); g.moveTo(18, 6); g.quadraticCurveTo(14, 11, 7, 8.5); paint(g, null, 1.5);
-      if (asleep) { g.beginPath(); g.arc(4.5, -3, 3.2, 0.1 * Math.PI, 0.9 * Math.PI); paint(g, null, 1.8); }
+      if (asleep || lids) { g.beginPath(); g.arc(4.5, -3, 3.2, 0.1 * Math.PI, 0.9 * Math.PI); paint(g, null, 1.8); }
       else { circle(g, 4.5, -3.5, 3.9); paint(g, "#fff", 1.3); circle(g, 5.6, -3.2, 2.2); paint(g, INK, 0); circle(g, 6.2, -4, 0.7); paint(g, "#fff", 0); }
       g.beginPath(); g.moveTo(-5, -11); g.bezierCurveTo(-17, -12, -18, 6, -11, 9); g.bezierCurveTo(-4, 9, -3, -4, -5, -11); g.closePath(); paint(g, lin(g, -12, -10, -4, 8, ear), 2);
       g.restore();
     };
     const collar = (x, q, a) => { g.save(); g.translate(x, q); g.rotate(a); box(g, -3.4, -10.5, 6.8, 21, 3); paint(g, lin(g, 0, -10, 0, 10, C.red), 1.8); circle(g, 0, 11, 3.2); paint(g, ball3(g, 0, 11, 3.2, C.brass), 1.3); g.restore(); };
-    if (st === "sleep") {
+    if (pose === "sleep") {
       tail(-28, y - 9, -42, y - 2, -36, y - 4);
       g.beginPath(); g.ellipse(-5, y - 13.5, 30, 13.5, 0, 0, TAU); paint(g, ball3(g, -8, y - 16, 30, fur), 2.2); spot(-17, y - 20, 8, 4.6);
       g.beginPath(); g.ellipse(22, y - 3.4, 11, 3.6, 0, 0, TAU); paint(g, fur[0], 1.8); collar(13, y - 13, 0.25); head(21, y - 14, true);
-    } else if (st === "sit" || st === "happy") {
-      tail(-20, y - 6, -36, y - 8, -34, y - (st === "happy" ? 27 : 20));
+    } else if (pose === "sit" || pose === "happy") {
+      tail(-20, y - 6, -36, y - 8, -34 + wag * (pose === "happy" ? 9 : 3), y - (pose === "happy" ? 27 : 20) - wag * 2);
       g.beginPath(); g.moveTo(-24, y - 1); g.bezierCurveTo(-29, y - 22, -10, y - 36, 4, y - 36); g.bezierCurveTo(18, y - 32, 15, y - 10, 15, y - 1); g.closePath(); paint(g, lin(g, -10, y - 36, 4, y, fur), 2.2); spot(-13, y - 20, 8, 5);
-      for (const x of [-10, 5, 13]) { g.beginPath(); g.ellipse(x, y - 2.8, 6.4, 3.4, 0, 0, TAU); paint(g, "#fff7e6", 1.7); } collar(6, y - 32, 1.5); head(9, y - 45, false, st === "happy");
+      for (const x of [-10, 5, 13]) { g.beginPath(); g.ellipse(x, y - 2.8, 6.4, 3.4, 0, 0, TAU); paint(g, "#fff7e6", 1.7); } collar(6, y - 32, 1.5); head(9, y - 45, false, pose === "happy");
     } else {
-      const k = st === "run1" ? 1 : -1; tail(-28, y - 24, -40, y - 28, -42, y - 40 - k * 3);
-      for (const [x, d] of [[-22, -k * 8], [-13, k * 8], [13, -k * 8], [22, k * 8]]) { g.lineCap = "round"; line(g, INK, 10, x, y - 14, x + d, y - 4); line(g, fur[1], 6.2, x, y - 14, x + d, y - 4); circle(g, x + d, y - 3.6, 3); paint(g, "#fff7e6", 0); }
+      const up = Math.abs(Math.cos(f)) * 3; g.save(); g.translate(0, -up); tail(-28, y - 24, -40, y - 28, -42 + wag * 5, y - 40 - wag * 4); g.restore();
+      legs(g, [[-22, 0], [-13, 0.9], [13, Math.PI], [22, Math.PI + 0.9]], f, 11, (x, d, lift) => { g.lineCap = "round"; line(g, INK, 10, x, y - 14 - up, x + d, y - 4 - lift); line(g, fur[1], 6.2, x, y - 14 - up, x + d, y - 4 - lift); circle(g, x + d, y - 3.6 - lift, 3); paint(g, "#fff7e6", 0); }); g.translate(0, -up);
       g.beginPath(); g.ellipse(-2, y - 21, 31, 11.5, -0.06, 0, TAU); paint(g, lin(g, 0, y - 33, 0, y - 8, fur), 2.2); spot(-14, y - 26, 8, 4.4); collar(23, y - 29, 0.6); head(29, y - 37, false, true);
     }
   },
@@ -180,8 +192,9 @@ const ART = {
     const y = h / 2; g.beginPath(); g.moveTo(-30, y - 6); g.quadraticCurveTo(-33, y - 18, -22, y - 19); g.lineTo(-17, y - 20); g.quadraticCurveTo(-10, y - 33, 2, y - 33); g.quadraticCurveTo(13, y - 32, 17, y - 20); g.quadraticCurveTo(31, y - 18, 32, y - 6); g.closePath(); paint(g, lin(g, 0, y - 33, 0, y, C.red), 2.3);
     g.beginPath(); g.moveTo(-12, y - 20); g.quadraticCurveTo(-8, y - 29, -1, y - 29); g.lineTo(-1, y - 20); g.closePath(); paint(g, C.ice[1], 1.6); g.beginPath(); g.moveTo(3, y - 29); g.quadraticCurveTo(10, y - 28, 13, y - 20); g.lineTo(3, y - 20); g.closePath(); paint(g, C.ice[1], 1.6);
     box(g, -29, y - 14, 58, 3.4, 1.7); paint(g, "#fff6df", 0); circle(g, 2, y - 12, 6); paint(g, "#fffdf2", 1.6); text(g, "7", 2, y - 11.6, 10, INK); circle(g, 28.5, y - 13, 3.2); paint(g, "#fff3a6", 1.4);
-    line(g, INK, 4, -31, y - 12, -37, y - 12); for (const d of [-1, 1]) { circle(g, -40, y - 12 + d * 4.5, 4.4); paint(g, C.brass[1], 1.7); }
+    line(g, INK, 4, -31, y - 12, -37, y - 12);
   },
+  carkey(g) { for (const d of [-1, 1]) { circle(g, 0, d * 4.5, 4.4); paint(g, C.brass[1], 1.7); } },
   truck(g, w, h) { // cab on the right; the bed is its own picture
     const y = h / 2; box(g, -w / 2 + 2, y - 15, w - 6, 8, 2); paint(g, C.iron[1], 2);
     g.beginPath(); g.moveTo(20, y - 7); g.lineTo(20, y - 47); g.lineTo(38, y - 47); g.quadraticCurveTo(45, y - 46, 48, y - 28); g.quadraticCurveTo(54, y - 27, 54, y - 20); g.lineTo(54, y - 7); g.closePath(); paint(g, lin(g, 0, y - 47, 0, y, C.yellow), 2.3);
@@ -214,16 +227,21 @@ const ART = {
     spokes(g, r, 4, () => { circle(g, r * 0.42, 0, 3); paint(g, "#5b2f16", 1); }); circle(g, 0, 0, 4); paint(g, ball3(g, 0, 0, 4, C.brass), 1.5);
   },
   pulleyPan(g, w, h) { box(g, -w / 2, -h / 2, w, h, 4); paint(g, down(g, h, C.wood), 2.2); for (const d of [-1, 1]) { box(g, d * (w / 2 - 5) - 4, -h / 2 - 1.5, 8, h + 3, 2.5); paint(g, down(g, h, C.brass), 1.6); } },
-  jack(g, w, h, sprung) {
-    const x = w / 2 - 1, y = h / 2 - 1;
-    if (sprung) { // the clown on a spring, above the open box
+  clown(g, w, h) { // on his spring, above the open box
+      const y = h / 2 - 1;
       g.lineCap = "round"; for (const [lw, c] of [[6, INK], [3, C.steel[1]]]) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); for (let i = 0; i <= 5; i++) g[i ? "lineTo" : "moveTo"](i % 2 ? 9 : -9, -y - i * 5.4); g.stroke(); }
       g.save(); g.translate(0, -y - 42);
       for (const d of [-1, 1]) { g.beginPath(); g.moveTo(0, -12); g.quadraticCurveTo(d * 10, -27, d * 23, -15); g.quadraticCurveTo(d * 17, -11, d * 12, -2); g.closePath(); paint(g, d < 0 ? C.red[1] : C.blue[1], 2); circle(g, d * 23, -14, 3.6); paint(g, ball3(g, d * 23, -14, 3.6, C.brass), 1.4); }
       for (let i = -2; i <= 2; i++) { circle(g, i * 6, 12.5 - Math.abs(i), 4.6); paint(g, i % 2 ? C.yellow[0] : C.red[0], 1.5); }
       circle(g, 0, 0, 12.5); paint(g, ball3(g, 0, 0, 13, ["#fff3e2", "#ffdcb8", "#e0a87c"]), 2.1);
       for (const d of [-1, 1]) { g.beginPath(); g.ellipse(d * 4.6, -3, 2, 2.9, 0, 0, TAU); paint(g, INK, 0); circle(g, d * 8, 3.4, 2.4); paint(g, "rgba(240,90,80,.55)", 0); } circle(g, 0, 1, 3); paint(g, ball3(g, 0, 1, 3, C.red), 1.2); g.beginPath(); g.arc(0, 3, 6, 0.15 * Math.PI, 0.85 * Math.PI); paint(g, null, 1.8);
-      g.restore(); g.save(); g.translate(-x, -y + 2); g.rotate(-1.9); box(g, 0, -3, 2 * x, 7, 2.5); paint(g, down(g, 8, C.yellow), 2); g.restore();
+      g.restore();
+  },
+  jack(g, w, h, sprung) { // sprung: "1" with the clown (tray), "box" without him
+    const x = w / 2 - 1, y = h / 2 - 1;
+    if (sprung === "1") ART.clown(g, w, h);
+    if (sprung) {
+      g.save(); g.translate(-x, -y + 2); g.rotate(-1.9); box(g, 0, -3, 2 * x, 7, 2.5); paint(g, down(g, 8, C.yellow), 2); g.restore();
     }
     box(g, -x, -y + 3, 2 * x, 2 * y - 3, 4); paint(g, down(g, h, C.blue), 2.3); box(g, -x + 6, -y + 11, 2 * x - 12, 2 * y - 17, 3); paint(g, down(g, h, C.cream), 1.5); g.save(); g.translate(0, 4); star(g, 12.5); paint(g, C.red[1], 1.8); g.restore();
     if (sprung) { box(g, -x, -y, 2 * x, 7, 2); paint(g, "#1f2f4a", 2); } else { box(g, -x - 0.5, -y, 2 * x + 1, 8.5, 3); paint(g, down(g, h, C.yellow), 2.1); }
@@ -443,8 +461,8 @@ const ART = {
     const n = Number(bites) || 0; g.globalCompositeOperation = "destination-out"; for (const [x, y, r] of [[19, -3, 8], [20, 9, 9], [6, -10, 9], [6, 6, 10]].slice(0, n)) { circle(g, x, y, r); g.fill(); } g.globalCompositeOperation = "source-over";
   },
   mouse(g, w, h, step) { // faces right; feet on the body's lower edge
-    const y = h / 2, k = Number(step) ? 3 : -2;
-    g.lineCap = "round"; for (const [lw, c] of [[4.4, INK], [2, "#f2a3a3"]]) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.moveTo(-14, y - 7); g.bezierCurveTo(-25, y - 3, -24, y - 18, -33, y - 13); g.stroke(); }
+    const y = h / 2, f = Number(step) / 6 * TAU, k = Math.sin(f) * 4, wag = Math.cos(f) * 3;
+    g.lineCap = "round"; for (const [lw, c] of [[4.4, INK], [2, "#f2a3a3"]]) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.moveTo(-14, y - 7); g.bezierCurveTo(-25, y - 3 + wag, -24, y - 18 - wag, -33, y - 13 + wag); g.stroke(); }
     for (const [x, d] of [[-8, k], [7, -k]]) { g.beginPath(); g.ellipse(x + d, y - 1.5, 4.2, 2.4, 0, 0, TAU); paint(g, "#f2a3a3", 1.5); }
     g.beginPath(); g.moveTo(-16, y - 3); g.bezierCurveTo(-19, y - 21, 0, y - 25, 9, y - 19); g.bezierCurveTo(15, y - 17, 22, y - 11, 23, y - 7.5); g.bezierCurveTo(21, y - 2.5, 10, y - 1.5, 4, y - 2); g.closePath(); paint(g, lin(g, -6, y - 24, 2, y, ["#d9cfc8", "#a99a92", "#7e6f69"]), 2.1);
     for (const [x, q, r] of [[3, y - 22, 5], [9.5, y - 21, 6.2]]) { circle(g, x, q, r); paint(g, "#a99a92", 1.9); circle(g, x + 0.6, q + 0.6, r * 0.55); paint(g, "#f6b6b6", 0); }
@@ -491,6 +509,7 @@ const sizeOfTub = (body) => { // bucket and basket: bottom, left wall, right wal
 };
 function layersOf(body, opts) {
   const pl = body.plugin, type = pl.partType, a = body.angle || 0, { x, y } = body.position, moving = opts.running && !opts.reducedMotion && !(pl.cord && !pl._powered), now = opts.now || 0;
+  const M = motionOf(body, opts), flash = M.live ? opts.flash || 0 : 0;
   const turn = moving ? now / 1000 : 0, d = (body.circleRadius || 0) * 2;
   const L = (name, w, h, o = {}) => ({ name, w, h, x, y, a, pad: 4, state: "", ...o });
   switch (type) {
@@ -498,7 +517,7 @@ function layersOf(body, opts) {
     case "balloon": return [L("balloon", d, d, { a: 0, pad: 32 })];
     case "gear": return [L("gear", d, d)];
     case "gears": return [L("gear", d, d, { state: pl.role === "driver" ? "brass" : "blue" })];
-    case "bumper": return [L("bumper", d, d)];
+    case "bumper": return [L("bumper", d, d, { sx: 1 + flash * 0.2, sy: 1 + flash * 0.2 })];
     case "vortex": return [L("vortex", d, d, { a: a + turn * 3 })];
     case "portal": return [L("portal", d, d, { a: turn * 2, state: String(pl.link || "p").charCodeAt(0) % 2 ? "1" : "" })];
     case "saw": return [L("saw", d, d, { a: a + turn * (pl.spin || 8), pad: 8 })];
@@ -507,43 +526,54 @@ function layersOf(body, opts) {
     case "bucket": case "zipline": { const s = sizeOfTub(body); return [L(type === "bucket" ? "bucket" : "basket", s.w, s.h, { x: s.x, y: s.y, pad: 44 })]; }
     case "fan": return [L("fan", 54, 54, { pad: 12 }), L("fanBlades", 54, 54, { a: a + (moving ? now / 60 : 0.3), flat: true }), L("fanGuard", 54, 54, { pad: 12, flat: true })];
     case "seesaw": { const s = bodyOwnSize(body); return [L("stand", 50, 50, { a: 0, pad: 18 }), L("seesaw", s.w, s.h)]; }
-    case "cat": return [L("cat", 60, 34, { pad: 40, a: 0, flip: pl.dir < 0, state: !pl._up ? "sleep" : pl._runs ? (moving && Math.floor(now / 120) % 2 ? "run1" : "run0") : "sit" })];
-    case "dog": return [L("dog", 70, 38, { pad: 46, a: 0, flip: pl.dir < 0, state: !pl._up ? "sleep" : pl._runs ? (moving && Math.floor(now / 120) % 2 ? "run1" : "run0") : pl._happy ? "happy" : "sit" })];
+    case "cat": case "dog": {
+      const cat = type === "cat", h = cat ? 34 : 38, blink = M.alive && (now + body.id * 791) % 3400 < 130 ? "b" : "", beat = (ms) => M.alive ? Math.floor(now / ms) % 6 : 0;
+      const breath = !pl._up && M.alive ? Math.sin(now / 620 + body.id) * 0.035 : 0, jump = M.live && pl._up > 0 && pl._up < 340 ? Math.sin(pl._up / 340 * Math.PI) * 13 : 0;
+      const pose = !pl._up ? "sleep" : cat && !pl._runs && (pl._up < 700 || pl._scared) ? "arch" : pl._runs ? "run" + Math.floor(M.walked / 13) % 6 : pl._happy ? "happy" + beat(55) + blink : "sit" + beat(cat ? 260 : 130) + blink;
+      return [L(type, cat ? 60 : 70, h, { pad: cat ? 40 : 46, a: 0, flip: pl.dir < 0, state: pose, y: y - jump, sx: 1 - breath * 0.5 + M.squash * 0.1, sy: 1 + breath - M.squash * 0.16, py: h / 2 })];
+    }
     case "tap": return [L("tap", 56, 30, { pad: 12, state: pl._on ? "1" : "" })];
-    case "toaster": return [L("toaster", 68, 44, { pad: 10, state: pl._heat > 0 || pl._pop > 600 ? "1" : "" })];
-    case "clock": { const r = pl._left <= 0 && pl._left > -1400, k = r && moving ? Math.sin(now / 18) * 0.13 : 0; return [L("clock", 46, 46, { pad: 14, a: a + k, state: r && Math.floor(now / 60) % 2 ? "1" : "" })]; }
+    case "toaster": { const pop = M.since("pop", pl._pop > 0), up = pl._pop > 0 && pop < 260 ? Math.sin(pop / 260 * Math.PI) * 9 : 0, q = pl._pop > 0 ? wobble(Math.max(0, pop - 200), 190, 110) * 0.14 : 0, hum = pl._heat > 0 && M.live ? Math.sin(now / 21) * 0.7 : 0; return [L("toaster", 68, 44, { x: x + hum + Math.sin(a) * up, y: y - Math.cos(a) * up, sx: 1 + q, sy: 1 - q, py: 22, pad: 10, state: pl._heat > 0 || pl._pop > 600 ? "1" : "" })]; }
+    case "clock": { const r = pl._left <= 0 && pl._left > -1400, k = !M.live ? 0 : r ? Math.sin(now / 18) * 0.13 : pl._left > 0 ? Math.sin(now / 80) * 0.035 : 0; return [L("clock", 46, 46, { pad: 14, a: a + k, state: r && Math.floor(now / 60) % 2 ? "1" : "" })]; }
     case "lens": return [L("lens", 60, 60, { pad: 22, flat: true })];
     case "mousewheel": return [L("mousewheelStand", 84, 84, { pad: 14 }), L("mousewheel", 84, 84, { a: pl._on && moving ? now / 110 * (pl._mouse?.plugin.dir ?? 1) * -1 : 0, state: pl._on ? "1" : "" })];
-    case "umbrella": return [L("umbrella", 40, 56, { pad: 36, state: pl._load ? "1" : "" })];
-    case "car": { const c = Math.cos(a), s = Math.sin(a), W = (q) => L("tyre", 18, 18, { a: x / 9, x: x + c * q - s * 7, y: y + s * q + c * 7 }); return [L("car", 62, 30, { pad: 24, flip: pl.dir < 0 }), W(-18), W(18)]; }
-    case "truck": { const d = pl.dir, cx = x + pl._ox, cy = y + pl._oy, tip = pl._tip || 0, W = (q) => L("tyre", 20, 20, { a: x / 10, x: cx + d * q, y: cy + 14 }); return [L("truck", 108, 48, { pad: 12, x: cx, y: cy, a: 0, flip: d < 0 }), L("truckbed", 2, 2, { pad: 80, x: cx - d * 50, y: cy + 12, a: -d * tip * 0.75, flip: d < 0 }), W(-36), W(-14), W(37)]; }
-    case "firetruck": { const W = (q) => L("tyre", 19, 19, { a: x / 9.5, x: x + q * pl.dir, y: y + 11 }); return [L("firetruck", 92, 40, { pad: 16, a: 0, flip: pl.dir < 0 }), W(-28), W(27)]; }
+    case "umbrella": { const t0 = M.since("open", !!pl._load), q = pl._load ? springy(t0, 300, 120) : 1, sway = pl._load && M.live ? Math.sin(now / 330) * 0.07 : 0; return [L("umbrella", 40, 56, { pad: 36, state: pl._load ? "1" : "", a: a + sway, sx: pl._load ? 0.45 + 0.55 * q : 1 + Math.max(0, 1 - t0 / 160) * 0.9, sy: pl._load ? 0.8 + 0.2 * q : 1, py: 20 })]; }
+    case "car": { const c = Math.cos(a), s = Math.sin(a), W = (q) => L("tyre", 18, 18, { a: x / 9, x: x + c * q - s * 7, y: y + s * q + c * 7 }); const on = pl._left > 0, rise = -M.bounce * 3.5 + (on && M.live ? Math.sin(now / 26) * 0.4 : 0), key = on && M.live ? Math.cos((5000 - pl._left) / 1000 * (9 - (5000 - pl._left) / 1000)) : 1, o = { a: a + M.lean, flip: pl.dir < 0, flat: true }, bx = x + s * rise, by = y - c * rise;
+      return [L("car", 62, 30, { ...o, flat: false, pad: 24, x: bx, y: by }), L("carkey", 8, 18, { ...o, x: bx - c * 40 * pl.dir - s * 3, y: by - s * 40 * pl.dir + c * 3, sy: Math.abs(key) < 0.12 ? 0.12 : key }), W(-18), W(18)]; }
+    case "truck": {
+      const d = pl.dir, cx = x + pl._ox, cy = y + pl._oy, hum = pl._go && !pl._done && M.live ? Math.sin(now / 24) * 0.5 : 0, k = M.lean * 0.5, by = cy + hum + M.bounce * 3, W = (q) => L("tyre", 20, 20, { a: x / 10, x: cx + d * q, y: cy + 14 }), tip = pl._tip ? springy(M.live ? pl._tip * 500 : Infinity, 620, 150) : 0;
+      return [L("truck", 108, 48, { pad: 12, x: cx, y: by, a: k, flip: d < 0 }), L("truckbed", 2, 2, { pad: 80, x: cx - d * 50, y: by + 12 - Math.sin(k) * d * 50, a: k - d * tip * 0.75, flip: d < 0 }), W(-36), W(-14), W(37)];
+    }
+    case "firetruck": { const W = (q) => L("tyre", 19, 19, { a: x / 9.5, x: x + q * pl.dir, y: y + 11 }); return [L("firetruck", 92, 40, { pad: 16, a: M.lean * 0.8, y: y + M.bounce * 3 + (pl._go && M.live ? Math.sin(now / 25) * 0.5 : 0), flip: pl.dir < 0 }), W(-28), W(27)]; }
     case "train": {
       if (pl.role === "rail") return [L("rail", bodyOwnSize(body).w, 10, { pad: 10 })]; if (pl.role === "flap") return [L("flap", 6, 36, {})];
-      const d = pl.dir, cx = x + pl._ox, cy = y + pl._oy, W = (q, r) => L("trainwheel", r, r, { a: x / 7, x: cx + d * (q - 58), y: cy + 24 - r / 2 }); return [L("train", 116, 48, { pad: 10, x: cx, y: cy, a: 0, flip: d < 0 }), W(11, 15), W(33, 15), W(62, 13), W(100, 13), ...(pl._open ? [L("flap", 6, 36, { x: cx + d * 74, y: cy + 15, a: d * 1.5 })] : [])];
+      const d = pl.dir, cx = x + pl._ox, cy = y + pl._oy, W = (q, r) => L("trainwheel", r, r, { a: x / 7, x: cx + d * (q - 58), y: cy + 24 - r / 2 }); const chug = pl._go && pl._t < 1 && M.live ? -Math.abs(Math.sin(x / 11)) * 1.6 : 0; return [L("train", 116, 48, { pad: 10, x: cx, y: cy + chug, a: M.lean * 0.3, flip: d < 0 }), W(11, 15), W(33, 15), W(62, 13), W(100, 13), ...(pl._open ? [L("flap", 6, 36, { x: cx + d * 74, y: cy + 15, a: d * 1.5 * springy(M.since("flap", true), 330, 150) })] : [])];
     }
     case "bone": return [L("bone", 38, 16, { pad: 18 })];
     case "candle": return [L("candle", 22, 44, { pad: 26, state: pl._lit ? "1" : "" })];
     case "pulley": return pl.role === "wheel" ? [L("pulleyHook", 30, 40, { a: 0, pad: 24 }), L("pulleyWheel", 44, 44, { a: (pl._off || 0) / 22 })] : [L("pulleyPan", bodyOwnSize(body).w, 10, { pad: 5 })];
-    case "jack": return [L("jack", 60, 50, { pad: 64, state: pl._sprung ? "1" : "" })];
-    case "switch": return [L("switch", 56, 40, { pad: 6, state: pl._on ? "1" : "" })];
-    case "lamp": return [L("lamp", 50, 32, { pad: 20, state: pl._powered ? "1" : "" })];
-    case "mouse": return [L("mouse", pl.w || 34, pl.h || 20, { pad: 22, flip: pl.dir < 0, state: moving && Math.floor(now / 110) % 2 ? "1" : "0" })];
-    case "cannon": { const c = Math.cos(a), s = Math.sin(a); return [L("cannon", 64, 30, { state: pl._spent ? "1" : "" }), L("wheel", 26, 26, { a: 0, x: x - c * 8, y: y - s * 8 + 9 })]; }
-    case "gate": { const f = barFrame(body); return [L("gate", f.len, f.thick, { x: pl._solidX, y: pl._solidY, a: f.angle, state: linkColor(pl.id), open: pl._retracted })]; }
-    case "button": { const s = bodyOwnSize(body); return [L("button", s.w, s.h, { pad: 10, state: `${linkColor(pl.gate)}|${pl._pressed ? 1 : 0}` })]; }
+    case "jack": { const u = M.since("up", !!pl._sprung), sway = wobble(u, 420, 520) * 0.28; return [...(pl._sprung ? [L("clown", 60, 50, { pad: 64, a: a + sway, sy: Math.max(0.1, springy(u, 330, 260)), sx: 1, py: -24 })] : []), L("jack", 60, 50, { pad: 34, a: a + wobble(u, 130, 130) * 0.06, state: pl._sprung ? "box" : "" })]; }
+    case "switch": return [L("switch", 56, 40, { sy: 1 - (pl._on ? wobble(M.since("on", !!pl._on), 190, 120) : M.since("on", !!pl._on) && 0) * 0.16, py: 20, pad: 6, state: pl._on ? "1" : "" })];
+    case "lamp": return [L("lamp", 50, 32, { a: wobble(M.since("lit", !!pl._powered), 520, 420) * 0.12, pad: 20, state: pl._powered ? "1" : "" })];
+    case "mouse": return [L("mouse", pl.w || 34, pl.h || 20, { pad: 22, flip: pl.dir < 0, state: String((pl._wheel && M.live ? Math.floor(now / 45) : Math.floor(M.walked / 7)) % 6), sy: 1 + (M.live && (pl._eating || pl._nose > 0 && pl._nose < 450) ? Math.sin(now / 45) * 0.06 : 0), py: (pl.h || 20) / 2 })];
+    case "cannon": { const c = Math.cos(a), s = Math.sin(a), u = M.since("shot", !!pl._spent), back = pl._spent && u < 900 ? Math.exp(-u / 190) * 13 : 0; return [L("cannon", 64, 30, { x: x - c * back, y: y - s * back, state: pl._spent ? "1" : "" }), L("wheel", 26, 26, { a: 0, x: x - c * 8, y: y - s * 8 + 9 })]; }
+    case "gate": { // slides into its upper end, and leaves a faint outline
+      const q = barFrame(body), open = !!pl._retracted, u = M.since("open", open), o = { x: pl._solidX, y: pl._solidY, a: q.angle, state: linkColor(pl.id) }, left = open ? Math.max(0, 1 - u / 260) : Math.min(1, u / 180), top = Math.sin(q.angle) > 0 ? -1 : 1;
+      return [...(open ? [L("gate", q.len, q.thick, { ...o, open: true })] : []), ...(left > 0.02 ? [L("gate", q.len, q.thick, { ...o, slide: top * q.len * (1 - left) })] : [])];
+    }
+    case "button": { const s = bodyOwnSize(body), u = M.since("down", !!pl._pressed); return [L("button", s.w, s.h, { pad: 10, sy: 1 - wobble(u, 180, 120) * (pl._pressed ? 0.35 : -0.25), py: 8, state: `${linkColor(pl.gate)}|${pl._pressed ? 1 : 0}` })]; }
     case "wedge": { const s = bodyOwnSize(body), c = Math.cos(-a), q = Math.sin(-a), pts = body.vertices.map(p => ({ x: (p.x - x) * c - (p.y - y) * q, y: (p.x - x) * q + (p.y - y) * c })); return [L("wedge", s.w, s.h, { pad: 50, pts })]; }
     case "wall": case "ramp": case "platform": case "pipe": case "ice": case "sticky": case "conveyor": case "trampoline": case "mirror": case "accelerator": {
       const upright = type === "wall" ? barFrame(body) : (({ w, h }) => ({ len: w, thick: h, angle: a }))(bodyOwnSize(body));
-      return [L(pl.brittle ? "bricks" : pl.glass ? "glass" : type, upright.len, upright.thick, { a: upright.angle, pad: type === "trampoline" ? 26 : type === "sticky" ? 12 : 4 })];
+      return [L(pl.brittle ? "bricks" : pl.glass ? "glass" : type, upright.len, upright.thick, { a: upright.angle, ...(type === "trampoline" ? { sy: 1 - flash * 0.4, py: 26 } : {}), pad: type === "trampoline" ? 26 : type === "sticky" ? 12 : 4 })];
     }
     case "laser": return [L("laser", 26, 26, { pad: 8, state: pl._blocked ? "1" : "" })];
-    case "tnt": { const s = bodyOwnSize(body); return [L("tnt", s.w, s.h, { pad: 26, state: pl._lit ? "1" : "" })]; }
+    case "tnt": { const s = bodyOwnSize(body); const k = pl._lit && M.live ? Math.sin(now / 38) * 0.06 : 0; return [L("tnt", s.w, s.h, { sx: 1 + k, sy: 1 + k, pad: 26, state: pl._lit ? "1" : "" })]; }
     case "scissors": if (pl.wall) return [L("snips", 92, 34, { pad: 12, state: pl._shut ? "1" : "" })]; return [L("scissors", 30, 30, { pad: 14, state: pl._spent ? "1" : "" })];
     case "cheese": return [L("cheese", 30, 22, { pad: 14, state: String(Math.min(4, Math.ceil((pl._eaten || 0) / 375))) })];
   }
   if (!ART[type]) return null;
-  const s = bodyOwnSize(body); return [L(type, s.w, s.h, { pad: 6 })];
+  const s = bodyOwnSize(body); return [L(type, s.w, s.h, { pad: 6, ...(type === "spring" ? { sy: 1 - flash * 0.4, py: s.h / 2 } : {}) })];
 }
 
 // ---- pictures, kept per size and zoom step ----
@@ -563,11 +593,13 @@ export const clearWorkshopPictures = () => cache.clear(); // e.g. once the web f
 function put(ctx, l, t, tint, dx = 0, dy = 0) {
   const p = picture(l, t.scale, tint), c = worldToScreen(l.x + dx, l.y + dy, t);
   ctx.save(); ctx.translate(c.x, c.y); if (l.a) ctx.rotate(l.a); ctx.scale(l.flip ? -t.scale : t.scale, t.scale);
+  if (l.sx != null || l.sy != null) { const px = l.px || 0, py = l.py || 0; ctx.translate(px, py); ctx.scale(l.sx ?? 1, l.sy ?? 1); ctx.translate(-px, -py); } // stretched about (px, py)
+  if (l.slide) { ctx.beginPath(); ctx.rect(-l.w / 2, -l.h, l.w, l.h * 2); ctx.clip(); ctx.translate(l.slide, 0); } // pushed in behind its own end
   ctx.drawImage(p.c, -p.W / 2, -p.H / 2, p.W, p.H); ctx.restore();
 }
 
-export function drawWorkshopShadow(ctx, body, t) {
-  const layers = layersOf(body, {}); if (!layers) return;
+export function drawWorkshopShadow(ctx, body, t, opts = {}) {
+  const layers = layersOf(body, opts); if (!layers) return;
   ctx.save(); ctx.globalAlpha = 0.26;
   for (const l of layers) if (!l.flat && !l.open) put(ctx, l, t, "#4a2c14", 4, 7);
   ctx.restore();
@@ -581,6 +613,9 @@ export function drawWorkshopPart(ctx, body, t, opts = {}) {
   if (pl.partType === "ball" && opts.squash && body.velocity) { // stretch along the way it flies
     const c = worldToScreen(body.position.x, body.position.y, t), a = Math.atan2(body.velocity.y, body.velocity.x) + Math.PI / 2;
     ctx.translate(c.x, c.y); ctx.rotate(a); ctx.scale(opts.squash.sx, opts.squash.sy); ctx.rotate(-a); ctx.translate(-c.x, -c.y);
+  }
+  if (pl.partType === "ball") { // flattened for a moment when it lands
+    const q = motionOf(body, opts).squash * 0.2; if (q) { const c = worldToScreen(body.position.x, body.position.y + (body.circleRadius || 18), t); ctx.translate(c.x, c.y); ctx.scale(1 + q * 0.8, 1 - q); ctx.translate(-c.x, -c.y); }
   }
   if (pl.partType === "zipline") {
     const a = worldToScreen(pl.x1, pl.y1 - 48, t), b = worldToScreen(pl.x2, pl.y2 - 48, t), s = t.scale;
@@ -627,6 +662,8 @@ export function drawWorkshopPart(ctx, body, t, opts = {}) {
   } else if (pl.partType === "train" && pl.role === "train" && pl._go && pl._t < 1 || pl.partType === "truck" && pl._go && !pl._done) { // puffs of smoke
     const train = pl.partType === "train", d = pl.dir, x0 = (pl._ox + (train ? -d * 23 : d * 18)), y0 = pl._oy - (train ? 23 : 30); ctx.translate(c.x, c.y); ctx.scale(s, s);
     for (let i = 0; i < 3; i++) { const k = moving ? (now / 900 + i / 3) % 1 : i / 3; ctx.globalAlpha = 0.75 * (1 - k); circle(ctx, x0 - d * k * 42, y0 - k * 34, (train ? 5 : 3) + k * 9); paint(ctx, "#fffaf0", 1.4, "#8d8178"); }
+  } else if (pl.partType === "car" && moving && pl._left > 0 && Math.abs(motionOf(body, opts).speed) > 1.2) { // dust behind the wheels
+    ctx.translate(c.x, c.y); ctx.rotate(body.angle); ctx.scale(s, s); for (let i = 0; i < 4; i++) { const k = (now / 420 + i / 4) % 1; ctx.globalAlpha = 0.6 * (1 - k); circle(ctx, -pl.dir * (24 + k * 34), 13 - k * (7 + i * 3), 2.5 + k * 6); paint(ctx, "#e9dcc4", 1.2, "#a8977c"); }
   } else if (pl.partType === "candle" && pl._lit) { // a flame that flickers
     const k = moving || (!opts.running && !opts.reducedMotion) ? Math.sin(now / 90) * 0.06 + Math.sin(now / 37) * 0.04 : 0, r = 42 * (1 + k); ctx.translate(c.x, c.y); ctx.rotate(0); ctx.scale(s, s);
     const q = ctx.createRadialGradient(0, -35, 2, 0, -35, r); q.addColorStop(0, "rgba(255,210,90,.6)"); q.addColorStop(1, "rgba(255,190,60,0)"); ctx.fillStyle = q; circle(ctx, 0, -35, r); ctx.fill();
@@ -715,7 +752,7 @@ export function workshopIcon(type, px = 42) {
     if (type === "rope") { for (const [q, col] of [[9, INK], [5, "#e6bf7c"]]) { g.strokeStyle = col; g.lineWidth = q; g.lineCap = "round"; g.beginPath(); g.moveTo(0, -24); g.bezierCurveTo(14, -8, -14, 6, 0, 24); g.stroke(); } }
     else names.forEach(n => { g.save(); if (n !== "stand" && n !== "wheel") g.rotate(turn); else if (n === "wheel") g.translate(-7, 11); if (n === "flame") g.translate(0, -36); if (n === "jack") g.translate(0, 26); if (n === "pulleyPan") { for (const [lw, c] of [[5, INK], [2.6, "#e6bf7c"]]) line(g, c, lw, 21, 0, 21, 36); g.translate(21, 40); } const pts = type === "wedge" ? [{ x: -30, y: 24 }, { x: 30, y: 24 }, { x: 30, y: -30 }] : null; ART[n](g, n === "pulleyPan" ? 46 : w, n === "pulleyPan" ? 10 : h || w, n === "gate" ? linkColor("g1") : n === "button" ? "#ff6b5e|0" : n === "mouse" ? "0" : n === "cat" || n === "dog" ? "sleep" : n === "candle" || n === "lamp" || n === "jack" ? "1" : type === "gear" || type === "gears" ? "brass" : "", pts); if (n === "conveyor") for (const x of [-15, 0, 15]) for (const [lw, col] of [[5.4, INK], [3, "#ffd23f"]]) line(g, col, lw, x - 3, -4.6, x + 3, 0, x - 3, 4.6); g.restore(); });
     const at = (name, r, ...xy) => { for (let i = 0; i < xy.length; i += 2) { g.save(); g.translate(xy[i], xy[i + 1]); ART[name](g, r, r, ""); g.restore(); } };
-    if (type === "car") at("tyre", 18, -18, 7, 18, 7); if (type === "firetruck") at("tyre", 19, -28, 11, 27, 11); if (type === "truck") { at("truckbed", 2, -50, 12); at("tyre", 20, -36, 14, -14, 14, 37, 14); } if (type === "train") { at("trainwheel", 15, -47, 16.5, -25, 16.5); at("trainwheel", 13, 4, 17.5, 42, 17.5); g.save(); g.translate(55, 6); ART.flap(g, 6, 36); g.restore(); } if (type === "clock") line(g, INK, 2.6, 0, -6, 0, 1, 6, 5);
+    if (type === "car") at("carkey", 8, -40, 3), at("tyre", 18, -18, 7, 18, 7); if (type === "firetruck") at("tyre", 19, -28, 11, 27, 11); if (type === "truck") { at("truckbed", 2, -50, 12); at("tyre", 20, -36, 14, -14, 14, 37, 14); } if (type === "train") { at("trainwheel", 15, -47, 16.5, -25, 16.5); at("trainwheel", 13, 4, 17.5, 42, 17.5); g.save(); g.translate(55, 6); ART.flap(g, 6, 36); g.restore(); } if (type === "clock") line(g, INK, 2.6, 0, -6, 0, 1, 6, 5);
     // crop to what was drawn
     const d = g.getImageData(0, 0, 400, 400).data; let x0 = 400, y0 = 400, x1 = 0, y1 = 0;
     for (let y = 0; y < 400; y += 2) for (let x = 0; x < 400; x += 2) if (d[(y * 400 + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
